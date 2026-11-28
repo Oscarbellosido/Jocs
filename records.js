@@ -40,6 +40,7 @@ const Records = (() => {
     'gofra.html':         ['2026-11-18T12:50Z', 'si l\'acabes sense cobertura, s\'envia sola a la taula quan en tornes a tenir'],
     'tresor.html':        ['2026-11-07T22:10Z', 'setze proves en lloc de deu, més difícils i amb només dues pistes'],
     'abecedari.html':     ['2026-11-23T22:46Z', 'el femení també val: «infermera» per «infermer»'],
+    'estel.html':         ['2026-11-28T16:35Z', 'un estel nou, i les lletres s\'encerten encara que toquis entre puntes'],
   };
   const DIES_NOVETAT = 14;
   // ---- qui hi entra per primer cop ----

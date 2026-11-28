@@ -1166,6 +1166,18 @@ de sis puntes i la del mig, al centre.
   s'envien el tram i els punts, mai les paraules.
 - Es desa a cada paraula (`estel-<data>`). El #1 és el del 19 de novembre del
   2026. L'explicació surt sola el primer cop (`estel-vist`).
+- **No cal encertar el dibuix** (`lletraA`): el toc es mira on cau, no sobre
+  quina punta és. A menys de 64 del centre (en un estel de 300), la del mig;
+  si no, la punta del sector de 60 graus on cau, encara que sigui entre dues
+  puntes o una mica fora (fins a 205; més lluny no fa res). L'usuari tocava
+  de pressa i molts tocs queien al buit entre les puntes, que eren triangles
+  prims. Ho escolta `#screen`, i la prova toca entre puntes i a fora.
+- **L'estel és un estel de sis puntes de debò** (`pintaEstel`): cada punta és
+  un rombe que va de la punta fins al cercle del mig i les sis juntes no
+  deixen forats, amb degradats, una vora clara, una mica de resplendor al
+  contorn i unes espurnes al fons; el mig és daurat, amb llum. En tocar-la,
+  la punta s'encongeix i s'il·lumina un moment. L'usuari el trobava massa
+  senzill. En clar, els mateixos dibuixos amb uns altres degradats (`gPuntaC`).
 
 Coses que no s'han de desfer sense entendre-les:
 

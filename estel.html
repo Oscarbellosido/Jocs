@@ -28,13 +28,22 @@ body{display:flex;align-items:flex-start;justify-content:center}
 #screen{flex:1 1 auto;min-height:0;width:96%;display:flex;align-items:center;justify-content:center;position:relative}
 #estel{height:100%;max-width:100%;aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none}
 #estel,#estel *{-webkit-tap-highlight-color:transparent;outline:none}
+#screen{touch-action:none}
 #estel .punta{cursor:pointer}
-#estel .punta polygon{fill:#1d2a63;stroke:#5d74d6;stroke-width:2;transition:fill .08s}
-#estel .punta.toc polygon{fill:#3a52b8}
-#estel .centre circle{fill:#e8b13a;stroke:#ffe39b;stroke-width:3;transition:fill .08s}
-#estel .centre.toc circle{fill:#ffcf5a}
-#estel text{font:bold 34px monospace;text-anchor:middle;dominant-baseline:central;fill:#f2f5ff;pointer-events:none}
-#estel .centre text{fill:#2a1a00;font-size:38px}
+#estel .punta polygon{fill:url(#gPunta);stroke:#0b1024;stroke-width:3;stroke-linejoin:round}
+#estel .punta .vora{fill:none;stroke:#7d94ff;stroke-width:1.2;stroke-opacity:.55;pointer-events:none}
+#estel .punta,#estel .centre{transform-box:fill-box;transform-origin:center;transition:transform .09s}
+#estel .punta.toc{transform:scale(.94)}
+#estel .punta.toc polygon{fill:url(#gPuntaToc)}
+#estel .centre circle.disc{fill:url(#gCentre);stroke:#fff1c2;stroke-width:2.5}
+#estel .centre .halo{fill:url(#gHalo);pointer-events:none}
+#estel .centre.toc{transform:scale(.93)}
+#estel .centre.toc circle.disc{fill:url(#gCentreToc)}
+#estel .fons{fill:url(#gFons)}
+#estel .esp{fill:#cfd8ff;pointer-events:none}
+#estel .contorn{fill:none;stroke:#8ea3ff;stroke-width:1.5;stroke-opacity:.35;pointer-events:none;filter:url(#fLlum)}
+#estel text{font:bold 34px monospace;text-anchor:middle;dominant-baseline:central;fill:#f2f5ff;pointer-events:none;paint-order:stroke;stroke:#0b1024;stroke-width:3px;stroke-opacity:.35}
+#estel .centre text{fill:#3a2200;font-size:40px;stroke:none}
 #pausa{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(11,16,36,.97);font-size:22px;letter-spacing:.2em;color:#e0e6ff;z-index:3}
 #accions{flex:none;width:96%;max-width:380px;display:flex;gap:6px;margin-top:4px}
 button{font:bold 15px monospace;background:#1a2350;color:#e6eaff;border:1px solid #3c4a8a;border-radius:8px;height:44px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:0}
@@ -67,10 +76,14 @@ body.clar #paraula{color:#18204a}
 body.clar #paraula .c{color:#b06e00}
 body.clar #paraula .no{color:#a6aed0}
 body.clar #paraula .cursor{background:#b06e00}
-body.clar #estel .punta polygon{fill:#dfe5fb;stroke:#6f84d8}
-body.clar #estel .punta.toc polygon{fill:#b9c6f5}
-body.clar #estel text{fill:#18204a}
-body.clar #estel .centre text{fill:#2a1a00}
+body.clar #estel .punta polygon{fill:url(#gPuntaC);stroke:#eef1fa}
+body.clar #estel .punta.toc polygon{fill:url(#gPuntaTocC)}
+body.clar #estel .punta .vora{stroke:#fff;stroke-opacity:.8}
+body.clar #estel .fons{fill:url(#gFonsC)}
+body.clar #estel .esp{fill:#8a9ad8}
+body.clar #estel .contorn{stroke:#5d72c9;stroke-opacity:.5}
+body.clar #estel text{fill:#18204a;stroke:#fff}
+body.clar #estel .centre text{fill:#3a2200}
 body.clar #pausa{background:rgba(238,241,250,.97);color:#18204a}
 body.clar button{background:#dfe5fb;color:#18204a;border-color:#aab6e6}
 body.clar #accions button{color:#2a346a}
@@ -270,18 +283,57 @@ const $=id=>document.getElementById(id);
 function pintaEstel(){
   const sv=$('estel');
   if(!E){sv.innerHTML='<text x="0" y="0" style="font-size:14px;fill:#8a94c8">'+(D===false?'no s\'ha pogut carregar el diccionari':'carregant el diccionari...')+'</text>';return}
-  const pt=(r,a)=>[(r*Math.cos(a)).toFixed(1),(r*Math.sin(a)).toFixed(1)];
-  let h='';
+  // Un estel de sis puntes de debò: cada punta és un estel petit (un
+  // rombe) que va de la punta fins a tocar el cercle del mig, i les sis
+  // juntes no deixen cap forat. L'usuari el trobava massa senzill.
+  const pt=(r,a)=>(r*Math.cos(a)).toFixed(1)+','+(r*Math.sin(a)).toFixed(1);
+  const R=146,HEX=R/Math.sqrt(3),IN=60,RAD=Math.PI/180;
+  let h='<defs>'+
+    '<radialGradient id="gFons"><stop offset="0" stop-color="#22306e" stop-opacity=".55"/><stop offset=".7" stop-color="#141c45" stop-opacity=".35"/><stop offset="1" stop-color="#0b1024" stop-opacity="0"/></radialGradient>'+
+    '<radialGradient id="gFonsC"><stop offset="0" stop-color="#c9d3f7" stop-opacity=".7"/><stop offset="1" stop-color="#eef1fa" stop-opacity="0"/></radialGradient>'+
+    '<linearGradient id="gPunta" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4fb0"/><stop offset="1" stop-color="#1b265f"/></linearGradient>'+
+    '<linearGradient id="gPuntaToc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f86ff"/><stop offset="1" stop-color="#3a4fb0"/></linearGradient>'+
+    '<linearGradient id="gPuntaC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9eeff"/><stop offset="1" stop-color="#b3c0ee"/></linearGradient>'+
+    '<linearGradient id="gPuntaTocC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c2cefa"/><stop offset="1" stop-color="#9fb0f0"/></linearGradient>'+
+    '<radialGradient id="gCentre" cx=".4" cy=".35"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".55" stop-color="#f2bf45"/><stop offset="1" stop-color="#c98a1c"/></radialGradient>'+
+    '<radialGradient id="gCentreToc" cx=".4" cy=".35"><stop offset="0" stop-color="#fff6d6"/><stop offset="1" stop-color="#ffd25a"/></radialGradient>'+
+    '<radialGradient id="gHalo"><stop offset=".6" stop-color="#ffcf5a" stop-opacity=".35"/><stop offset="1" stop-color="#ffcf5a" stop-opacity="0"/></radialGradient>'+
+    '<filter id="fLlum" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>'+
+    '</defs>';
+  h+='<circle class="fons" r="150"/>';
+  // unes quantes espurnes de fons, sempre al mateix lloc
+  [[-128,-118,1.6],[118,-128,1.2],[132,104,1.5],[-120,122,1.1],[-142,8,1],[140,-8,1.3],[6,-144,1],[-30,140,1.2]]
+    .forEach(([x,y,r])=>h+='<circle class="esp" cx="'+x+'" cy="'+y+'" r="'+r+'" opacity=".7"/>');
+  // el contorn de l'estel, amb una mica de resplendor
+  let cont='';
+  for(let k=0;k<6;k++){const a=(-90+60*k)*RAD;cont+=pt(R,a)+' '+pt(HEX,a+30*RAD)+' '}
+  h+='<polygon class="contorn" points="'+cont+'"/>';
   P.ordre.forEach((l,k)=>{
-    const a=(-90+60*k)*Math.PI/180,d=30*Math.PI/180;
-    const [x1,y1]=pt(146,a),[x2,y2]=pt(56,a-d),[x3,y3]=pt(56,a+d),[tx,ty]=pt(98,a);
-    h+='<g class="punta" data-l="'+l+'"><polygon points="'+x1+','+y1+' '+x2+','+y2+' '+x3+','+y3+'"/><text x="'+tx+'" y="'+ty+'">'+l.toUpperCase()+'</text></g>';
+    const a=(-90+60*k)*RAD;
+    const pts=pt(R,a)+' '+pt(HEX,a+30*RAD)+' '+pt(IN,a)+' '+pt(HEX,a-30*RAD);
+    const vora=pt(R-12,a)+' '+pt(HEX-6,a+26*RAD)+' '+pt(IN+8,a)+' '+pt(HEX-6,a-26*RAD);
+    const t=pt(100,a).split(',');
+    h+='<g class="punta" data-l="'+l+'"><polygon points="'+pts+'"/><polygon class="vora" points="'+vora+'"/><text x="'+t[0]+'" y="'+t[1]+'">'+l.toUpperCase()+'</text></g>';
   });
-  h+='<g class="centre" data-l="'+P.c+'"><circle r="50"/><text x="0" y="1">'+P.c.toUpperCase()+'</text></g>';
+  h+='<g class="centre" data-l="'+P.c+'"><circle class="halo" r="70"/><circle class="disc" r="52"/><text x="0" y="2">'+P.c.toUpperCase()+'</text></g>';
   sv.innerHTML=h;
 }
-$('estel').addEventListener('pointerdown',ev=>{
-  const g=ev.target.closest('[data-l]');if(!g)return;ev.preventDefault();aInit();
+// Quina lletra hi ha en un punt de la pantalla: no cal encertar el dibuix.
+// A prop del mig, la del mig; si no, la punta del sector de 60 graus on cau
+// el dit, encara que sigui entre dues puntes o una mica fora de l'estel.
+// L'usuari tocava de pressa i molts tocs queien al buit entre puntes.
+function lletraA(x,y){
+  const sv=$('estel'),r=sv.getBoundingClientRect();if(!r.width)return null;
+  const esc=300/r.width,dx=(x-r.left-r.width/2)*esc,dy=(y-r.top-r.height/2)*esc;
+  const d=Math.hypot(dx,dy);
+  if(d>205)return null;                          // massa lluny: no és l'estel
+  if(d<64)return sv.querySelector('.centre');
+  const ang=(Math.atan2(dy,dx)*180/Math.PI+90+360+30)%360;
+  return sv.querySelectorAll('.punta')[Math.floor(ang/60)]||null;
+}
+$('screen').addEventListener('pointerdown',ev=>{
+  if(ev.target.closest('#pausa'))return;            // la pausa ja té el seu
+  const g=lletraA(ev.clientX,ev.clientY);if(!g)return;ev.preventDefault();aInit();
   if(paused){posaPausa(false);return}
   g.classList.add('toc');setTimeout(()=>g.classList.remove('toc'),120);
   escriu(g.dataset.l);

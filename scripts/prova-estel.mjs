@@ -131,6 +131,19 @@ const estat = p => p.evaluate(() => ({ trobades: P.trobades.slice(), punts: punt
   const o1 = await p.evaluate(() => P.ordre.join(''));
   let o2 = o1; for (let i = 0; i < 5 && o2 === o1; i++) { await p.click('#b-barreja'); o2 = await p.evaluate(() => P.ordre.join('')); }
   diu(o2 !== o1 && [...o2].sort().join() === [...o1].sort().join(), 'BARREJA canvia l\'ordre de les lletres de fora, i la del mig no es mou');
+  // els tocs no han d'encertar el dibuix: entre dues puntes, una mica fora
+  // de l'estel o al voltant del mig també compten (l'usuari tocava de pressa
+  // i molts tocs queien al buit entre puntes)
+  {
+    await p.evaluate(() => { escrit = ''; pintaParaula(); });
+    const r = await p.evaluate(() => { const b = document.getElementById('estel').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, k: b.width / 300, ordre: P.ordre.slice(), c: P.c }; });
+    const a = (graus, radi) => [r.x + Math.cos(graus * Math.PI / 180) * radi * r.k, r.y + Math.sin(graus * Math.PI / 180) * radi * r.k];
+    const tocs = [[-62, 118, r.ordre[0]], [-58, 118, r.ordre[1]], [30, 160, r.ordre[2]], [90, 70, r.ordre[3]], [45, 40, r.c], [-150, 145, r.ordre[5]], [45, 208, '']];
+    for (const [g, rd] of tocs) { const [x, y] = a(g, rd); await p.mouse.click(x, y); }
+    const fet = await p.evaluate(() => escrit), esperat = tocs.map(t => t[2]).join('');
+    diu(fet === esperat, `els tocs entre dues puntes, una mica fora de l'estel i al voltant del mig van a la lletra més propera, i molt lluny no fan res («${fet}» = «${esperat}»)`);
+    await p.evaluate(() => { escrit = ''; pintaParaula(); });
+  }
   // les pistes
   await p.click('#l-pistes'); await p.waitForTimeout(200);
   const pi = await p.evaluate(() => ({ tot: [...document.querySelectorAll('#msg tr')].slice(1).reduce((a, tr) => a + Number(tr.lastElementChild.textContent), 0), falten: E.sol.length - P.trobades.length }));
