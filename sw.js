@@ -1,4 +1,4 @@
-const CACHE = 'jocs-v200';
+const CACHE = 'jocs-v201';
 const FILES = [
   '/Jocs/',
   '/Jocs/index.html',
