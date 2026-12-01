@@ -29,6 +29,16 @@ for (const fitxer of jocs) {
   await p.goto('file://' + resolve(ARREL, fitxer));
   await p.waitForTimeout(2600);
 
+  // L'Abecedari: la roda normal no s'atura a posta (l'usuari: la gent la
+  // parava per pensar), i el boto hi ha d'estar amagat. La pausa nomes hi es
+  // a la dificil, que es fa a estones: es prova alla.
+  if (fitxer === 'abecedari.html') {
+    const amagat = await p.evaluate(() => getComputedStyle(document.getElementById('rec-pausa')).display === 'none');
+    if (!amagat) problemes.push('a la roda normal hi ha boto de pausa');
+    await p.evaluate(() => { obreDificil(); document.getElementById('b-comenca').click(); });
+    await p.waitForTimeout(200);
+  }
+
   // 1. hi ha un boto de pausa a la pantalla? (el compartit o el del propi joc)
   const hiEs = await p.evaluate(() => {
     window.__pausaBtn = document.getElementById('rec-pausa') ||

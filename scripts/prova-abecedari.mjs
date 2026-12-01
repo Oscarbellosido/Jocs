@@ -114,22 +114,48 @@ await p.evaluate(() => { for (let i = 3; i < 25; i++) R.estat[i] = 1; R.cur = 24
 await p.tap('#passa');
 diu(await p.evaluate(() => R.cur === 2), 'acabada la volta, torna a les que havies passat');
 
-// ---------- 4. desar i continuar ----------
-await p.evaluate(() => { R.temps = 100; desaDia(); });
+// ---------- 4. desar i continuar: el rellotge de la normal no s'atura ----------
+// (l'usuari: la gent parava el rellotge per pensar, o sortia a buscar la resposta)
+const curAbans = await p.evaluate(() => { R.temps = 100; desaDia(); return R.cur; });
 await p.reload(); await p.waitForTimeout(500); await netejaEntrada();
-const cont = await p.evaluate(() => ({ state, estat: R.estat.slice(0, 3), temps: Math.round(R.temps), txt: document.getElementById('msg').textContent }));
-diu(cont.state === 'inici' && cont.estat.join() === '1,2,0' && cont.temps === 100 && /CONTINUA/.test(cont.txt) && /100|1:40/.test(cont.txt),
-  'tancant i tornant-hi, la roda d\'avui hi és tal com l\'havies deixada, amb el temps que et quedava');
+const cont = await p.evaluate(() => ({ state, estat: R.estat.slice(0, 3), temps: R.temps, cur: R.cur, txt: document.getElementById('msg').textContent }));
+diu(cont.state === 'inici' && cont.estat.join() === '1,2,0' && cont.temps < 100 && cont.temps > 90 && /CONTINUA/.test(cont.txt) && /no s'atura/.test(cont.txt),
+  `tancant i tornant-hi, la roda d'avui hi és, però el rellotge ha seguit corrent (${cont.temps.toFixed(1)} de 100)`);
+diu(cont.cur !== curAbans, 'i la paraula que tenies a la vista ha passat a la volta següent');
+let tc = await p.evaluate(() => R.temps); await p.waitForTimeout(600);
+diu(await p.evaluate(t => R.temps < t - .3, tc), 'amb el quadre de CONTINUA, el rellotge també corre');
 await p.tap('#b-comenca');
-// la pausa
+diu(await p.evaluate(() => { const b = document.getElementById('rec-pausa'); return !b || getComputedStyle(b).display === 'none'; }), 'a la roda normal no hi ha botó de pausa');
 await p.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', key: 'p', bubbles: true })));
-const tp = await p.evaluate(() => R.temps);
-await p.waitForTimeout(500);
-diu(await p.evaluate(t => paused && R.temps === t && document.getElementById('def').textContent === 'PAUSA', tp), 'amb la pausa, el rellotge s\'atura i la definició s\'amaga');
-await p.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', key: 'p', bubbles: true })));
+tc = await p.evaluate(() => R.temps); await p.waitForTimeout(500);
+diu(await p.evaluate(t => !paused && R.temps < t - .2 && document.getElementById('def').textContent !== 'PAUSA', tc), 'ni amb la P del botó ni amb Escape: el rellotge no s\'atura');
+await p.keyboard.press('Escape');
+diu(await p.evaluate(() => !paused), '(Escape tampoc)');
 await p.keyboard.press('p');
-diu(await p.evaluate(() => !paused && R.escrit === 'P'), 'la P del teclat de l\'ordinador s\'escriu (només la del botó fa pausa)');
+diu(await p.evaluate(() => !paused && R.escrit === 'P'), 'la P del teclat de l\'ordinador s\'escriu');
 await p.keyboard.press('Backspace');
+// sortir de l'app: el rellotge corre i la paraula passa
+const fo = await p.evaluate(() => {
+  const cur = R.cur, t = R.temps;
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+  document.dispatchEvent(new Event('visibilitychange'));
+  const passada = R.cur !== cur && !paused;
+  fora -= 30000;                                    // com si hi hagués estat 30 segons fora
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+  document.dispatchEvent(new Event('visibilitychange'));
+  return { passada, perdut: t - R.temps, paused };
+});
+diu(fo.passada && fo.perdut > 29 && fo.perdut < 32 && !fo.paused, `sortint de l'app, la paraula passa i el rellotge segueix (${fo.perdut.toFixed(1)} s menys per 30 s fora)`);
+// tancada més estona que el temps que quedava: en tornar, ja s'ha acabat
+// (en recarregar, la pàgina es desa sola en sortir: després es retoca com si fes un minut que és tancada)
+await p.evaluate(() => { R.temps = 20; addEventListener('pagehide', () => { const k = clauDe('dia', dia), d = JSON.parse(localStorage.getItem(k)); d.t -= 60000; localStorage.setItem(k, JSON.stringify(d)); }); });
+await p.reload(); await p.waitForTimeout(1200); await netejaEntrada();
+diu(await p.evaluate(() => R.fi && state === 'fi' && R.temps === 0), 'si la tanques i el temps s\'acaba mentre és tancada, en tornar ja està acabada');
+// per a la resta de la prova, una roda d'avui nova a mig fer (amb temps de sobres)
+await p.evaluate(() => { const treu = () => { localStorage.removeItem(clauDe('dia', dia)); localStorage.removeItem('abecedari-stats'); }; addEventListener('pagehide', treu); document.addEventListener('visibilitychange', treu); });
+await p.reload(); await p.waitForTimeout(500); await netejaEntrada();
+await p.tap('#b-comenca');
+await p.evaluate(() => { R.estat = R.estat.map((e, i) => i === 1 ? 2 : i === 2 || i === 24 ? 0 : 1); R.respostes[1] = 'xx'; R.cur = 2; desaDia(); pinta(); });
 
 // ---------- 5. acabar: punts i taules ----------
 enviats.length = 0;

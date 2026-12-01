@@ -911,6 +911,18 @@ nostre i sense dir mai el de l'original.
   vermella i ensenya quina era, amb **el rellotge aturat** mentre es veu.
 - **Quatre minuts** (`TEMPS`), i no tres: a la tele parlen, aquí s'escriu.
   **100 punts per encert** i, si l'acabes sencera, els segons que sobren.
+- **La roda normal no s'atura mai** (`seguit`, `corrent`): no hi ha pausa
+  (el botó del marcador s'hi amaga, i ni la P ni Escape no fan res), i el
+  rellotge **corre encara que surtis de l'app o la tanquis**. L'usuari ho va
+  demanar durant el concurs de Nadal: la gent la parava per pensar, o sortia
+  a buscar la resposta. En sortir, **la paraula que tenies a la vista passa a
+  la volta següent** (`passaSenseSo`, al `visibilitychange`), i en tornar es
+  treu del rellotge el temps que has estat fora (`fora`; si l'has tancada,
+  `t` a la partida desada, i `treuTemps` en obrir-la). Si el temps s'acaba
+  mentre és tancada, en tornar ja està acabada i s'apunta. Amb el quadre de
+  CONTINUA també corre. Només s'atura mentre s'ensenya una resposta fallada.
+  **La difícil no**: aquella es fa a estones i té pausa, com abans. El
+  `scripts/prova-pausa.mjs` ho sap (a L'Abecedari prova la pausa a la difícil).
 - **La roda del dia és igual per a tothom** (#1 = 21 d'octubre del 2026),
   amb dues taules com a la Gofra: la d'avui (`abecedari_dia/<data>`, els
   punts) i la dels **encerts de sempre** (`abecedari`, acumulats, cadascú una
@@ -975,7 +987,8 @@ Coses que no s'han de desfer sense entendre-les:
   definicions que es trepitgen (el ruc a la R i no a la A; la jungla a la J i
   no la selva a la S).
 - **La P del teclat de l'ordinador s'escriu**: el botó de pausa del marcador
-  envia una P de mentida (`isTrusted`), i només aquesta fa pausa.
+  envia una P de mentida (`isTrusted`), i només aquesta fa pausa (a la
+  difícil: la normal no en té).
 
 El `scripts/prova-abecedari.mjs` mira totes les definicions (que cada
 resposta tingui la seva lletra, que no se'n repeteixi cap i que cap definició

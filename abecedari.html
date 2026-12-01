@@ -77,7 +77,7 @@ body.clar #respon{color:#1a1200;background:#f0b429;border-color:#d99a10}
   <div id="teclat"></div>
   <div id="controls"><button id="passa">PASSA PARAULA</button><button id="respon">RESPON ✓</button></div>
   <div id="msg"></div>
-  <small><b style="color:#ddd">Endevina una paraula per a cada lletra: comença per la lletra, o la conté.</b> escriu-la i RESPON, o PASSA PARAULA · cada dia una roda i una de difícil · pausa: P</small>
+  <small><b style="color:#ddd">Endevina una paraula per a cada lletra: comença per la lletra, o la conté.</b> escriu-la i RESPON, o PASSA PARAULA · cada dia una roda i una de difícil · pausa (la difícil): P</small>
 </div>
 <script src="records.js"></script>
 <script>
@@ -1570,6 +1570,11 @@ function rodaPractica(n){return ORDRE.map(L=>{
   return {L,...ps[i]}})}
 
 const TEMPS=240;              // quatre minuts per a les vint-i-cinc
+// La roda normal no s'atura mai: sense pausa, i el rellotge corre encara que
+// surtis de l'app o la tanquis. Si no, la gent la parava per pensar, o sortia
+// a buscar la resposta. I la paraula que tenies a la vista quan surts passa a
+// la volta seguent. Nomes s'atura mentre s'ensenya una resposta fallada.
+const seguit=()=>mode!=='dificil';
 // La dificil: deu minuts, pero el rellotge nomes corre mentre la tens oberta,
 // i la pots fer a estones durant tot el dia. Amb tot el dia i sense rellotge,
 // qualsevol les trobaria totes al diccionari.
@@ -1604,9 +1609,26 @@ const delDia=()=>mode==='dia'||mode==='dificil';
 const clauDe=(m,d)=>(m==='dificil'?'abecedari-dificil-':'abecedari-')+d;
 function desaDia(){
   if(!delDia()||!R)return;
-  desa(clauDe(mode,dia),{v:1,estat:R.estat,respostes:R.respostes,cur:R.cur,temps:R.temps,fi:R.fi,comencada:R.comencada});
+  desa(clauDe(mode,dia),{v:1,estat:R.estat,respostes:R.respostes,cur:R.cur,temps:R.temps,fi:R.fi,comencada:R.comencada,
+    t:corrent()?Date.now():0});
+}
+// la roda normal comencada i no acabada: el rellotge li corre sempre
+const corrent=()=>R&&seguit()&&R.comencada&&!R.fi;
+// la paraula que tenies a la vista passa a la volta seguent
+function passaSenseSo(){
+  const n=pendents();if(!n)return;
+  let i=R.cur;do i=(i+1)%25;while(R.estat[i]!==0);
+  R.cur=i;R.escrit='';
+}
+// treu del rellotge el temps que has estat fora
+function treuTemps(s){
+  if(!corrent()||!(s>0))return;
+  R.temps-=s;
+  if(R.temps<=0){R.temps=0;state='joc';acaba();return}
+  pintaRellotge();desaDia();
 }
 function obre(m){
+  desaDia();
   mode=m;dia=diaAvui();numero=m==='dificil'?numeroDif(dia):numeroDe(dia);
   R=m==='dificil'?nova(rodaDificil(numero),TEMPS_DIF):nova(rodaDia(numero));
   const d=llegeix(clauDe(m,dia),null);
@@ -1615,6 +1637,9 @@ function obre(m){
   desa('abecedari-ultim',m);
   state='inici';pinta();pintaLider();
   if(R.fi){state='fi';finalPartida();return}
+  // la roda normal ha seguit corrent mentre era tancada (la paraula que
+  // tenies ja va passar en sortir: ho fa el visibilitychange)
+  if(corrent()&&d&&d.t){treuTemps((Date.now()-d.t)/1000);if(R.fi)return}
   benvinguda();
 }
 const obreDia=()=>obre('dia'),obreDificil=()=>obre('dificil');
@@ -1624,6 +1649,7 @@ function comVaDif(){
   return !d?'nova':d.fi?'feta':d.comencada?'mig':'nova';
 }
 function obrePractica(){
+  desaDia();
   mode='practica';dia=diaAvui();numero=numeroDe(dia);
   R=nova(rodaPractica(numero));R.comencada=true;
   state='joc';hideMsg();pinta();pintaLider();
@@ -1640,6 +1666,7 @@ function benvinguda(){
   const nom=dif?'LA DIFÍCIL D\'AVUI':'LA RODA D\'AVUI',col=dif?'#c9a0ff':'#f0b429';
   const t=R.comencada
     ?'<div style="color:'+col+'">'+nom+'</div><small>la tenies a mig fer: '+fets+' de 25 lletres i '+mmss(R.temps)+' de rellotge</small>'+
+      (dif?'':'<small style="color:#ff8a7a">el rellotge no s\'atura: ja està corrent</small>')+
       '<a href="#" class="bt" id="b-comenca" style="color:#1a1200;background:'+col+'">CONTINUA ▸</a>'
     :dif
     ?'<div style="color:'+col+';letter-spacing:.1em">◆ LA DIFÍCIL D\'AVUI</div>'+
@@ -1650,7 +1677,7 @@ function benvinguda(){
     :'<div style="color:#f0b429;letter-spacing:.15em">L\'ABECEDARI</div>'+
       '<small style="color:#9fb3e6">roda del dia #'+numero+' · '+nomDia(dia)+'</small>'+
       '<small>Una paraula per a cada lletra. Escriu-la i prem <b>RESPON</b>. Si no la saps, <b>PASSA PARAULA</b>: hi tornaràs quan acabis la volta.</small>'+
-      '<small>Tens <b>'+(TEMPS/60)+' minuts</b>, i el rellotge només s\'atura quan s\'ensenya una resposta fallada. Les primeres lletres són fàcils; les últimes, difícils.</small>'+
+      '<small>Tens <b>'+(TEMPS/60)+' minuts</b>, i el rellotge <b>no s\'atura</b>: no hi ha pausa, i corre encara que surtis de l\'app (i la paraula que tenies passa a la volta següent). Només s\'atura quan s\'ensenya una resposta fallada. Les primeres lletres són fàcils; les últimes, difícils.</small>'+
       '<a href="#" class="bt" id="b-comenca" style="color:#1a1200;background:#f0b429">COMENÇA ▸</a>';
   msg(t+(dif?'<a href="#" id="b-dia" style="display:block;margin-top:14px;font:12px monospace;color:#f0b429">o la roda normal d\'avui</a>':botoDif())+
     '<a href="#" id="b-prac" style="display:block;margin-top:14px;font:12px monospace;color:#9fb3e6">o fes-ne una de pràctica, que no compta</a>');
@@ -1815,6 +1842,8 @@ function pintaEscrit(){
 }
 function pinta(){
   if(!R)return;
+  // el boto de pausa del marcador nomes hi es a la dificil
+  const bp=document.getElementById('rec-pausa');if(bp)bp.style.display=seguit()?'none':'';
   const p=R.lletres[R.cur];
   CERCLES.forEach((d,i)=>{d.className='ll'+(R.estat[i]===1?' be':R.estat[i]===2?' mal':'')+(i===R.cur&&(state==='joc'||state==='revela')?' ara':'')});
   $('lletra').textContent=p.L;
@@ -1860,7 +1889,12 @@ async function refrescaLiders(){
 let last=performance.now();
 function loop(t){
   const dt=Math.min(.1,(t-last)/1000);last=t;
-  if(!paused&&R){
+  if(R&&state==='inici'&&corrent()){
+    const abans=Math.ceil(R.temps);R.temps-=dt;
+    if(Math.ceil(R.temps)!==abans)pintaRellotge();
+    desatT+=dt;if(desatT>1){desatT=0;desaDia()}
+    if(R.temps<=0){R.temps=0;state='joc';acaba()}
+  }else if(R&&(!paused||corrent())){
     if(state==='joc'){
       const abans=Math.ceil(R.temps);R.temps-=dt;
       if(Math.ceil(R.temps)!==abans&&R.temps<10&&R.temps>0)sndTic();
@@ -1876,10 +1910,23 @@ function loop(t){
 }
 requestAnimationFrame(loop);
 function posaPausa(v){
+  if(v&&corrent())return;           // la roda normal no es pot aturar
   paused=v;if(paused)desaDia();pinta();
 }
-// si surts de l'app (una trucada, un missatge), el rellotge s'atura
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='joc'||state==='revela')posaPausa(true);desaDia()}});
+// Si surts de l'app: la dificil s'atura (es fa a estones); la normal no, i
+// la paraula que tenies a la vista passa a la volta seguent.
+let fora=0;
+document.addEventListener('visibilitychange',()=>{
+  if(!R)return;
+  if(document.hidden){
+    if(corrent()){
+      if(state==='revela'){state='joc';seguent()}
+      else if(state==='joc')passaSenseSo();
+      fora=Date.now();pinta();
+    }else if(state==='joc'||state==='revela')posaPausa(true);
+    desaDia();
+  }else if(fora){const s=(Date.now()-fora)/1000;fora=0;last=performance.now();treuTemps(s)}
+});
 addEventListener('pagehide',desaDia);
 
 // ===== EL TECLAT =====
@@ -1920,6 +1967,8 @@ if(llegeix('abecedari-ultim','')==='dificil'&&comVaDif()==='mig')obreDificil();e
 
 // En entrar al joc, els records uns segons, com les maquines de debo.
 Records.tema(()=>{if(R)pinta()});
+// el boto de pausa el posa el records.js quan la pagina ja s'ha llegit
+addEventListener('load',()=>{if(R)pinta()});
 Records.pantallaInicial(JOC,()=>paused=true,()=>{paused=false;pinta()},
   [['☀ LA RODA D\'AVUI',JOC+'_dia/'+diaAvui()],['◆ LA DIFÍCIL D\'AVUI',JOC+'_dificil_dia/'+diaAvui()],['★ ENCERTS DE SEMPRE',JOC]]);
 </script>
