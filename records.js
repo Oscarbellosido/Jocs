@@ -33,7 +33,7 @@ const Records = (() => {
     'missile_command.html': ['2026-11-05T13:29Z', 'ciutats amb finestres i explosions de llum'],
     'centipede.html':     ['2026-11-05T13:31Z', 'bolets de debò, un centpeus amb potes i un gnom'],
     'tetris.html':        ['2026-11-05T13:32Z', 'peces amb relleu'],
-    'sopa.html':          ['2026-11-10T10:25Z', 'no et diu les paraules, i 22 temes nous: bolets, l\'espai, pobles d\'Osona...'],
+    'sopa.html':          ['2026-12-03T06:00Z', 'el rellotge ja no es pot aturar: corre encara que surtis de l\'app'],
     'trencaclosques.html': ['2026-11-20T10:12Z', 'pots triar el fons fosc o clar (botó ◐), per veure millor les peces'],
     'impremta.html':      ['2026-11-10T21:50Z', '«acaba la partida» sempre a mà, i la del dia feta ja no es torna a començar sola'],
     'xifres.html':        ['2026-11-18T09:45Z', 'tic-tac els últims deu segons de cada ronda'],

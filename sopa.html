@@ -35,6 +35,7 @@ html.clar,html.clar body{background:#edf2f4;color:#16242c}
 body.clar #lider{color:#3d6576}
 body.clar #tema{color:#9a6200}
 body.clar #c{box-shadow:0 1px 6px rgba(0,0,0,.18)}
+#rec-pausa{display:none!important}
 body.clar #pausa{background:rgba(237,242,244,.97);color:#16242c}
 body.clar #paraules span{color:#16242c;background:#dce6eb}
 body.clar #paraules span.feta{color:#90a2ac;background:#e7eef1}
@@ -52,7 +53,7 @@ body.clar #menu{color:#2e4656;background:#dce6eb;border-color:#b5c7d0}
   <div id="paraules"></div>
   <div id="controls"><button id="pista">💡 PISTA (+30 s)</button><button id="menu">MENÚ</button></div>
   <div id="msg"></div>
-  <small><b style="color:#ddd">Troba les deu paraules del tema amagades a la sopa.</b> no et diu quines són, només quantes lletres tenen; llisca el dit per sobre de cada una (o toca la primera i l'última), en qualsevol direcció · pausa: P</small>
+  <small><b style="color:#ddd">Troba les deu paraules del tema amagades a la sopa.</b> no et diu quines són, només quantes lletres tenen; llisca el dit per sobre de cada una (o toca la primera i l'última), en qualsevol direcció · el rellotge no s'atura</small>
 </div>
 <script src="records.js"></script>
 <script>
@@ -299,19 +300,26 @@ let S=null,P=null,mode='dia',dia='',numero=0,paused=false,brut=true;
 // que es torna a fer igual a partir de la llavor
 function novaP(m,llavor,tema){return {v:1,gen:m==='dia'?genDia(numero):3,mode:m,dia,n:numero,llavor,tema,temps:0,trobades:[],vistes:[],pistes:0,fi:false,comencada:false}}
 const clau=()=>mode==='dia'?'sopa-'+P.dia:'sopa-practica';
-function desaP(){if(P)desa(clau(),P)}
+// El rellotge no s'atura mai (com a la roda d'avui de L'Abecedari): un cop
+// començada, la sopa corre encara que surtis de l'app, la tanquis o obris el
+// menú. L'usuari ho va demanar durant el concurs de Nadal: si no, la gent la
+// parava per pensar. Es desa l'hora (t) i, en tornar-la a obrir, se li suma
+// el temps que ha estat tancada (treuFora).
+const corrent=()=>!!(P&&S&&P.comencada&&!P.fi);
+function desaP(){if(P){P.t=corrent()?Date.now():0;desa(clau(),P)}}
+function treuFora(){if(P&&P.t&&!P.fi)P.temps+=Math.max(0,(Date.now()-P.t)/1000)}
 function carregaS(){S=P.mode==='dia'?sopaDia(P.n):fesSopa(P.llavor,P.tema,P.gen||1);sel=null;inici=null;pistaVis=null;pintaParaules();mesura();brut=true}
 function obreDia(){
   mode='dia';dia=diaAvui();numero=numeroDe(dia);
   const d=llegeix('sopa-'+dia,null);
   P=d&&d.v===1&&d.n===numero?d:novaP('dia','DIA-'+numero,temaDe(numero));
-  P.comencada=true;carregaS();desaP();hideMsg();pintaLider();
+  treuFora();P.comencada=true;carregaS();desaP();hideMsg();pintaLider();
   if(P.fi)finalPartida();
 }
 function obrePractica(nova){
   mode='practica';dia=diaAvui();numero=numeroDe(dia);
   const d=llegeix('sopa-practica',null);
-  if(!nova&&d&&d.v===1&&!d.fi)P=d;
+  if(!nova&&d&&d.v===1&&!d.fi){P=d;treuFora()}
   else{
     // una altra sopa, d'un tema que no sigui el d'avui
     let t;do t=Math.floor(Math.random()*TEMES.length);while(t===temaDe(numero)&&TEMES.length>1);
@@ -336,7 +344,7 @@ function menu(){
       :bt('m-dia',d&&d.comencada?'☀ CONTINUA LA D\'AVUI':'☀ LA D\'AVUI ▸','color:#1a1200;background:#ffd77a','#'+numero+' · '+nomDia(dia)+' · igual per a tothom'))+
     (pr&&!pr.fi&&pr.comencada?bt('m-cont','CONTINUA LA PRÀCTICA','color:#e8f0f4;background:#1d2e3a;border:1px solid #3a5a6a',TEMES[pr.tema][0].toLowerCase()+' · '+pr.trobades.length+' de 10'):'')+
     bt('m-prac','PRÀCTICA: UNA ALTRA SOPA','color:#e8f0f4;background:#1d2e3a;border:1px solid #3a5a6a','no compta per a res')+
-    '<small style="color:#6a8898;margin-top:12px">La d\'avui va a la taula pel temps. Cada pista suma 30 segons.</small>');
+    '<small style="color:#6a8898;margin-top:12px">La d\'avui va a la taula pel temps. Cada pista suma 30 segons. <b style="color:#ffb070">El rellotge no s\'atura</b>: un cop començada, corre encara que surtis de l\'app.</small>');
   enllac('m-dia',obreDia);enllac('m-cont',()=>obrePractica(false));enllac('m-prac',()=>obrePractica(true));
 }
 function enllac(id,fn){const a=document.getElementById(id);if(a)a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();aInit();fn()})}
@@ -529,18 +537,24 @@ function pintaLider(){
 async function refrescaLiders(){try{lider=await Records.lider(taulaDia(diaAvui()))}catch(e){}pintaLider()}
 
 // ===== EL RELLOTGE =====
-// Corre mentre jugues: no amb el menú obert, ni en pausa, ni si surts de l'app.
-let last=performance.now(),desatT=0,segAnt=-1;
+// No s'atura mai (corrent): ni amb el menú obert, ni si surts de l'app. Amb
+// l'app amagada no hi ha fotogrames: en tornar se suma el temps que has estat
+// fora (fora, al visibilitychange); si l'has tancada, treuFora en obrir-la.
+let last=performance.now(),desatT=0,segAnt=-1,fora=0;
 function loop(t){
-  const dt=Math.min(.25,(t-last)/1000);last=t;
-  if(jugant()&&!document.hidden){P.temps+=dt;desatT+=dt;if(desatT>2){desatT=0;desaP()}}
+  const dt=Math.min(.25,Math.max(0,(t-last)/1000));last=t;
+  if(corrent()&&!document.hidden){P.temps+=dt;desatT+=dt;if(desatT>2){desatT=0;desaP()}}
   if(P&&Math.floor(P.temps)!==segAnt){segAnt=Math.floor(P.temps);$('score').textContent=mmss(P.temps)}
   if(brut||pistaVis||dit){dibuixa();brut=!!(pistaVis&&performance.now()<pistaVis.fins)}
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-function posaPausa(v){paused=v;$('pausa').style.display=v?'flex':'none';brut=true;if(paused)desaP()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){desaP();if(jugant())posaPausa(true)}});
+// No hi ha pausa: el botó del marcador s'amaga i la P no fa res.
+function posaPausa(v){if(v)return;paused=v;$('pausa').style.display=v?'flex':'none';brut=true;if(paused)desaP()}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){desaP();fora=corrent()?Date.now():0}
+  else if(fora){const s=Math.max(0,(Date.now()-fora)/1000);fora=0;last=performance.now();if(corrent()){P.temps+=s;desaP()}}
+});
 addEventListener('pagehide',desaP);
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;aInit();if(e.code==='KeyP'||e.key==='Escape'){posaPausa(!paused);return}});

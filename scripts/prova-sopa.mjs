@@ -3,7 +3,7 @@
 // del dia sigui igual per a tothom i no repeteixi tema dos dies seguits, i
 // que es jugui amb el dit: lliscant, tocant la primera i l'última, del revés,
 // la pista (que suma 30 s), desar i continuar, acabar-la (va a la taula del
-// dia una sola vegada i diu el temps), la pràctica (que no compta), la pausa
+// dia una sola vegada i diu el temps), la pràctica (que no compta), que no hi hagi pausa
 // i que hi capiga a 320 px.
 //
 //   node scripts/prova-sopa.mjs
@@ -137,15 +137,39 @@ await p.click('#pista'); await p.waitForTimeout(100);
 diu(await p.evaluate(() => !!pistaVis && !P.trobades.includes(pistaVis.i) && pistaVis.x === S.paraules[pistaVis.i].x && pistaVis.y === S.paraules[pistaVis.i].y && P.pistes === 8),
   'i la següent t\'encercla la primera lletra d\'una que falta');
 
-// el rellotge corre jugant i s'atura en pausa
+// el rellotge corre i no s'atura mai (l'usuari: la gent la parava per pensar)
 let a = await p.evaluate(() => P.temps); await p.waitForTimeout(1200);
 let bb = await p.evaluate(() => P.temps);
 diu(bb - a > .8, 'el rellotge corre mentre jugues');
+diu(await p.evaluate(() => getComputedStyle($('rec-pausa') || document.body).display === 'none' || !$('rec-pausa')), 'no hi ha botó de pausa al marcador');
 await p.keyboard.press('KeyP');
 a = await p.evaluate(() => P.temps); await p.waitForTimeout(1000); bb = await p.evaluate(() => P.temps);
-diu(await p.evaluate(() => paused) && bb - a < .05, 'amb la P, pausa: el rellotge s\'atura');
-await p.keyboard.press('KeyP');
-diu(!(await p.evaluate(() => paused)), 'i amb la P torna');
+diu(!(await p.evaluate(() => paused)) && bb - a > .8, 'la P no la para: el rellotge segueix');
+await p.keyboard.press('Escape');
+diu(!(await p.evaluate(() => paused)), 'Escape tampoc');
+await p.evaluate(() => menu());
+a = await p.evaluate(() => P.temps); await p.waitForTimeout(1000); bb = await p.evaluate(() => P.temps);
+diu(bb - a > .8, 'amb el menú obert, el rellotge segueix');
+await p.click('#m-dia'); await p.waitForTimeout(150);
+// sortir de l'app 30 segons (el rellotge de la prova està quiet: es fa recular l'hora de sortida)
+a = await p.evaluate(() => P.temps);
+await p.evaluate(() => {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+  document.dispatchEvent(new Event('visibilitychange'));
+  fora -= 30000;
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+  document.dispatchEvent(new Event('visibilitychange'));
+});
+bb = await p.evaluate(() => P.temps);
+diu(bb - a >= 30 && bb - a < 32, `sortint de l'app 30 segons, compten (${(bb - a).toFixed(1)} s)`);
+// tancar-la 60 segons: en tornar-la a obrir se sumen
+a = await p.evaluate(() => { desaP(); return P.temps; });
+await p.reload(); await p.waitForTimeout(400);
+await p.evaluate(() => document.querySelectorAll('body > div[style*="position: fixed"]').forEach(d => { if (d.id !== 'msg') d.remove(); }));
+await p.evaluate(() => { const k = 'sopa-' + diaAvui(), d = JSON.parse(localStorage.getItem(k)); d.t -= 60000; localStorage.setItem(k, JSON.stringify(d)); });
+await p.click('#m-dia'); await p.waitForTimeout(150);
+bb = await p.evaluate(() => P.temps);
+diu(bb - a >= 60 && bb - a < 64, `tancant l'app 60 segons, en tornar també compten (${(bb - a).toFixed(1)} s)`);
 
 // desar i continuar
 const abans = await p.evaluate(() => ({ t: P.trobades.slice(), temps: P.temps }));

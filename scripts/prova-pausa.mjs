@@ -39,6 +39,26 @@ for (const fitxer of jocs) {
     await p.waitForTimeout(200);
   }
 
+  // La Sopa de Lletres tampoc no s'atura (com la roda normal de L'Abecedari):
+  // n'hi ha prou que el boto hi sigui amagat i que la P no la pari.
+  if (fitxer === 'sopa.html') {
+    const r = await p.evaluate(async () => {
+      const amagat = getComputedStyle(document.getElementById('rec-pausa')).display === 'none';
+      obreDia();
+      document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', key: 'p' }));
+      await new Promise(r => setTimeout(r, 200));
+      return { amagat, parat: paused };
+    });
+    if (!r.amagat) problemes.push('hi ha boto de pausa');
+    if (r.parat) problemes.push('la P la para');
+    if (errors.length) problemes.push('error JS: ' + errors[0].slice(0, 60));
+    const nom = fitxer.replace('.html', '').padEnd(20);
+    if (problemes.length) { console.log('✗ ' + nom + problemes.join(' · ')); malament++; }
+    else console.log('✓ ' + nom + 'sense pausa, a posta: el rellotge no s\'atura');
+    await ctx.close();
+    continue;
+  }
+
   // 1. hi ha un boto de pausa a la pantalla? (el compartit o el del propi joc)
   const hiEs = await p.evaluate(() => {
     window.__pausaBtn = document.getElementById('rec-pausa') ||

@@ -922,7 +922,7 @@ nostre i sense dir mai el de l'original.
   mentre és tancada, en tornar ja està acabada i s'apunta. Amb el quadre de
   CONTINUA també corre. Només s'atura mentre s'ensenya una resposta fallada.
   **La difícil no**: aquella es fa a estones i té pausa, com abans. El
-  `scripts/prova-pausa.mjs` ho sap (a L'Abecedari prova la pausa a la difícil).
+  `scripts/prova-pausa.mjs` ho sap (a L'Abecedari prova la pausa a la difícil, i a la Sopa, que no n'hi hagi).
 - **La roda del dia és igual per a tothom** (#1 = 21 d'octubre del 2026),
   amb dues taules com a la Gofra: la d'avui (`abecedari_dia/<data>`, els
   punts) i la dels **encerts de sempre** (`abecedari`, acumulats, cadascú una
@@ -1092,8 +1092,15 @@ empresa: va amb el seu nom.
   menys els segons i a la taula surt «2:41». No té taula de sempre.
 - **💡 PISTA**: encercla la primera lletra de la paraula més llarga que falta
   i **suma 30 segons** (`PENA_PISTA`). Al missatge del grup, una 💡 per pista.
-- El rellotge només corre mentre jugues (no amb el menú, ni en pausa, ni fora
-  de l'app). Es desa cada dos segons i a cada paraula (`sopa-<data>`).
+- **El rellotge no s'atura mai**, com a la roda d'avui de L'Abecedari: un
+  cop començada, la sopa corre amb el menú obert, si surts de l'app i encara
+  que la tanquis (`corrent`). L'usuari ho va demanar durant el concurs de
+  Nadal: la gent la parava per pensar. No hi ha pausa (el botó del marcador
+  s'amaga amb CSS, i ni la P ni Escape no fan res). En sortir s'apunta l'hora
+  (`fora`) i en tornar se suma; si l'has tancada, la partida desada porta
+  l'hora (`t`) i en obrir-la se suma el que ha estat tancada (`treuFora`).
+  Amb la pràctica passa igual. El `scripts/prova-pausa.mjs` ho sap. Es desa
+  cada dos segons i a cada paraula (`sopa-<data>`).
 - **PRÀCTICA**: una altra sopa, d'un tema que no és el d'avui, que no compta.
 - **Des de la #6 (10 de novembre del 2026) no et diu quines paraules són**
   (`AMAGADES_DES_DE`): a la llista de sota només hi ha quantes lletres té
@@ -2675,8 +2682,9 @@ comproven el comportament.
 - `node scripts/prova-sopa.mjs` — que totes les sopes de tots els temes
   surtin amb deu paraules i cadascuna una sola vegada, que la del dia sigui
   igual per a tothom i no repeteixi tema, i que es jugui amb el dit: lliscant,
-  tocant, del revés, la pista, la pausa, desar i continuar, acabar-la (va a la
-  taula del dia una vegada), la pràctica i que hi capiga a 320 px.
+  tocant, del revés, la pista, que el rellotge no s'aturi (ni amb la P, ni
+  amb el menú, ni fora de l'app, ni tancada), desar i continuar, acabar-la (va
+  a la taula del dia una vegada), la pràctica i que hi capiga a 320 px.
 - `node scripts/prova-quadres.mjs` — que els sudokus dels Nou Quadres
   tinguin una sola solució, es resolguin amb les tècniques del seu nivell i
   les necessitin, que el del dia sigui igual per a tothom i del nivell que
