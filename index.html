@@ -594,7 +594,8 @@ posaLiders();
     const av=l.avui||{};
     for(const [joc,,,,fmt] of DEL_DIA){
       const el=ul.querySelector('[data-joc="'+joc+'"]'),g=av[joc];
-      if(el&&g&&g.n)el.textContent=g.n+' '+(fmt?fmt(g.p):xifra(g.p));
+      // g.e: quants més hi ha empatats amb el primer (comparteixen la posició)
+      if(el&&g&&g.n)el.textContent=g.n+(g.e>0?' +'+g.e:'')+' '+(fmt?fmt(g.p):xifra(g.p));
     }
     const box=document.getElementById('lliga'),c=l.classificacio;
     const ordinal=n=>n+(n===1?'r':n===2?'n':n===3?'r':n===4?'t':'è');
@@ -605,7 +606,7 @@ posaLiders();
     const tu=jo?'<div class="tu">'+(pos>=0?'Tu, '+esc(jo)+': '+ordinal(pos+1)+' amb '+c[pos].p+' punts':'Tu, '+esc(jo)+': '+(l.mode==='final'?'no surts entre els 10 primers':'encara no hi ets'))+'</div>':'';
     // al concurs de Nadal, els 10 primers (l'usuari ho va demanar), en dues columnes
     const deu=buit=>c.length?'<ol class="deu">'+c.slice(0,10).map((e,i)=>'<li'+(e.n===jo?' class="jo"':'')+'><i>'+(['🥇','🥈','🥉'][i]||(i+1)+'.')+'</i> '+esc(e.n)+' <span>'+e.p+'</span></li>').join('')+'</ol>':'<div class="podi">'+buit+'</div>';
-    const regla='Cada dia, a cada joc: el primer, 10 punts; el segon, 8; el tercer, 6... i 1 per jugar-hi.';
+    const regla='Cada dia, a cada joc: el primer, 10 punts; el segon, 8; el tercer, 6... i 1 per jugar-hi. Si n\'hi ha d\'empatats, tots s\'emporten els mateixos.';
     const n=l.nadal||{},dies=n.dies||24,dia=n.dia||0,queden=dies-dia;
     box.classList.toggle('nadal',!!l.mode);
     // el concurs de Nadal (el Worker diu quin moment és: previ, nadal o final)
@@ -616,7 +617,7 @@ posaLiders();
     else if(l.mode==='final')box.innerHTML='<b>🎄 CONCURS DE NADAL · RESULTAT FINAL</b>'+deu('No hi va jugar ningú.')+tu+
       '<small>Moltes gràcies a tothom i bon Nadal! La lliga de la setmana torna el dilluns 28.</small>'+medalles(l.palmares,jo,esc);
     else box.innerHTML='<b>LLIGA DE LA SETMANA</b>'+podi('Encara no hi ha jugat ningú: comença ara!')+tu+
-      '<small>Cada partida del dia: el primer, 10 punts; el segon, 8; el tercer, 6... i 1 per jugar-hi. Dilluns el bot diu qui l\'ha guanyada.</small>'+
+      '<small>Cada partida del dia: el primer, 10 punts; el segon, 8; el tercer, 6... i 1 per jugar-hi (els empatats, els mateixos). Dilluns el bot diu qui l\'ha guanyada.</small>'+
       medalles(l.palmares,jo,esc);
     box.hidden=false;
   }

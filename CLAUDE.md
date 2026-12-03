@@ -695,8 +695,8 @@ Coses que no s'han de desfer sense entendre-les:
   paraules.
 - **Cada matí el bot diu al grup qui va guanyar la Gofra d'ahir**, igual que
   amb la partida del dia de La Impremta (`ANUNCIA_DIARI` al Worker). Com que
-  hi haurà molts empats a cinc estrelles, mana qui la va acabar abans, i el
-  missatge ho diu. `/avui` ensenya com van totes dues.
+  hi ha molts empats a cinc estrelles, **els empatats la guanyen tots** (el
+  missatge diu «va acabar en empat» i els posa tots amb medalla d'or). `/avui` ensenya com van totes dues.
 - La **PRÀCTICA** són gofres a l'atzar per a qui en vol més: no compten per
   a res.
 
@@ -2361,7 +2361,19 @@ Tresor, que van sortir abans que el bot sabés fer-ho). Sense grup, s'espera.
 (`LLIGA`; la Botifarra, L'Abecedari difícil, La Conquesta i La Caixa Forta
 no hi compten) de dilluns a diumenge: a cada una, el primer s'emporta 10 punts, el segon 8, i 6, 5, 4, 3,
 2, 1, 1, 1 (`PUNTS_LLIGA`), i qui hi ha jugat sense entrar als 10 millors, 1
-(surt de `jugat:<joc>_dia:<data>`). **Fer 0 també és haver-hi jugat**: la
+(surt de `jugat:<joc>_dia:<data>`). **Els empats comparteixen la posició,
+com a l'esport** (`rangs`): tres a 5 estrelles a la Gofra s'emporten 10 punts
+cadascun i el següent és el quart (5). Abans, a igualtat, manava qui l'havia
+enviada abans, i l'usuari no ho veia lògic en una partida de tot el dia: als
+jocs on es pot fer perfecta (la Gofra, el Penjat, les Colles) hi ha molts
+empats de debò. Per això **les taules del dia no tallen cap empat**
+(`retallaDia`): si n'hi ha dotze a 5 estrelles, hi són tots dotze, que si no
+els dos de més només tindrien el punt d'haver-hi jugat. La posició que torna
+el Worker en enviar-ne una és la compartida (`posicioDe`), les taules del
+`records.js` posen el mateix número als empatats, i a ELS JOCS D'AVUI qui
+guanya surt amb quants més hi ha empatats («ANA +2», `e` a `/lliga`). La
+suma desada del concurs de Nadal porta `v: 2` perquè la feta amb la regla
+d'abans es torni a fer. **Fer 0 també és haver-hi jugat**: la
 Gofra sense acabar, cap colla, cap encert, la Botifarra sense punts... Abans
 aquestes partides no s'enviaven i, a la lliga, era com si no hi haguessis
 jugat (l'usuari ho va preguntar per la Gofra). Ara `Records.fiPartida` les

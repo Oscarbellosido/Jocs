@@ -698,12 +698,21 @@ const Records = (() => {
 
   function taulaHTML(llista, destacat, joc) {
     if (!llista || !llista.length) return '<div style="color:#888;font-size:12px">Encara no hi ha cap rècord</div>';
-    const quina = !destacat ? -1 : destacat.posicio > 0 ? destacat.posicio - 1
-      : llista.findIndex(r => r.n === destacat.n && r.p === destacat.p);
+    // els empats comparteixen el número (tres a 5 estrelles són tots 1)
+    const rang = [];
+    llista.forEach((r, i) => rang.push(i && r.p === llista[i - 1].p ? rang[i - 1] : i));
+    // A les taules del dia, la posicio del Worker és la compartida: dins de
+    // l'empat, la teva és l'última amb les teves inicials (els empats van per
+    // ordre d'arribada). Amb el Worker d'abans era la fila, i hi cau igual.
+    let quina = -1;
+    if (destacat && destacat.posicio > 0) {
+      quina = destacat.posicio - 1;
+      llista.forEach((r, i) => { if (rang[i] === destacat.posicio - 1 && r.n === destacat.n && r.p === destacat.p) quina = i; });
+    } else if (destacat) quina = llista.findIndex(r => r.n === destacat.n && r.p === destacat.p);
     const files = llista.map((r, i) => {
       const meu = i === quina;
       return '<tr style="color:' + (meu ? '#ff0' : '#ddd') + '">' +
-        '<td style="text-align:right;padding:1px 6px;color:#888">' + (i + 1) + '</td>' +
+        '<td style="text-align:right;padding:1px 6px;color:#888">' + (rang[i] + 1) + '</td>' +
         '<td style="padding:1px 6px">' + r.n + '</td>' +
         '<td style="text-align:right;padding:1px 6px">' + escriu(joc, r.p) + '</td></tr>';
     }).join('');

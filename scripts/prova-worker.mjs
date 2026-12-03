@@ -5,7 +5,7 @@ import worker from '../worker/records.js';
 // descansa: si es passen aquells dies, es fan com si fos el 24 de novembre
 // (el concurs es prova a part, més avall, posant el rellotge a cada dia).
 const ARA = Date.now;
-{ const d = new Date().toISOString().slice(0, 10);
+{ const d = new Date(Date.now()).toISOString().slice(0, 10);
   if (d >= '2026-11-30' && d <= '2026-12-27') { const des = Date.parse('2026-11-24T12:00:00Z') - ARA(); Date.now = () => ARA() + des; } }
 const RELLOTGE = Date.now;
 
@@ -263,7 +263,7 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
 
 // la partida del dia de La Impremta: una taula per a cada dia
 {
-  const avui = new Date().toISOString().slice(0, 10);
+  const avui = new Date(Date.now()).toISOString().slice(0, 10);
   const fa = d => new Date(Date.now() - d * 86400e3).toISOString().slice(0, 10);
   let r = await call('GET', '/records/impremta_dia/' + avui);
   ok(r.status === 200 && Array.isArray(r.data) && !r.data.length, 'partida del dia: la taula d\'avui comença buida');
@@ -294,7 +294,7 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
   await call('POST', '/records/rotllana', { nom: 'CRE', punts: 6 });
   r = await call('GET', '/records/rotllana');
   ok(r.data.filter(e => e.n === 'CRE').length === 1 && r.data.find(e => e.n === 'CRE').p === 6, 'la Rotllana: cadascú hi surt una sola vegada, amb el nivell més alt');
-  const avui = new Date().toISOString().slice(0, 10);
+  const avui = new Date(Date.now()).toISOString().slice(0, 10);
   r = await call('POST', '/records/gofra_dia/' + avui, { nom: 'CRE', punts: 4 });
   ok(r.status === 200 && r.data.posicio === 1, 'la Gofra: la gofra del dia té la seva taula');
   r = await call('POST', '/records/gofra_dia/' + avui, { nom: 'CRE', punts: 6 });
@@ -418,8 +418,8 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
      'i la del Poble del Dia, amb a quin intent el va endevinar (i «al Poble», no «a El Poble»)');
   ok(m.length === 8 && imp && /CRE/.test(imp.cos.text) && /5\.400/.test(imp.cos.text) && /MAR/.test(imp.cos.text),
      'cada matí, el primer que obre un joc fa que el bot avisi qui va guanyar la partida del dia d\'ahir de La Impremta');
-  ok(gof && /guanyar <b>TRA<\/b>/.test(gof.cos.text) && /★★★★★/.test(gof.cos.text) && /gofra\.html/.test(JSON.stringify(gof.cos.reply_markup)),
-     'i la de La Gofra, amb les estrelles i qui la va acabar abans en cas d\'empat');
+  ok(gof && /empat: la van guanyar <b>TRA<\/b> i <b>CRE<\/b>, tots amb ★★★★★/.test(gof.cos.text) && /🥇 <b>TRA<\/b>[^\n]*\n🥇 <b>CRE<\/b>[^\n]*\n🥉 <b>MAR<\/b>/.test(gof.cos.text) && /gofra\.html/.test(JSON.stringify(gof.cos.reply_markup)),
+     'i la de La Gofra: els dos que empaten a 5 estrelles la guanyen tots dos (dues medalles d\'or, i el següent, bronze)');
   enviats.length = 0;
   await crida(envTg, 'GET', '/records/ram');
   ok(missatges().length === 0, 'i només un cop: la segona vegada ja no avisa');
@@ -455,6 +455,35 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
      `la lliga de la setmana: BOB ${pl('BOB')} (dos primers), TRA ${pl('TRA')} (un primer i un segon), ZZZ ${pl('ZZZ')} (hi ha jugat)`);
   ok(r.data.avui.gofra_dia && r.data.avui.gofra_dia.n === 'BOB' && r.data.avui.colles_dia.n === 'BOB' && r.data.avui.trencaclosques_dia === null,
      'i diu qui guanya avui cada partida del dia (per a la portada)');
+  // els empats comparteixen la posició: tres a 5 estrelles s'emporten 10
+  // punts cadascun, i el següent és el quart (5)
+  netejaDies();
+  store.set('joc:gofra_dia:' + madrid(0), JSON.stringify([{ n: 'AAA', p: 5, t: 1 }, { n: 'BBB', p: 5, t: 2 }, { n: 'CCC', p: 5, t: 3 }, { n: 'DDD', p: 4, t: 4 }]));
+  r = await crida(envTg, 'GET', '/lliga');
+  {
+    const e = n => r.data.classificacio.find(x => x.n === n) || {};
+    ok(['AAA', 'BBB', 'CCC'].every(n => e(n).p === 10 && e(n).primers === 1) && e('DDD').p === 5,
+       `els empats comparteixen la posició: AAA, BBB i CCC ${e('AAA').p}, ${e('BBB').p} i ${e('CCC').p} (tots primers), DDD ${e('DDD').p} (quart)`);
+    ok(r.data.avui.gofra_dia.n === 'AAA' && r.data.avui.gofra_dia.e === 2, 'i a la portada, qui guanya avui diu quants més hi ha empatats (AAA +2)');
+  }
+  // la taula del dia no talla cap empat: dotze a 5 estrelles hi són tots dotze
+  netejaDies();
+  {
+    const noms = ['NAA', 'NBB', 'NCC', 'NDD', 'NEE', 'NFF', 'NGG', 'NHH', 'NII', 'NJJ', 'NKK', 'NLL'];
+    let darrer;
+    for (const n of noms) darrer = await crida(envTg, 'POST', '/records/gofra_dia/' + madrid(0), { nom: n, punts: 5 });
+    const pitjor = await crida(envTg, 'POST', '/records/gofra_dia/' + madrid(0), { nom: 'NMM', punts: 4 });
+    ok(darrer.data.posicio === 1 && darrer.data.top.length === 12 && pitjor.data.posicio === 0 && pitjor.data.top.length === 12,
+       `la taula del dia guarda tots els empatats amb el desè (${darrer.data.top.length} a 5 estrelles, el dotzè és ${darrer.data.posicio}r; el de 4, fora)`);
+    r = await crida(envTg, 'GET', '/lliga');
+    const e = n => r.data.classificacio.find(x => x.n === n) || {};
+    ok(e('NLL').p === 10 && e('NMM').p === 1, `i a la lliga, el dotzè empatat té 10 punts (${e('NLL').p}) i el de 4 estrelles, el d'haver-hi jugat (${e('NMM').p})`);
+  }
+  netejaDies();
+  store.set('joc:impremta_dia:' + madrid(0), JSON.stringify([{ n: 'TRA', p: 900, t: 1 }]));
+  store.set('joc:gofra_dia:' + madrid(0), JSON.stringify([{ n: 'BOB', p: 4, t: 1 }]));
+  store.set('joc:colles_dia:' + madrid(0), JSON.stringify([{ n: 'BOB', p: 500, t: 1 }, { n: 'TRA', p: 300, t: 2 }]));
+  store.set('jugat:colles_dia:' + madrid(0), JSON.stringify(['BOB', 'TRA', 'ZZZ']));
   // les que no surten a ELS JOCS D'AVUI no compten per a la lliga
   store.set('joc:botifarra_dia:' + madrid(0), JSON.stringify([{ n: 'FOR', p: 300, t: 1 }]));
   store.set('joc:caixa_dia:' + madrid(0), JSON.stringify([{ n: 'FOR', p: 900, t: 1 }]));

@@ -109,6 +109,19 @@ const DIES_DIARI = 60;
 // millor de cada inicials.
 const ACTUALITZA = new Set(['estel_dia']);
 const TOP = 10;
+// Els empats comparteixen la posició, com a l'esport: tres a 5 estrelles són
+// tots tres primers, i el següent és el quart. L'usuari no ho veia lògic, que
+// en una partida de tot el dia guanyés qui l'havia feta abans. rang[i] és la
+// posició (0 = primer) de cada fila d'una llista ja ordenada.
+function rangs(llista) {
+  const r = [];
+  llista.forEach((e, i) => r.push(i && e.p === llista[i - 1].p ? r[i - 1] : i));
+  return r;
+}
+// A les taules del dia no es talla cap empat: si n'hi ha dotze a 5 estrelles,
+// hi són tots dotze (si no, els dos de més només tindrien el punt d'haver-hi
+// jugat).
+const retallaDia = llista => llista.filter((e, i) => i < TOP || e.p === llista[TOP - 1].p);
 
 // Per als missatges de Telegram: com es diu cada joc ("al Ram", "a les Boles")
 // i quin fitxer s'obre per jugar-hi. Els identificadors no sempre coincideixen
@@ -276,12 +289,12 @@ async function quiMana(env) {
 // Cloudflare: ho fa la primera peticio del dia. La marca es posa ABANS
 // d'enviar, perque dues peticions alhora no l'avisin dues vegades.
 // [nom, fitxer, com s'escriu la puntuacio]. A la Gofra son estrelles (de 0 a
-// 5) i hi haura molts empats: mana qui la va acabar abans, i aixi es diu.
+// 5) i hi haura molts empats: comparteixen la posicio (rangs).
 const encerts = p => Math.min(25, Math.floor(p / 100));
 const estrelles = p => '★'.repeat(p) + '☆'.repeat(Math.max(0, 5 - p));
 const ANUNCIA_DIARI = {
   impremta_dia: ['La Impremta', 'impremta.html', p => xifra(p) + ' punts'],
-  gofra_dia:    ['La Gofra',    'gofra.html',    p => estrelles(p) + ' (a igualtat d\'estrelles, mana qui la va acabar abans)'],
+  gofra_dia:    ['La Gofra',    'gofra.html',    estrelles],
   // A l'Abecedari, 100 punts per encert i els segons que sobren. Els segons
   // nomes hi son si l'acabes sencera, o sigui que passat de 2.500 son 25.
   abecedari_dia: ["L'Abecedari", 'abecedari.html', p => encerts(p) + ' encerts (' + xifra(p) + ' punts)'],
@@ -353,9 +366,14 @@ async function anunciaAhir(env) {
     await env.RECORDS.put(marca, ahir);
     const llista = await llegir(env, joc + ':' + ahir);
     if (!llista.length) continue;
-    const podi = llista.slice(0, 3).map((e, i) => MEDALLES[i] + ' <b>' + esc(e.n) + '</b> ' + curt(joc, e.p)).join('\n');
-    const text = '☀️ La <b>partida del dia</b> d\'ahir ' + esc(aJoc(nom)) + ' la va guanyar <b>' + esc(llista[0].n) +
-      '</b> amb ' + forma(llista[0].p) + '.\n\n' + podi;
+    // els empatats comparteixen la medalla
+    const r = rangs(llista);
+    const podi = llista.filter((e, i) => r[i] < 3).map((e, i) => MEDALLES[r[i]] + ' <b>' + esc(e.n) + '</b> ' + curt(joc, e.p)).join('\n');
+    const primers = llista.filter((e, i) => r[i] === 0).map(e => '<b>' + esc(e.n) + '</b>');
+    const text = '☀️ La <b>partida del dia</b> d\'ahir ' + esc(aJoc(nom)) +
+      (primers.length === 1 ? ' la va guanyar ' + primers[0] + ' amb '
+        : ' va acabar en empat: la van guanyar ' + primers.slice(0, -1).join(', ') + ' i ' + primers[primers.length - 1] + ', tots amb ') +
+      forma(llista[0].p) + '.\n\n' + podi;
     await telegram(env, 'sendMessage', { chat_id: xat, text, parse_mode: 'HTML', disable_web_page_preview: true,
       reply_markup: { inline_keyboard: [[{ text: '🎮 Juga la d\'avui', url: WEB + fitxer }]] } });
   }
@@ -423,13 +441,15 @@ async function llegeixDia(env, joc, dia) {
 const llegeixDies = (env, dies, jocs) => Promise.all(dies.flatMap(dia => jocs.map(joc => llegeixDia(env, joc, dia))));
 function diesEntre(des, fins) { const d = []; for (let x = des; x <= fins; x = sumaDies(x, 1)) d.push(x); return d; }
 // els punts de lliga de cadascú: 10 al primer de cada partida, 8 al segon...
+// (els que empaten s'emporten tots els de la posició més alta)
 function suma(taules, punts = {}) {
   const apunta = (n, p, primer) => {
     const e = punts[n] || (punts[n] = { n, p: 0, partides: 0, primers: 0 });
     e.p += p; e.partides++; if (primer) e.primers++;
   };
   for (const { llista, jugat } of taules) {
-    llista.forEach((e, i) => apunta(e.n, PUNTS_LLIGA[i] || 1, i === 0));
+    const r = rangs(llista);
+    llista.forEach((e, i) => apunta(e.n, PUNTS_LLIGA[r[i]] || 1, r[i] === 0));
     for (const n of jugat) if (!llista.some(e => e.n === n)) apunta(n, 1, false);
   }
   return punts;
@@ -440,7 +460,8 @@ const ordena = punts => Object.values(punts).sort((a, b) => b.p - a.p || b.prime
 // l'ordinador deia PER FER a una Gofra feta al mobil.
 function estatAvui(taules, nom) {
   const r = { avui: {} };
-  for (const { joc, llista } of taules) r.avui[joc] = llista[0] || null;
+  // e: quants més hi ha empatats amb el primer (la portada diu «ANA +2»)
+  for (const { joc, llista } of taules) r.avui[joc] = llista[0] ? { ...llista[0], e: llista.filter(x => x.p === llista[0].p).length - 1 } : null;
   if (nom) r.fets = taules.filter(({ llista, jugat }) => jugat.includes(nom) || llista.some(e => e.n === nom)).map(e => e.joc);
   return r;
 }
@@ -480,10 +501,12 @@ async function classificaNadal(env, fins, avui) {
   if (tall >= NADAL.des) {
     let cau = null;
     try { cau = JSON.parse(await env.RECORDS.get(CLAU_NADAL + ':suma') || 'null'); } catch {}
-    if (cau && cau.fins === tall && cau.punts) punts = cau.punts;
+    // v: 2 des que els empats comparteixen la posició (la suma desada
+    // abans es va fer amb l'altra regla i s'ha de tornar a fer)
+    if (cau && cau.v === 2 && cau.fins === tall && cau.punts) punts = cau.punts;
     else {
       punts = suma(await llegeixDies(env, diesEntre(NADAL.des, tall), NADAL.jocs));
-      await env.RECORDS.put(CLAU_NADAL + ':suma', JSON.stringify({ fins: tall, punts }));
+      await env.RECORDS.put(CLAU_NADAL + ':suma', JSON.stringify({ v: 2, fins: tall, punts }));
     }
   }
   const des = tall >= NADAL.des ? sumaDies(tall, 1) : NADAL.des;
@@ -509,7 +532,7 @@ async function lligaNadal(env, avui, nom) {
 }
 function textNadal(mode, c, dia) {
   const llista = c.slice(0, 10).map((e, i) => (i + 1 + '.').padEnd(4) + esc(e.n) + '  ' + e.p + ' punts').join('\n');
-  const regla = '\n\nCada dia, a cada joc (la Gofra, l\'Abecedari, les Quatre Colles, la Sopa de Lletres, el Penjat i l\'Estel): el primer 10 punts, el segon 8, el tercer 6... i 1 per haver-hi jugat.';
+  const regla = '\n\nCada dia, a cada joc (la Gofra, l\'Abecedari, les Quatre Colles, la Sopa de Lletres, el Penjat i l\'Estel): el primer 10 punts, el segon 8, el tercer 6... i 1 per haver-hi jugat. Si n\'hi ha d\'empatats, tots s\'emporten els mateixos punts.';
   if (mode === 'previ') return '🎄 Demà comença el <b>concurs de Nadal</b>, de l\'1 al 24 de desembre.' + regla + '\n\nMentre dura, la lliga de la setmana descansa.';
   if (mode === 'nadal') return '🎄 <b>El concurs de Nadal</b> (dia ' + dia + ' de 24)\n' + (c.length ? llista : 'Encara no hi ha jugat ningú.') + regla;
   return '🎄 <b>El concurs de Nadal</b>: la classificació final\n' + (c.length ? llista : 'No hi va jugar ningú.') +
@@ -600,7 +623,7 @@ function textLliga(l) {
   if (!l.classificacio.length) return '🏆 La lliga d\'aquesta setmana encara no ha començat: ningú no ha jugat cap partida del dia.';
   return '🏆 <b>La lliga de la setmana</b> (des del dilluns ' + Number(l.setmana.slice(8)) + ')\n' +
     l.classificacio.slice(0, 10).map((e, i) => (i + 1 + '.').padEnd(4) + esc(e.n) + '  ' + e.p + ' punts').join('\n') +
-    '\n\nCada partida del dia: el primer 10 punts, el segon 8, el tercer 6... i 1 per haver-hi jugat.';
+    '\n\nCada partida del dia: el primer 10 punts, el segon 8, el tercer 6... i 1 per haver-hi jugat. Si n\'hi ha d\'empatats, tots s\'emporten els mateixos punts.';
 }
 
 // ---- QUANTA GENT HI JUGA (/visites) ----
@@ -700,7 +723,7 @@ async function ordre(env, msg) {
     for (const [joc, [nom]] of Object.entries(ANUNCIA_DIARI)) {
       const llista = await llegir(env, joc + ':' + avui);
       parts.push('☀️ <b>' + esc(nom) + '</b>\n' + (llista.length
-        ? llista.map((e, i) => (i + 1 + '.').padEnd(4) + esc(e.n) + '  ' + curt(joc, e.p)).join('\n')
+        ? (r => llista.map((e, i) => (r[i] + 1 + '.').padEnd(4) + esc(e.n) + '  ' + curt(joc, e.p)).join('\n'))(rangs(llista))
         : 'encara no l\'ha acabada ningú'));
     }
     return respon('Les partides del dia, com van avui:\n\n' + parts.join('\n\n'));
@@ -906,13 +929,13 @@ async function diari(request, env, joc, dia) {
   if (jaHi && !ACTUALITZA.has(joc)) return json({ top: llista, posicio: 0, repetida: true });
   if (jaHi) {
     const seva = llista.find(e => e.n === entrada.n);
-    if (!punts || (seva && seva.p >= punts)) return json({ top: llista, posicio: seva ? llista.indexOf(seva) + 1 : 0 });
+    if (!punts || (seva && seva.p >= punts)) return json({ top: llista, posicio: seva ? posicioDe(llista, seva) : 0 });
     const nova = llista.filter(e => e.n !== entrada.n);
     nova.push(entrada);
     nova.sort((a, b) => b.p - a.p || a.t - b.t);
-    const ret = nova.slice(0, TOP);
+    const ret = retallaDia(nova);
     await env.RECORDS.put('joc:' + clau, JSON.stringify(ret), { expirationTtl: DIES_DIARI * 86400 });
-    return json({ top: ret, posicio: ret.indexOf(entrada) + 1 });
+    return json({ top: ret, posicio: posicioDe(ret, entrada) });
   }
   jugat.push(entrada.n);
   await env.RECORDS.put(clauJugat, JSON.stringify(jugat), { expirationTtl: DIES_DIARI * 86400 });
@@ -920,10 +943,12 @@ async function diari(request, env, joc, dia) {
   if (!punts) return json({ top: llista, posicio: 0, jugat: true });
   llista.push(entrada);
   llista.sort((a, b) => b.p - a.p || a.t - b.t);
-  const retallada = llista.slice(0, TOP);
+  const retallada = retallaDia(llista);
   await env.RECORDS.put('joc:' + clau, JSON.stringify(retallada), { expirationTtl: DIES_DIARI * 86400 });
-  return json({ top: retallada, posicio: retallada.indexOf(entrada) + 1 });
+  return json({ top: retallada, posicio: posicioDe(retallada, entrada) });
 }
+// la posició compartida (1 = primer), o 0 si no hi és
+function posicioDe(llista, e) { const i = llista.indexOf(e); return i < 0 ? 0 : rangs(llista)[i] + 1; }
 
 export default {
   async fetch(request, env, ctx) {
