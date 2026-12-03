@@ -189,6 +189,14 @@
   a.nou-joc.nova { border-color: #1f9d5c; background: #0c2a1c; color: #c8f5dc; }
   a.nou-joc.nova b { background: #1f9d5c; }
   .nou-mes { font: 0.7rem monospace; color: #8fc9a8; text-align: center; }
+  /* L'avís dels empats: els punts del concurs es van tornar a calcular quan
+     els empats van passar a compartir la posició, i la gent ho havia de saber. */
+  .avis-empats { width: calc(100% - 1.6rem); max-width: 430px; box-sizing: border-box; padding: 0.6rem 0.8rem;
+    border: 1px solid #e0b23a; border-radius: 10px; background: #2a2108; color: #f3e4b8;
+    font: 0.74rem/1.45 monospace; text-align: left; }
+  .avis-empats b { color: #ffd86b; display: block; margin-bottom: 0.25rem; letter-spacing: 0.04em; }
+  .avis-empats a { display: inline-block; margin-top: 0.45rem; padding: 0.25rem 0.8rem; border-radius: 6px;
+    background: #e0b23a; color: #1a1205; font: bold 0.72rem monospace; text-decoration: none; }
   a.btn em .rec {
     min-width: 0;
     overflow: hidden;
@@ -365,6 +373,7 @@
 </script>
   <a class="tg" id="tg" href="https://t.me/jocs_carles_bot" target="_blank" rel="noopener" hidden>🏆 RÈCORDS AL MOMENT A TELEGRAM</a>
   <div class="novetats" id="novetats" hidden></div>
+  <div class="avis-empats" id="avis-empats" hidden><b>🤝 ELS EMPATS JA NO PERDEN PUNTS</b>Fins ara, si dos feien la mateixa puntuació en una partida del dia, anava davant qui l'havia feta abans, i s'emportava més punts només per haver jugat més d'hora. Ara <b style="display:inline;margin:0">els empatats comparteixen la posició</b>: si tres fan 5 estrelles a la Gofra, tots tres s'emporten 10 punts, i el següent queda quart (5 punts). Per això la classificació del concurs s'ha tornat a calcular des del dia 1, i potser veuràs que t'han canviat uns quants punts.<br><a href="#" id="avis-empats-ok">D'ACORD</a></div>
   <details class="avui" id="avui" open>
     <summary>ELS JOCS D'AVUI <span class="fets" id="avui-fets"></span></summary>
     <ul id="avui-llista"></ul>
@@ -524,6 +533,10 @@ posaLiders();
   const avui=(()=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date())}catch(e){return new Date().toISOString().slice(0,10)}})();
   const llegeix=k=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}};
   const cru=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+  // fins quan surt l'avís dels empats (l'usuari el va demanar perquè la gent veuria canviar els punts)
+  const AVIS_EMPATS_FINS='2026-12-12';
+  document.getElementById('avis-empats-ok').addEventListener('click',e=>{e.preventDefault();
+    try{localStorage.setItem('jocs-avis-empats','1')}catch(er){}document.getElementById('avis-empats').hidden=true});
   const xifra=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
   const temps=p=>{const s=Math.max(0,3600-p);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
   // EL CONCURS DE NADAL (de l'1 al 24 de desembre, el Worker en té les
@@ -591,6 +604,9 @@ posaLiders();
   det.addEventListener('toggle',()=>{try{localStorage.setItem('jocs-avui-plegat',det.open?'0':'1')}catch(e){}});
 
   function pintaLliga(l){
+    // l'avís dels empats: només amb el Worker nou (empats), uns dies, i fins que dius D'ACORD
+    const ae=document.getElementById('avis-empats');
+    if(ae)ae.hidden=!(l.empats&&avui<=AVIS_EMPATS_FINS&&cru('jocs-avis-empats')!=='1');
     const av=l.avui||{};
     for(const [joc,,,,fmt] of DEL_DIA){
       const el=ul.querySelector('[data-joc="'+joc+'"]'),g=av[joc];

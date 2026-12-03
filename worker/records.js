@@ -992,6 +992,8 @@ export default {
       // del 30 de novembre al 27 de desembre, el concurs de Nadal en lloc de la lliga
       const l = modeDe(avui) === 'lliga' ? await lliga(env, dillunsDe(avui), avui, n) : await lligaNadal(env, avui, n);
       l.palmares = await medallesDe(env);
+      // la portada explica el canvi dels empats només quan ja hi ha aquest Worker
+      l.empats = true;
       return json(l);
     }
 

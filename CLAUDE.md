@@ -2373,7 +2373,11 @@ el Worker en enviar-ne una és la compartida (`posicioDe`), les taules del
 `records.js` posen el mateix número als empatats, i a ELS JOCS D'AVUI qui
 guanya surt amb quants més hi ha empatats («ANA +2», `e` a `/lliga`). La
 suma desada del concurs de Nadal porta `v: 2` perquè la feta amb la regla
-d'abans es torni a fer. **Fer 0 també és haver-hi jugat**: la
+d'abans es torni a fer. **A dalt de la portada, un avís ho explica** (`#avis-empats`,
+🤝 ELS EMPATS JA NO PERDEN PUNTS), que l'usuari va demanar perquè la gent
+veuria canviar els punts del concurs: només surt quan el Worker ja és el nou
+(`empats` a `/lliga`), fins al 12 de desembre del 2026 (`AVIS_EMPATS_FINS`)
+i fins que toques D'ACORD (`jocs-avis-empats`). **Fer 0 també és haver-hi jugat**: la
 Gofra sense acabar, cap colla, cap encert, la Botifarra sense punts... Abans
 aquestes partides no s'enviaven i, a la lliga, era com si no hi haguessis
 jugat (l'usuari ho va preguntar per la Gofra). Ara `Records.fiPartida` les
