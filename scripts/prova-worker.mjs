@@ -465,6 +465,10 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
     ok(['AAA', 'BBB', 'CCC'].every(n => e(n).p === 10 && e(n).primers === 1) && e('DDD').p === 5,
        `els empats comparteixen la posició: AAA, BBB i CCC ${e('AAA').p}, ${e('BBB').p} i ${e('CCC').p} (tots primers), DDD ${e('DDD').p} (quart)`);
     ok(r.data.avui.gofra_dia.n === 'AAA' && r.data.avui.gofra_dia.e === 2, 'i a la portada, qui guanya avui diu quants més hi ha empatats (AAA +2)');
+    const dc = (await crida(envTg, 'GET', '/lliga/detall?nom=CCC')).data, dd = (await crida(envTg, 'GET', '/lliga/detall?nom=DDD')).data;
+    ok(r.data.detall && dc.mode === 'lliga' && dc.total === 10 && dc.dies[0].jocs[0].pos === 1 && dc.dies[0].jocs[0].res === '★★★★★' && dd.total === 5 && dd.dies[0].jocs[0].pos === 4,
+       `el detall dels punts de la lliga: CCC, empatat a dalt, 1r i ${dc.total} punts; DDD, 4t i ${dd.total}`);
+    ok((await crida(envTg, 'GET', '/lliga/detall')).status === 400, 'el detall sense inicials diu que no');
   }
   // la taula del dia no talla cap empat: dotze a 5 estrelles hi són tots dotze
   netejaDies();
@@ -646,6 +650,17 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
   r = await crida(envTg, 'GET', '/lliga');
   ok(cau.fins === '2026-12-07' && pt('ZZZ') === 11 && pt('BOB') === 28,
      'els dies que ja no poden canviar es desen sumats (fins al 7), i els tres últims es tornen a llegir (una d\'ahir enviada tard compta)');
+  // el detall de cadascú (la portada, tocant un nom) quadra amb la classificació
+  {
+    let quadra = true;
+    for (const e of r.data.classificacio) if ((await crida(envTg, 'GET', '/lliga/detall?nom=' + e.n)).data.total !== e.p) quadra = false;
+    const bob = (await crida(envTg, 'GET', '/lliga/detall?nom=BOB')).data, z = (await crida(envTg, 'GET', '/lliga/detall?nom=zzz')).data;
+    ok(r.data.detall && quadra && bob.mode === 'nadal' && bob.dies.map(d => d.dia.slice(8) + ':' + d.jocs.map(f => f.joc + '/' + f.pos + '/' + f.p).join()).join(' ') ===
+       "01:La Gofra/1/10 02:L'Estel/2/8 10:Les Quatre Colles/1/10",
+       `el detall del concurs de cadascú quadra amb la classificació, dia per dia i joc per joc (BOB: ${bob.dies.map(d => d.dia.slice(8) + ' ' + d.p).join(', ')})`);
+    ok(z.nom === 'ZZZ' && z.total === 11 && z.dies[0].jocs[0].joc === 'La Sopa de Lletres' && z.dies[0].jocs[0].pos === 0 && z.dies[0].jocs[0].p === 1,
+       'qui hi ha jugat sense entrar a la taula hi surt amb el punt d\'haver-hi jugat');
+  }
   let t = await tg('/nadal');
   ok(/concurs de Nadal<\/b> \(dia 10 de 24\)/.test(t) && /1\.\s+BOB\s+28 punts/.test(t), '/nadal al grup diu com va el concurs');
   t = await tg('/lliga');

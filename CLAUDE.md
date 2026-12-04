@@ -2377,7 +2377,19 @@ d'abans es torni a fer. **A dalt de la portada, un avís ho explica** (`#avis-em
 🤝 ELS EMPATS JA NO PERDEN PUNTS), que l'usuari va demanar perquè la gent
 veuria canviar els punts del concurs: només surt quan el Worker ja és el nou
 (`empats` a `/lliga`), fins al 12 de desembre del 2026 (`AVIS_EMPATS_FINS`)
-i fins que toques D'ACORD (`jocs-avis-empats`). **Fer 0 també és haver-hi jugat**: la
+i fins que toques D'ACORD (`jocs-avis-empats`). **Tocant un nom de la classificació** (a la portada,
+el podi de la lliga, els 10 del concurs o la línia «Tu») **surt d'on surten
+els seus punts**, dia per dia i joc per joc: «La Gofra · 1r (★★★★★) 10», «El
+Penjat · hi ha jugat 1», i el total. L'usuari ho va demanar quan algú li va
+dir que li havien restat un punt (era que l'havien passat) i no hi havia
+manera de veure-ho. Ho calcula el Worker (`GET /lliga/detall?nom=ABC`,
+`detall`, igual que `suma`, i la prova mira que quadri amb la classificació)
+i la portada ho desa un minut (`#detall`, `demanaDetall`). Només es poden
+tocar els noms si el Worker ja ho sap fer (`detall` a `/lliga`). Són fins a
+288 lectures del KV per toc durant el concurs (24 dies × 6 jocs × 2). La regla
+de les files d'ELS JOCS D'AVUI és `#avui-llista li a` i no `.avui li a`: si
+no, els noms de la classificació, que ara són enllaços, la prenien i cada nom
+ocupava tres ratlles. **Fer 0 també és haver-hi jugat**: la
 Gofra sense acabar, cap colla, cap encert, la Botifarra sense punts... Abans
 aquestes partides no s'enviaven i, a la lliga, era com si no hi haguessis
 jugat (l'usuari ho va preguntar per la Gofra). Ara `Records.fiPartida` les

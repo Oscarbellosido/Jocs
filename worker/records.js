@@ -465,6 +465,30 @@ function estatAvui(taules, nom) {
   if (nom) r.fets = taules.filter(({ llista, jugat }) => jugat.includes(nom) || llista.some(e => e.n === nom)).map(e => e.joc);
   return r;
 }
+// D'on surten els punts d'unes inicials, dia per dia i joc per joc. L'usuari
+// ho va demanar quan algú li va dir que li havien restat un punt: no hi havia
+// manera de saber d'on sortien. La portada ho ensenya tocant un nom de la
+// classificació (GET /lliga/detall?nom=ABC). Es calcula igual que suma(): la
+// posició compartida dels empats, i 1 punt per haver-hi jugat.
+async function detall(env, avui, nom) {
+  const mode = modeDe(avui);
+  if (mode === 'previ') return { nom, mode, dies: [], total: 0 };
+  const nadal = mode === 'nadal' || mode === 'final';
+  const des = nadal ? NADAL.des : dillunsDe(avui), fins = mode === 'final' ? NADAL.fins : avui;
+  const taules = await llegeixDies(env, diesEntre(des, fins), nadal ? NADAL.jocs : LLIGA);
+  const dies = {};
+  for (const { joc, dia, llista, jugat } of taules) {
+    const i = llista.findIndex(e => e.n === nom);
+    let fila = null;
+    if (i >= 0) {
+      const r = rangs(llista)[i];
+      fila = { joc: NOM_DIARI(joc), pos: r + 1, p: PUNTS_LLIGA[r] || 1, res: curt(joc, llista[i].p) };
+    } else if (jugat.includes(nom)) fila = { joc: NOM_DIARI(joc), pos: 0, p: 1 };
+    if (fila) (dies[dia] = dies[dia] || []).push(fila);
+  }
+  const llista = Object.keys(dies).sort().map(dia => ({ dia, jocs: dies[dia], p: dies[dia].reduce((t, f) => t + f.p, 0) }));
+  return { nom, mode: mode === 'lliga' ? 'lliga' : 'nadal', des, fins, dies: llista, total: llista.reduce((t, d) => t + d.p, 0) };
+}
 async function lliga(env, dilluns, fins, nom) {
   const taules = await llegeixDies(env, diesEntre(dilluns, fins), LLIGA);
   return { setmana: dilluns, fins, classificacio: ordena(suma(taules)), ...estatAvui(taules.filter(t => t.dia === fins), nom) };
@@ -984,6 +1008,13 @@ export default {
       return json({ error: 'no' }, 404);
     }
 
+    // d'on surten els punts d'unes inicials (la portada, tocant un nom)
+    if (parts[0] === 'lliga' && parts[1] === 'detall' && request.method === 'GET') {
+      const q = url.searchParams.get('nom');
+      if (!q) return json({ error: 'nom invalid' }, 400);
+      return json(await detall(env, diaMadrid(0), netejaNom(q)));
+    }
+
     // la lliga de la setmana i, de cada partida del dia, qui guanya avui
     if (parts[0] === 'lliga' && request.method === 'GET') {
       const avui = diaMadrid(0);
@@ -994,6 +1025,8 @@ export default {
       l.palmares = await medallesDe(env);
       // la portada explica el canvi dels empats només quan ja hi ha aquest Worker
       l.empats = true;
+      // i la portada deixa tocar els noms només si ja hi ha /lliga/detall
+      l.detall = true;
       return json(l);
     }
 

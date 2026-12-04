@@ -232,7 +232,7 @@
   details.avui:not([open]) summary::after { content: '▸'; }
   details.avui summary .fets { color: #7f9fc4; letter-spacing: 0.04em; margin-left: auto; }
   .avui ul { list-style: none; padding: 0 0.4rem 0.3rem; }
-  .avui li a {
+  #avui-llista li a {
     display: flex;
     align-items: center;
     gap: 0.45rem;
@@ -242,7 +242,7 @@
     text-decoration: none;
     white-space: nowrap;
   }
-  .avui li a:active { background: #101826; }
+  #avui-llista li a:active { background: #101826; }
   .avui .est {
     flex: none;
     width: 6.6em;
@@ -269,6 +269,19 @@
   .avui .lliga .podi { white-space: normal; }
   .avui .lliga small { display: block; color: #6a7a8c; font-size: 0.62rem; }
   .avui .lliga .tu { color: #9fdcff; }
+  /* Els noms de la classificació es poden tocar: surt d'on surten els seus
+     punts, dia per dia i joc per joc (#detall). L'usuari ho va demanar. */
+  .avui .lliga a.qui { color: inherit; text-decoration: underline dotted #6a7a8c; text-underline-offset: 3px; }
+  .avui .lliga .detall { margin: 0.4rem 0; padding: 0.45rem 0.6rem; border: 1px solid #2c3a4f; border-radius: 8px;
+    background: #0d1622; font-size: 0.7rem; line-height: 1.45; }
+  .avui .lliga .detall .cap { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+  .avui .lliga .detall a.tanca { color: #8a9aac; text-decoration: none; font-size: 0.9rem; padding: 0 0.2rem; }
+  .avui .lliga .detall .dd { display: flex; justify-content: space-between; margin-top: 0.35rem; color: #8fd6a4; }
+  .avui .lliga .detall ul { list-style: none; margin: 0; padding: 0 0 0 0.6rem; }
+  .avui .lliga .detall li { display: flex; justify-content: space-between; gap: 0.5rem; color: #c8d2dc; }
+  .avui .lliga .detall li i { font-style: normal; color: #8a9aac; }
+  .avui .lliga .detall li span, .avui .lliga .detall .dd span:last-child, .avui .lliga .detall .tot span { color: #ffd27a; white-space: nowrap; }
+  .avui .lliga .detall .tot { display: flex; justify-content: space-between; margin-top: 0.4rem; padding-top: 0.3rem; border-top: 1px solid #2c3a4f; }
   /* el concurs de Nadal: la mateixa caixa, amb vora vermella i verda */
   .avui .lliga.nadal { border-top: 2px dashed #c8383f; }
   .avui .lliga.nadal > b:first-child { color: #ff9aa0; }
@@ -618,10 +631,13 @@ posaLiders();
     const jo=cru('jugador')||'';
     const pos=jo?c.findIndex(e=>e.n===jo):-1;
     const esc=t=>String(t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
-    const podi=buit=>'<div class="podi">'+(c.length?c.slice(0,3).map((e,i)=>['🥇','🥈','🥉'][i]+' '+esc(e.n)+' '+e.p).join('  '):buit)+'</div>';
-    const tu=jo?'<div class="tu">'+(pos>=0?'Tu, '+esc(jo)+': '+ordinal(pos+1)+' amb '+c[pos].p+' punts':'Tu, '+esc(jo)+': '+(l.mode==='final'?'no surts entre els 10 primers':'encara no hi ets'))+'</div>':'';
+    // els noms es poden tocar (el detall dels punts) només si el Worker ja ho sap fer
+    const qui=n=>l.detall?'<a href="#" class="qui" data-nom="'+esc(n)+'">'+esc(n)+'</a>':esc(n);
+    const toca=l.detall?' Toca un nom per veure d\'on surten els seus punts.':'';
+    const podi=buit=>'<div class="podi">'+(c.length?c.slice(0,3).map((e,i)=>['🥇','🥈','🥉'][i]+' '+qui(e.n)+' '+e.p).join('  '):buit)+'</div>';
+    const tu=jo?'<div class="tu">'+(pos>=0?'Tu, '+qui(jo)+': '+ordinal(pos+1)+' amb '+c[pos].p+' punts':'Tu, '+esc(jo)+': '+(l.mode==='final'?'no surts entre els 10 primers':'encara no hi ets'))+'</div>':'';
     // al concurs de Nadal, els 10 primers (l'usuari ho va demanar), en dues columnes
-    const deu=buit=>c.length?'<ol class="deu">'+c.slice(0,10).map((e,i)=>'<li'+(e.n===jo?' class="jo"':'')+'><i>'+(['🥇','🥈','🥉'][i]||(i+1)+'.')+'</i> '+esc(e.n)+' <span>'+e.p+'</span></li>').join('')+'</ol>':'<div class="podi">'+buit+'</div>';
+    const deu=buit=>c.length?'<ol class="deu">'+c.slice(0,10).map((e,i)=>'<li'+(e.n===jo?' class="jo"':'')+'><i>'+(['🥇','🥈','🥉'][i]||(i+1)+'.')+'</i> '+qui(e.n)+' <span>'+e.p+'</span></li>').join('')+'</ol>':'<div class="podi">'+buit+'</div>';
     const regla='Cada dia, a cada joc: el primer, 10 punts; el segon, 8; el tercer, 6... i 1 per jugar-hi. Si n\'hi ha d\'empatats, tots s\'emporten els mateixos.';
     const n=l.nadal||{},dies=n.dies||24,dia=n.dia||0,queden=dies-dia;
     box.classList.toggle('nadal',!!l.mode);
@@ -629,14 +645,57 @@ posaLiders();
     if(l.mode==='previ')box.innerHTML='<b>🎄 DEMÀ COMENÇA EL CONCURS DE NADAL</b><div class="podi">De l\'1 al 24 de desembre, amb la Gofra, l\'Abecedari, les Quatre Colles, la Sopa de Lletres, el Penjat i l\'Estel.</div>'+
       '<small>'+regla+' Aquesta setmana la lliga descansa.</small>'+medalles(l.palmares,jo,esc);
     else if(l.mode==='nadal')box.innerHTML='<b>🎄 CONCURS DE NADAL</b> <span class="dia">dia '+dia+' de '+dies+'</span>'+deu('Encara no hi ha jugat ningú: comença ara!')+tu+
-      '<small>'+regla+' '+(queden>1?'Queden '+queden+' dies.':queden===1?'Demà és l\'últim dia!':'Avui és l\'últim dia!')+' El dia de Nadal el bot dirà qui l\'ha guanyat.</small>'+medalles(l.palmares,jo,esc);
+      '<small>'+regla+toca+' '+(queden>1?'Queden '+queden+' dies.':queden===1?'Demà és l\'últim dia!':'Avui és l\'últim dia!')+' El dia de Nadal el bot dirà qui l\'ha guanyat.</small>'+medalles(l.palmares,jo,esc);
     else if(l.mode==='final')box.innerHTML='<b>🎄 CONCURS DE NADAL · RESULTAT FINAL</b>'+deu('No hi va jugar ningú.')+tu+
-      '<small>Moltes gràcies a tothom i bon Nadal! La lliga de la setmana torna el dilluns 28.</small>'+medalles(l.palmares,jo,esc);
+      '<small>Moltes gràcies a tothom i bon Nadal!'+toca+' La lliga de la setmana torna el dilluns 28.</small>'+medalles(l.palmares,jo,esc);
     else box.innerHTML='<b>LLIGA DE LA SETMANA</b>'+podi('Encara no hi ha jugat ningú: comença ara!')+tu+
-      '<small>Cada partida del dia: el primer, 10 punts; el segon, 8; el tercer, 6... i 1 per jugar-hi (els empatats, els mateixos). Dilluns el bot diu qui l\'ha guanyada.</small>'+
+      '<small>Cada partida del dia: el primer, 10 punts; el segon, 8; el tercer, 6... i 1 per jugar-hi (els empatats, els mateixos).'+toca+' Dilluns el bot diu qui l\'ha guanyada.</small>'+
       medalles(l.palmares,jo,esc);
     box.hidden=false;
+    pintaDetall();
   }
+  // ---- D'on surten els punts d'algú: tocant un nom de la classificació ----
+  // L'usuari ho va demanar: algú li va dir que li havien restat un punt, i no
+  // hi havia manera de veure d'on sortien. El Worker ho calcula (/lliga/detall)
+  // dia per dia i joc per joc; aquí es desa un minut per no tornar-ho a demanar.
+  let obertNom=null;const detalls={};
+  const DIES_SET=['diumenge','dilluns','dimarts','dimecres','dijous','divendres','dissabte'];
+  function demanaDetall(n){
+    const d=detalls[n];
+    if(d&&d.r&&Date.now()-d.t<60000)return;
+    detalls[n]={t:Date.now(),r:d&&d.r,carrega:true};
+    Records.detall(n).then(r=>{detalls[n]={t:Date.now(),r,fallat:!r};if(obertNom===n)pintaDetall()});
+  }
+  function pintaDetall(){
+    const box=document.getElementById('lliga');
+    let el=document.getElementById('detall');
+    if(!obertNom||box.hidden){if(el)el.remove();return}
+    if(!el){el=document.createElement('div');el.id='detall';el.className='detall'}
+    const sm=box.querySelector(':scope > small');
+    if(el.parentNode!==box||el.nextElementSibling!==sm)box.insertBefore(el,sm);
+    const esc=t=>String(t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+    const d=detalls[obertNom]||{},r=d.r;
+    const ord=n=>n+(n===1?'r':n===2?'n':n===3?'r':n===4?'t':'è');
+    let h='<div class="cap"><b>D\'ON SURTEN ELS PUNTS DE '+esc(obertNom)+'</b><a href="#" class="tanca" aria-label="Tanca">✕</a></div>';
+    if(!r)h+=d.fallat?'<div>No s\'ha pogut carregar. Torna-ho a provar d\'aquí a una estona.</div>':'<div>Carregant…</div>';
+    else if(!r.dies.length)h+='<div>'+(r.mode==='nadal'?'Encara no ha jugat cap partida del concurs.':'Aquesta setmana encara no ha jugat cap partida de la lliga.')+'</div>';
+    else{
+      for(const dia of r.dies.slice().reverse()){
+        const dt=new Date(dia.dia+'T12:00:00Z');
+        h+='<div class="dd"><span>'+DIES_SET[dt.getUTCDay()]+' '+dt.getUTCDate()+'</span><span>'+dia.p+(dia.p===1?' punt':' punts')+'</span></div><ul>'+
+          dia.jocs.map(f=>'<li><i>'+esc(f.joc)+' · '+(f.pos?ord(f.pos)+(f.res?' ('+esc(f.res)+')':''):'hi ha jugat')+'</i><span>'+f.p+'</span></li>').join('')+'</ul>';
+      }
+      h+='<div class="tot"><b>TOTAL</b><span>'+r.total+' punts</span></div>';
+    }
+    el.innerHTML=h;
+  }
+  document.getElementById('lliga').addEventListener('click',e=>{
+    const a=e.target.closest('a.qui, a.tanca');if(!a)return;
+    e.preventDefault();
+    if(a.classList.contains('tanca')||a.dataset.nom===obertNom)obertNom=null;
+    else{obertNom=a.dataset.nom;demanaDetall(obertNom)}
+    pintaDetall();
+  });
   // Les medalles de sempre: el podi de cada setmana tancada (copa, plata i
   // bronze), els cinc primers i, si no hi ets, tu.
   function medalles(pal,jo,esc){

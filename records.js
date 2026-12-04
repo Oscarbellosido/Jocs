@@ -762,6 +762,10 @@ const Records = (() => {
       const n = nom();
       return await crida('/lliga' + (n ? '?nom=' + encodeURIComponent(n) : ''));
     },
+    // D'on surten els punts d'unes inicials a la lliga o al concurs (la portada, tocant un nom).
+    async detall(nom) {
+      return await crida('/lliga/detall?nom=' + encodeURIComponent(nom));
+    },
 
     // Qui va primer. Torna null si no s'hi pot connectar.
     async lider(joc) {

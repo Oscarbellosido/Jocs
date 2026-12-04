@@ -605,6 +605,45 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
   console.log(`${fets.every((f, i) => f.endsWith(Object.values(dies)[i] ? 'sí' : 'no')) ? '✓' : '✗'} la decoració va de l'1 de desembre al 6 de gener (${fets.join(', ')})`);
 }
 
+// D'on surten els punts d'algú: tocant un nom de la classificació surt el
+// detall, dia per dia i joc per joc (l'usuari ho va demanar). Només si el
+// Worker ja ho sap fer (detall a /lliga); si no, els noms no es poden tocar.
+for (const nou of [true, false]) {
+  const ctx = await b.newContext({ viewport: { width: 320, height: 700 } });
+  const l = { mode: 'nadal', nadal: { des: '2026-12-01', fins: '2026-12-24', dies: 24, dia: 4 }, palmares: [], avui: {},
+    classificacio: [{ n: 'ANA', p: 27 }, { n: 'BOB', p: 17 }] };
+  if (nou) l.detall = true;
+  const det = { nom: 'BOB', mode: 'nadal', total: 17, dies: [{ dia: '2026-12-01', p: 17, jocs: [
+    { joc: 'La Sopa de Lletres', pos: 3, p: 6, res: '12:41' }, { joc: 'Les Quatre Colles', pos: 0, p: 1 }, { joc: 'La Gofra', pos: 1, p: 10, res: '★★★★★' }] }] };
+  let demanat = '';
+  await ctx.route('**/jocs-records*/**', r => { const u = r.request().url(); if (/\/lliga\/detall/.test(u)) demanat = u;
+    r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+      body: /\/lliga\/detall/.test(u) ? JSON.stringify(det) : /\/lliga/.test(u) ? JSON.stringify(l) : '[]' }); });
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on('pageerror', e => errors.push(String(e)));
+  await p.goto('file://' + resolve(ARREL, 'index.html')); await p.waitForTimeout(1200);
+  const noms = await p.evaluate(() => document.querySelectorAll('#lliga a.qui').length);
+  if (!nou) {
+    const be = noms === 0 && !errors.length;
+    if (!be) malament++;
+    console.log(`${be ? '✓' : '✗'} amb el Worker d'abans, els noms de la classificació no es poden tocar`);
+    await ctx.close(); continue;
+  }
+  await p.click('#lliga a.qui[data-nom="BOB"]'); await p.waitForTimeout(300);
+  const r = await p.evaluate(() => { const d = document.getElementById('detall');
+    return { text: d ? d.innerText : '', fila: (() => { const li = document.querySelector('#lliga ol.deu li'); return li ? li.getBoundingClientRect().height : 0; })(),
+      dins: d ? d.getBoundingClientRect().right <= innerWidth : false, scroll: document.documentElement.scrollWidth > innerWidth + 1,
+      files: [...document.querySelectorAll('#avui-llista li a')].every(a => getComputedStyle(a).display === 'flex') }; });
+  await p.click('#detall a.tanca'); await p.waitForTimeout(100);
+  const tancat = await p.evaluate(() => !document.getElementById('detall'));
+  const be = noms >= 2 && /nom=BOB/.test(demanat) && /PUNTS DE BOB/.test(r.text) && /La Gofra · 1r \(★★★★★\)\s*10/.test(r.text) &&
+    /hi ha jugat\s*1/.test(r.text) && /TOTAL\s*17 punts/.test(r.text) && r.fila < 30 && r.dins && !r.scroll && r.files && tancat && !errors.length;
+  if (!be) malament++;
+  console.log(`${be ? '✓' : '✗'} tocant un nom de la classificació surt d'on surten els seus punts, dia per dia i joc per joc, hi cap a 320 px i es tanca` + (errors.length ? ' ' + errors[0] : ''));
+  await ctx.close();
+}
+
 console.log(malament ? `\n${malament} de ${MIDES.length} mides malament` : `\nles ${MIDES.length} mides, be`);
 await b.close();
 process.exit(malament ? 1 : 0);
