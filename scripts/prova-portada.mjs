@@ -252,7 +252,11 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
   const ctx = await b.newContext({ viewport: { width: 320, height: 568 } });
   await ctx.route('**/jocs-records*/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
   const p = await ctx.newPage();
-  await foraNadal(p);
+  // Aquí no es para el rellotge (foraNadal): el rellotge de mentida de la
+  // prova amaga com s'ha obert la pàgina (performance.getEntriesByType), i el
+  // joc no sabia que el Tetris s'havia tornat a carregar i el comptava dues
+  // vegades. Al mòbil no passa. Com que es tria MÉS JUGATS a mà, el concurs
+  // de Nadal (que tria JOCS D'AVUI sol) no hi fa res.
   const errors = [];
   p.on('pageerror', e => errors.push(String(e)));
   await p.goto('file://' + resolve(ARREL, 'index.html'));
@@ -293,6 +297,8 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
   console.log(`${be ? '✓' : '✗'} es recorda en tornar-hi, i PER ANY ho torna tot al seu lloc` + (errors.length ? ' ' + errors[0] : ''));
   // JOCS D'AVUI: a dalt els deu que compten per a la lliga, primer els que et
   // queden (aquí la Gofra ja és feta i va l'última, amb un ✓), i la resta per any
+  // (fora del concurs de Nadal, que en té sis: aquí ja es pot parar el rellotge)
+  await foraNadal(p);
   await p.evaluate(() => { const d = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
     localStorage.setItem('gofra-' + d, JSON.stringify({ fi: { estrelles: 4 }, queden: 8, v: 2 })); });
   await p.reload(); await p.waitForTimeout(300);
