@@ -70,8 +70,13 @@ const estat = p => p.evaluate(() => ({ trobades: P.trobades.slice(), punts: punt
       mitjana: Math.round(dies.reduce((a, e) => a + e.sol.length, 0) / dies.length),
       n1: numeroDe('2026-11-19'), punts: [puntsDe('sol', 0), puntsDe('casa', 0), puntsDe('cantar', 0)].join(),
       rangs: [rangDe(0, 200), rangDe(6, 200), rangDe(16, 200), rangDe(120, 200)].join(),
+      // la lletra del mig no es repeteix dos dies seguits (des del #18: el #16 i el #17, que ja s'havien jugat, porten totes dues la X)
+      seguits: DIES.map((t, i) => i >= 17 && t[7] === DIES[i - 1][7] ? '#' + (i + 1) : '').filter(Boolean).join(','),
+      jugats: DIES.slice(0, 17).join(' '),
     };
   });
+  diu(!r.seguits && r.jugats === 'acefipse demnorsm aemqrsuq bceortub aejqrsuu adegisue agilntvv abijltuu deimnotm deilnpsl aenprsçn adgjorug ehilmosl dilostus adfintud eioprsxx acdeinxx',
+    `la lletra del mig no es repeteix dos dies seguits${r.seguits ? ' (es repeteix a ' + r.seguits + ')' : ''}, i els dies que ja s'han jugat no han canviat`);
   diu(r.iguals && r.diferents === r.n && r.be && r.n1 === 1,
     `l'estel del dia és el mateix per a tothom i cada dia un altre: set lletres d'una paraula del diccionari, sense K, W ni Y, i de 30 a 110 paraules (${r.mitjana} de mitjana en ${r.n} dies, cap joc de lletres repetit; la paraula estel del #1: ${r.estel1})`);
   diu(r.punts === '1,2,6' && r.rangs === '0,1,2,6', `els punts (3 lletres: 1, 4: 2, 6: 6) i els trams (${r.rangs})`);

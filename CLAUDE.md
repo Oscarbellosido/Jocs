@@ -1213,6 +1213,13 @@ Coses que no s'han de desfer sense entendre-les:
   jocs de lletres seus de tot el diccionari i el primer que surti bé: cal
   afegir-ne més al final de `DIES` abans.
 - **Cap joc de lletres no es repeteix**: la prova en mira 500 dies.
+- **La lletra del mig no es repeteix dos dies seguits.** El #16 i el #17 (4 i
+  5 de desembre del 2026) van sortir totes dues amb la X, i l'usuari ho va
+  veure; a la llista n'hi havia 27 casos més. Es van reordenar els dies de
+  després del #17 (els jocs de lletres són els mateixos, només ha canviat el
+  dia que surt cadascun), i els que ja s'havien jugat no es van tocar. La
+  prova ho mira. Si s'afegeixen dies a `DIES`, que no en quedin dos de
+  seguits amb la mateixa lletra del mig.
 - **Les solucions es calculen al moment** (`solucions`), a partir del
   diccionari: sense connexió i sense haver-lo desat, no es pot jugar, i ho
   diu. Les paraules es mostren amb accents (`nomDe`) quan s'ha pogut baixar
