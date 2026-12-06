@@ -157,7 +157,12 @@ plegat, el títol diu quants n'hi ha de nous (`jocs-xat-vist`). Al Worker,
 llegir-los i una escriptura per escriure'n un. Com a molt **300 al dia entre
 tothom** (`XAT_DIA`; el KV gratuït deixa 1.000 escriptures al dia i les
 partides en fan unes 250), **3 per minut cadascú** (`XAT_MINUT`) i **200
-lletres** (`XAT_LLARG`), i es netegen els caràcters estranys. La web és
+lletres** (`XAT_LLARG`), i es netegen els caràcters estranys. **Es pot fer
+petit** tocant-ne el títol, que obert diu **PLEGA ▾**: l'usuari no veia que
+es podia plegar amb la fletxeta sola i el trobava massa gran. Plegat, el
+títol fa d'avís: un rètol vermell que batega amb els nous (**2 NOUS**) i
+l'últim missatge en una ratlla (`#xat-ultim`, més clar si és nou). Plegat
+també es torna a demanar, però cada dos minuts, que l'avís arribi. La web és
 pública: l'usuari pot **esborrar un missatge** des del xat privat amb el bot
 (`/xat`, que ensenya els últims 10 amb el número, i `/xat esborra N`); només
 el qui porta el concurs, el mateix de `/trampes`. A sota del quadre diu que

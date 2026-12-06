@@ -671,6 +671,19 @@ for (const nou of [true, false]) {
   const be = a.n === 20 && a.mes && a.sota && a.escapat && !a.scroll && a.ini && sense && post && post.nom === 'XYZ' && post.text === 'Bon dia!'
     && /XYZ\s*Bon dia!/.test(d.ultim) && d.jo === 'XYZ' && tots === 26 && !errors.length;
   if (!be) malament++;
+  // plegat: es recorda, i el títol diu quants n'hi ha de nous i l'últim; obrint-lo, l'avís se'n va
+  const plega = await p.evaluate(() => getComputedStyle(document.querySelector('#xat summary'), '::after').content);
+  await p.click('#xat summary'); await p.waitForTimeout(100);
+  msgs.push({ i: 51, n: 'CRE', m: 'Qui ha fet la gofra? ' + 'molt llarg '.repeat(8), t: Date.now() });
+  await p.reload(); await p.waitForTimeout(1200);
+  const pl = await p.evaluate(() => { const s = document.querySelector('#xat summary').getBoundingClientRect(), u = document.getElementById('xat-ultim');
+    return { obert: document.getElementById('xat').open, nous: document.getElementById('xat-nous').textContent, ultim: u.textContent,
+      alt: s.height, dins: u.getBoundingClientRect().right <= s.right + 1, scroll: document.documentElement.scrollWidth > innerWidth + 1 }; });
+  await p.click('#xat summary'); await p.waitForTimeout(300);
+  const ob = await p.evaluate(() => ({ obert: document.getElementById('xat').open, nous: document.getElementById('xat-nous').textContent }));
+  const be2 = /PLEGA/.test(plega) && !pl.obert && pl.nous === '1 NOU' && /^CRE: Qui ha fet/.test(pl.ultim) && pl.alt < 40 && pl.dins && !pl.scroll && ob.obert && ob.nous === '';
+  if (!be2) malament++;
+  console.log(`${be2 ? '✓' : '✗'} el xat es plega (diu PLEGA), es recorda, i plegat diu quants de nous i l'últim en una ratlla; obrint-lo, l'avís se'n va ` + JSON.stringify({ plega, pl, ob }));
   console.log(`${be ? '✓' : '✗'} el xat: a sota de la classificació, els últims 20 i «veure'n més», demana les inicials i envia, i hi cap a 320 px` + (errors.length ? ' ' + errors[0] : ''));
   await ctx.close();
 }

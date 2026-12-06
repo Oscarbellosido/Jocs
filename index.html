@@ -234,7 +234,21 @@
   /* EL XAT: a sota de la classificació, per sempre (l'usuari el va demanar).
      Els últims 20 missatges, i «veure'n més» per als altres (fins a 100). */
   details.xat summary { color: #9fdcff; }
-  details.xat summary .fets { color: #ffd27a; }
+  /* Plegat, el títol fa d'avís: quants n'hi ha de nous (en vermell) i
+     l'últim missatge en una ratlla. Obert, diu PLEGA, que es vegi que es pot
+     fer petit (l'usuari no ho veia amb la fletxeta sola). */
+  details.xat summary::after { content: 'PLEGA ▾'; font-size: 0.6rem; letter-spacing: 0.08em; align-self: center; }
+  details.xat:not([open]) summary::after { content: '▸'; font-size: inherit; }
+  details.xat summary .xat-nou { flex: none; background: #c8322d; color: #fff; border-radius: 9px; padding: 0 0.45rem;
+    letter-spacing: 0.04em; font-size: 0.64rem; line-height: 1.25rem; animation: xatbat 1.6s ease-in-out infinite; }
+  details.xat summary .xat-nou:empty { display: none; }
+  @keyframes xatbat { 50% { opacity: 0.55; } }
+  @media (prefers-reduced-motion: reduce) { details.xat summary .xat-nou { animation: none; } }
+  details.xat summary .xat-ultim { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+    letter-spacing: 0.02em; color: #6a7a8c; text-align: left; }
+  details.xat summary .xat-ultim.nou { color: #dfe6ee; }
+  details.xat summary .xat-ultim b { color: #ffd27a; font-weight: normal; }
+  details.xat[open] summary .xat-ultim { visibility: hidden; }
   .xat-cos { padding: 0 0.7rem 0.55rem; }
   .xat-cos ul { list-style: none; margin: 0; padding: 0; max-height: 15rem; overflow-y: auto; overscroll-behavior: contain; }
   .xat-cos li { padding: 0.18rem 0; border-top: 1px solid #141c28; line-height: 1.4; color: #dfe6ee; overflow-wrap: anywhere; }
@@ -416,7 +430,7 @@
     <div class="lliga" id="lliga" hidden></div>
   </details>
   <details class="avui xat" id="xat" open>
-    <summary>💬 XAT <span class="fets" id="xat-nous"></span></summary>
+    <summary><span>💬 XAT</span><span class="xat-nou" id="xat-nous"></span><span class="xat-ultim" id="xat-ultim"></span></summary>
     <div class="xat-cos">
       <a href="#" class="xat-mes" id="xat-mes" hidden>veure'n més</a>
       <ul id="xat-llista"><li class="xat-buit">Carregant…</li></ul>
@@ -760,13 +774,15 @@ posaLiders();
 // L'usuari el va demanar: un lloc on cadascú pugui comentar el que vulgui,
 // a sota de la classificació i per sempre. Els missatges són al Worker
 // (/xat, els últims 100); aquí se n'ensenyen 20 i «veure'n més». Es tornen a
-// demanar cada mig minut, però només mentre la portada es veu i el quadre és
-// obert, que cada petició gasta del que deixa el pla gratuït de Cloudflare.
+// demanar cada mig minut mentre la portada es veu i el quadre és obert (i
+// cada dos minuts si és plegat, per l'avís dels nous): cada petició gasta del
+// que deixa el pla gratuït de Cloudflare.
 (function(){
   const det=document.getElementById('xat');if(!det)return;
   const ul=document.getElementById('xat-llista'),mes=document.getElementById('xat-mes'),
         ini=document.getElementById('xat-inicials'),txt=document.getElementById('xat-text'),
-        bt=document.getElementById('xat-envia'),avis=document.getElementById('xat-avis'),nous=document.getElementById('xat-nous');
+        bt=document.getElementById('xat-envia'),avis=document.getElementById('xat-avis'),nous=document.getElementById('xat-nous'),
+        ultimEl=document.getElementById('xat-ultim');
   const MOSTRA=20,AVIS='No hi diguis les solucions dels jocs d\'avui!';
   const cru=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
   const posa=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -783,7 +799,10 @@ posaLiders();
     const vist=+(cru('jocs-xat-vist')||0),ultim=msgs.length?msgs[msgs.length-1].i:0;
     if(det.open&&ultim>vist)posa('jocs-xat-vist',String(ultim));
     const n=msgs.filter(m=>m.i>vist&&m.n!==jo).length;
-    nous.textContent=!det.open&&n?n+(n===1?' nou':' nous'):'';
+    nous.textContent=!det.open&&n?n+(n===1?' NOU':' NOUS'):'';
+    const u=msgs[msgs.length-1];
+    ultimEl.innerHTML=u?'<b>'+esc(u.n)+':</b> '+esc(u.m):'';
+    ultimEl.classList.toggle('nou',!!n);
     if(!msgs.length){ul.innerHTML='<li class="xat-buit">Encara no hi ha escrit ningú. Comença tu!</li>';mes.hidden=true;return}
     const llista=totes?msgs:msgs.slice(-MOSTRA);
     mes.hidden=totes||msgs.length<=MOSTRA;
@@ -825,8 +844,10 @@ posaLiders();
   mes.addEventListener('click',e=>{e.preventDefault();totes=true;pinta()});
   det.addEventListener('toggle',()=>{posa('jocs-xat-plegat',det.open?'0':'1');if(det.open){pintat=false;carrega()}else pinta()});
   carrega();
-  setInterval(()=>{if(!document.hidden&&det.open)carrega()},30000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&det.open)carrega()});
+  // Plegat també es mira, però cada dos minuts, que surti l'avís dels nous
+  let tic=0;
+  setInterval(()=>{tic++;if(!document.hidden&&(det.open||tic%4===0))carrega()},30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)carrega()});
   addEventListener('pageshow',e=>{if(e.persisted)carrega()});
 })();
 
