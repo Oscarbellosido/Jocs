@@ -236,9 +236,9 @@
   details.xat summary { color: #9fdcff; }
   /* Plegat, el títol fa d'avís: quants n'hi ha de nous (en vermell) i
      l'últim missatge en una ratlla. Obert, diu PLEGA, que es vegi que es pot
-     fer petit (l'usuari no ho veia amb la fletxeta sola). */
+     fer petit, i plegat, DESPLEGA (l'usuari no veia la fletxeta sola). */
   details.xat summary::after { content: 'PLEGA ▾'; font-size: 0.6rem; letter-spacing: 0.08em; align-self: center; }
-  details.xat:not([open]) summary::after { content: '▸'; font-size: inherit; }
+  details.xat:not([open]) summary::after { content: 'DESPLEGA ▸'; }
   details.xat summary .xat-nou { flex: none; background: #c8322d; color: #fff; border-radius: 9px; padding: 0 0.45rem;
     letter-spacing: 0.04em; font-size: 0.64rem; line-height: 1.25rem; animation: xatbat 1.6s ease-in-out infinite; }
   details.xat summary .xat-nou:empty { display: none; }
