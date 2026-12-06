@@ -313,7 +313,7 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
   ok(r.status === 400, 'Les Quatre Colles: més de 600 en un dia no pot ser');
   // fer 0 (la Gofra sense acabar, cap colla...) també és haver-hi jugat
   r = await call('POST', '/records/gofra_dia/' + avui, { nom: 'ZER', punts: 0 });
-  ok(r.status === 200 && r.data.jugat && r.data.posicio === 0 && !r.data.top.some(e => e.n === 'ZER') && JSON.parse(store.get('jugat:gofra_dia:' + avui)).includes('ZER'),
+  ok(r.status === 200 && r.data.jugat && r.data.posicio === 0 && !r.data.top.some(e => e.n === 'ZER') && JSON.parse(store.get('jugat:gofra_dia:' + avui)).n.includes('ZER'),
      'una partida del dia amb 0 no entra a la taula, però queda apuntat que hi has jugat (per a la lliga)');
   r = await call('POST', '/records/gofra_dia/' + avui, { nom: 'ZER', punts: 5 });
   ok(r.status === 200 && r.data.repetida && !r.data.top.some(e => e.n === 'ZER'), 'i compta com la primera: tornar-la a fer amb més punts ja és repetida');
@@ -595,6 +595,12 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
   ok(escriptures === abans, 'el mateix aparell al mateix joc el mateix dia no torna a escriure res');
   await crida(env, 'POST', '/visita', { a: 'aparell01', j: 'sopa' });
   ok(JSON.stringify(meta.get('visita:' + dia(0) + ':aparell01').j) === '["tetris","sopa"]' && escriptures === abans + 1, 'un altre joc s\'afegeix a la mateixa clau (una escriptura)');
+  // el records.js nou n'envia uns quants de cop: una sola escriptura, i els que no existeixen es llencen
+  const abans2 = escriptures;
+  r = await crida(env, 'POST', '/visita', { a: 'aparell09', j: 'sopa', js: ['index', 'gofra', 'sopa', 'noexisteix'] });
+  ok(r.status === 200 && escriptures === abans2 + 1 && JSON.stringify(meta.get('visita:' + dia(0) + ':aparell09')) === '{"j":["sopa","index","gofra"]}',
+     'uns quants jocs de cop són una sola escriptura (' + JSON.stringify(meta.get('visita:' + dia(0) + ':aparell09')) + ')');
+  store.delete('visita:' + dia(0) + ':aparell09'); meta.delete('visita:' + dia(0) + ':aparell09');   // que no compti als números de sota
   r = await crida(env, 'POST', '/visita', { a: 'aparell01', j: 'nosequè' });
   const r2 = await crida(env, 'POST', '/visita', { a: 'x', j: 'tetris' });
   const r3 = await crida(env, 'POST', '/visita', { a: 'aparell01', j: 'index' });
@@ -741,13 +747,15 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
   await juga('sopa_dia', D, { nom: 'OKK', punts: 3600 - 300, a: 'mobil0008', s: 400 }, '6.6.6.6');
   // repetir les mateixes inicials no s'apunta dues vegades
   await juga('gofra_dia', D, { nom: 'ABC', punts: 5, a: 'mobil0009', s: 10 }, '4.4.4.4');
-  const v = JSON.parse(store.get('vigila:gofra_dia:' + D));
+  // va amb qui hi ha jugat, a la mateixa clau: una escriptura per partida, no dues
+  const v = JSON.parse(store.get('jugat:gofra_dia:' + D)).v;
   ok(v.length === 2 && v[1].n === 'ABC' && v[1].a === 'mobil0001' && v[1].s === 400 && /^[0-9a-f]{8}$/.test(v[1].c) && v[0].c === v[1].c,
      'cada partida del dia apunta el mòbil, els segons i un resum de la connexió (la repetida, no)');
-  ok(!store.get('vigila:gofra_dia:' + D).includes('1.2.3.4'), 'de la connexió no es guarda l\'adreça, només un resum');
+  ok(!store.has('vigila:gofra_dia:' + D), 'i ja no gasta una segona escriptura en una clau a part');
+  ok(!store.get('jugat:gofra_dia:' + D).includes('1.2.3.4'), 'de la connexió no es guarda l\'adreça, només un resum');
   // sense els camps nous (el records.js vell) també va
   r = await juga('gofra_dia', D, { nom: 'VEL', punts: 3 });
-  ok(r.status === 200 && JSON.parse(store.get('vigila:gofra_dia:' + D)).at(-1).a === '', 'una partida sense mòbil ni segons (el records.js d\'abans) entra igual');
+  ok(r.status === 200 && JSON.parse(store.get('jugat:gofra_dia:' + D)).v.at(-1).a === '', 'una partida sense mòbil ni segons (el records.js d\'abans) entra igual');
 
   // al grup no ho diu
   let t = await parla('/trampes', -1001, false);
@@ -769,6 +777,12 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
   ok(/No hi he vist res/.test(t), 'l\'endemà, el dia d\'avui encara és net');
   t = await parla('/trampes ahir', 777);
   ok(/d'ahir/.test(t) && /XYZ/.test(t), '/trampes ahir: les d\'ahir');
+  // els dies d'abans de juntar-ho tot a jugat: tenien el que cal per a les trampes a vigila: a part
+  store.set('jugat:gofra_dia:2026-12-09', JSON.stringify(['OLA', 'OLB']));
+  store.set('vigila:gofra_dia:2026-12-09', JSON.stringify([{ n: 'OLA', p: 5, t: 1, a: 'mobilvell1', c: '', s: 300 }, { n: 'OLB', p: 5, t: 2, a: 'mobilvell1', c: '', s: 300 }]));
+  posa('2026-12-10');
+  t = await parla('/trampes ahir', 777);
+  ok(/📱 el mateix mòbil: <b>OLA<\/b>.*<b>OLB<\/b>/.test(t), 'i les dels dies d\'abans, guardades a part, encara surten');
 
   // ---- el xat de la portada ----
   store.delete('xat');
@@ -839,11 +853,11 @@ ok(!falten.length && !noHiSon.length,
 // dia (el pla gratuït en deixa 100.000): cada portada en llegia unes 130.
 {
   const kv = new Map();
-  let lectures = 0;
+  let lectures = 0, escriptures = 0;
   const fesKV = () => ({
     get: async k => { lectures++; return kv.has(k) ? kv.get(k) : null; },
     getWithMetadata: async k => { lectures++; return { value: kv.has(k) ? kv.get(k) : null, metadata: null }; },
-    put: async (k, v) => { kv.set(k, v); },
+    put: async (k, v) => { escriptures++; kv.set(k, v); },
     delete: async k => { kv.delete(k); },
     list: async () => ({ keys: [], list_complete: true }),
   });
@@ -885,6 +899,24 @@ ok(!falten.length && !noHiSon.length,
   t = Date.parse('2026-12-07T10:00:00Z'); lectures = 0; await fes(A, 'GET', '/records/tetris'); const dema1 = lectures;
   t += 60000; lectures = 0; await fes(A, 'GET', '/records/tetris'); const dema2 = lectures;
   ok(dema2 <= 1 && dema1 > dema2, `les comprovacions del dia es fan un cop: ${dema1} lectures la primera petició del dia, ${dema2} la següent`);
+  // Les escriptures (el pla gratuït en deixa 1.000 al dia). Una puntuació que
+  // no entra als 10 millors no ha de gastar-ne cap, i una que hi entra sense
+  // canviar qui mana, només la de la taula (el resum no cal tocar-lo).
+  kv.set('joc:tetris', JSON.stringify(Array.from({ length: 10 }, (_, i) => ({ n: 'T' + String(i).padStart(2, '0'), p: 10000 - i * 100, t: i }))));
+  await fes(A, 'GET', '/records');         // que el resum hi sigui
+  t += 1000; escriptures = 0; r = await fes(A, 'POST', '/records/tetris', { nom: 'BAX', punts: 50 });
+  const fora = escriptures;
+  t += 1000; escriptures = 0; await fes(A, 'POST', '/records/tetris', { nom: 'MIG', punts: 9550 });
+  const mig = escriptures, taulaT = JSON.parse(kv.get('joc:tetris'));
+  t += 1000; escriptures = 0; await fes(A, 'POST', '/records/tetris', { nom: 'TOP', punts: 20000 });
+  const top = escriptures;
+  r = await fes(B, 'GET', '/records');
+  ok(fora === 0 && r.status === 200 && mig === 1 && taulaT.some(e => e.n === 'MIG') && top === 2 && r.data.tetris[0].n === 'TOP',
+     `una puntuació fora dels 10 no escriu res (${fora}); dins sense ser primer, només la taula (${mig}); un primer nou, la taula i el resum (${top})`);
+  // les estrelles acumulades de la Gofra: qui no és als 10 ja no gasta res
+  kv.set('joc:gofra', JSON.stringify(Array.from({ length: 10 }, (_, i) => ({ n: 'G' + String(i).padStart(2, '0'), p: 500 - i, t: i }))));
+  t += 1000; escriptures = 0; await fes(A, 'POST', '/records/gofra', { nom: 'NOV', punts: 30 });
+  ok(escriptures === 0, `les estrelles acumulades de qui no és als 10 no escriuen res (${escriptures})`);
   Date.now = RELLOTGE;
 }
 

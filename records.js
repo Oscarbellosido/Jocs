@@ -143,12 +143,23 @@ const Records = (() => {
       const dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
       let v = {}; try { v = JSON.parse(localStorage.getItem('jocs-visites') || '{}'); } catch (e) { }
       if (v.d !== dia || !Array.isArray(v.j)) v = { d: dia, j: [] };
-      if (!v.j.includes(f)) {
+      if (!Array.isArray(v.p)) v.p = [];
+      // Cada joc nou del dia era una escriptura al KV (el pla gratuït en deixa
+      // 1.000 al dia, entre tothom). Ara la primera visita del dia s'envia de
+      // seguida (que ja compta la persona) i els jocs següents s'apunten aquí
+      // i s'envien junts, com a molt un cop cada hora.
+      if (!v.j.includes(f) && !v.p.includes(f)) v.p.push(f);
+      if (v.p.length && (!v.j.length || !(Date.now() - (v.t || 0) < 3600e3))) {
+        const envia = v.p.slice();
+        v.t = Date.now();
+        localStorage.setItem('jocs-visites', JSON.stringify(v));
         fetch(URL_BASE + '/visita', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ a, j: f }), keepalive: true })
-          .then(r => { if (r.ok) { v.j.push(f); localStorage.setItem('jocs-visites', JSON.stringify(v)); } })
+          body: JSON.stringify({ a, j: envia[envia.length - 1], js: envia }), keepalive: true })
+          .then(r => { if (r.ok) { let w = v; try { w = JSON.parse(localStorage.getItem('jocs-visites')) || v; } catch (e) { }
+            w.j = [...new Set([...(w.j || []), ...envia])]; w.p = (w.p || []).filter(x => !envia.includes(x));
+            localStorage.setItem('jocs-visites', JSON.stringify(w)); } })
           .catch(() => { });
-      }
+      } else localStorage.setItem('jocs-visites', JSON.stringify(v));
     }
   } catch (e) { }
 

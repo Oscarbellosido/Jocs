@@ -2298,6 +2298,22 @@ es torna d'un joc. Les escriptures anaven sobrades (unes 210 al dia). Ara:
   el pla del dia), la partida es guarda i s'envia més tard com sense
   cobertura (`'caigut'`, `perduda`), i el missatge ho diu. Abans es perdia.
 
+- **Les escriptures**: el 6 de desembre va arribar un altre avís del 50%,
+  amb unes 20 persones al dia, i les escriptures eren les que anaven més
+  justes (cada jugador del concurs en gastava unes 30). Ara:
+  - **una puntuació que no entra als 10 millors no escriu res** (abans es
+    tornava a desar la mateixa taula, i també el resum: les estrelles
+    acumulades de tothom que no era als 10 en gastaven dues cada dia);
+  - **el resum només es toca quan canvia qui mana** a aquell joc (o els seus
+    punts), que és l'únic que la portada en fa servir;
+  - **les dades de les trampes van amb qui ha jugat** (`jugat:<joc>_dia:<data>`
+    és `{n: [inicials], v: [...]}`, `llegeixJugat`): una escriptura per
+    partida del dia en lloc de dues. Les dels dies d'abans encara són una
+    llista d'inicials i les trampes a `vigila:`, i es llegeixen igual;
+  - **les visites s'envien juntes** (`jocs-visites` porta `p`, les que
+    falten, i `t`): la primera del dia de seguida, i els jocs següents
+    com a molt un cop cada hora, tots en una sola escriptura (`js`).
+
 Obrir la portada un altre cop poc després gasta 1 lectura; en fred, unes 45.
 Les proves del Worker van amb `MEMORIA: 0` (sempre el KV de debò), i un bloc
 a part la prova engegada: compta les lectures, i mira que dues partides
@@ -2515,7 +2531,9 @@ aparell té un número a l'atzar (`jocs-aparell`, al `records.js`) que no diu qu
 comptar n'hi ha prou de llistar les claus (`list` torna les metadades), sense
 llegir-les una per una. **El KV gratuït deixa 1.000 escriptures al dia** i els
 rècords també en gasten: per això el navegador recorda què ja ha enviat avui
-(`jocs-visites`) i el Worker no torna a escriure si el joc ja hi era. `/visites`
+(`jocs-visites`) i el Worker no torna a escriure si el joc ja hi era. I els
+jocs que obres després del primer s'envien junts, com a molt un cop cada hora
+(`js`): cada joc nou era una escriptura. `/visites`
 diu la gent d'avui, d'ahir i de cada dia de la setmana, la gent diferent dels
 últims 7 dies i els jocs on n'ha entrat més. L'app instal·lada, el navegador i
 Telegram per dins compten com a aparells diferents. Perquè `/visites` surti a
@@ -2526,8 +2544,8 @@ fer-ho, l'ordre funciona igual.
 preguntar si es podia saber si algú feia trampes al concurs. Buscar les
 respostes al diccionari no ho veu ningú, però dues coses deixen rastre, i de
 cada partida del dia (la primera de cada inicials) el Worker n'apunta prou
-per veure-les (`vigila:<joc>_dia:<data>`, 60 dies, una escriptura més per
-partida):
+per veure-les (a la mateixa clau de qui hi ha jugat, `jugat:<joc>_dia:<data>`,
+60 dies; fins al 6 de desembre del 2026 anava a part, a `vigila:`):
 
 - **Jugar-la dues vegades amb inicials diferents** (la primera per saber la
   solució): 📱 si les dues venen del mateix mòbil (`jocs-aparell`, que el

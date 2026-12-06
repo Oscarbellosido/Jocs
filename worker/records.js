@@ -221,7 +221,8 @@ const feinesFetes = new WeakMap();
 
 // Els rècords de tots els jocs, junts en una sola clau (resum). La portada els
 // demana sencers cada vegada que s'obre, i eren 58 lectures; ara n'és una.
-// Quan algú fa un rècord, s'hi posa la seva taula. Si dues peticions alhora
+// La portada només en mira el primer de cada joc: quan canvia qui mana (o els
+// seus punts), s'hi posa la seva taula; la resta de canvis, a la propera hora. Si dues peticions alhora
 // toquen jocs diferents se'n podria perdre un: per això es torna a fer sencer
 // cada hora.
 const HORA_RESUM = 3600e3;
@@ -497,9 +498,17 @@ function dillunsDe(dia) { return sumaDies(dia, -((new Date(dia + 'T12:00:00Z').g
 async function llegeixDia(env, joc, dia) {
   const clau = joc + ':' + dia;
   const [llista, jugatRaw] = await Promise.all([llegir(env, clau, true), llegeixRecorda(env, 'jugat:' + clau)]);
-  let jugat = [];
-  try { jugat = JSON.parse(jugatRaw || '[]'); } catch {}
-  return { joc, dia, llista, jugat };
+  return { joc, dia, llista, jugat: llegeixJugat(jugatRaw).n };
+}
+// Qui ha jugat la partida d'un dia i, al costat, el que fa falta per veure
+// les trampes ({n: [inicials], v: [...]}). Abans eren dues claus (jugat: i
+// vigila:) i cada partida gastava dues escriptures del KV en lloc d'una; les
+// dels dies d'abans encara són una llista d'inicials sola.
+function llegeixJugat(raw) {
+  let x = null;
+  try { x = JSON.parse(raw || 'null'); } catch {}
+  if (Array.isArray(x)) return { n: x, v: null };
+  return { n: x && Array.isArray(x.n) ? x.n : [], v: x && Array.isArray(x.v) ? x.v : [] };
 }
 const llegeixDies = (env, dies, jocs) => Promise.all(dies.flatMap(dia => jocs.map(joc => llegeixDia(env, joc, dia))));
 function diesEntre(des, fins) { const d = []; for (let x = des; x <= fins; x = sumaDies(x, 1)) d.push(x); return d; }
@@ -729,13 +738,17 @@ async function apuntaVisita(request, env) {
   try { cos = await request.json(); } catch { return json({ error: 'cos invalid' }, 400); }
   const a = String(cos.a || ''), j = String(cos.j || '');
   if (!/^[a-z0-9]{8,24}$/.test(a)) return json({ error: 'aparell invalid' }, 400);
-  if (j !== 'index' && !totsElsJocs().has(j + '.html')) return json({ error: 'joc desconegut' }, 400);
+  const bo = x => x === 'index' || totsElsJocs().has(x + '.html');
+  if (!bo(j)) return json({ error: 'joc desconegut' }, 400);
+  // el records.js nou n'envia uns quants de cop (js), que són una sola escriptura
+  const nous = [j, ...(Array.isArray(cos.js) ? cos.js.slice(0, 60).map(String).filter(bo) : [])];
   if (!env.RECORDS.getWithMetadata || !env.RECORDS.list) return json({ ok: true });
   const clau = 'visita:' + diaMadrid(0) + ':' + a;
   const ara = await env.RECORDS.getWithMetadata(clau);
   const jocs = (ara && ara.metadata && Array.isArray(ara.metadata.j)) ? ara.metadata.j : [];
-  if (jocs.includes(j)) return json({ ok: true });
-  jocs.push(j);
+  const afegir = [...new Set(nous)].filter(x => !jocs.includes(x));
+  if (!afegir.length) return json({ ok: true });
+  jocs.push(...afegir);
   await env.RECORDS.put(clau, '', { metadata: { j: jocs.slice(0, 60) }, expirationTtl: DIES_VISITES * 86400 });
   return json({ ok: true });
 }
@@ -989,14 +1002,13 @@ async function connexio(request, env, dia) {
   return [...new Uint8Array(b)].slice(0, 4).map(x => x.toString(16).padStart(2, '0')).join('');
 }
 
-async function apuntaVigila(request, env, clau, dia, entrada, cos) {
+// el que es guarda de cada partida per veure les trampes (va amb qui ha jugat)
+async function vigilaDe(request, env, dia, entrada, cos) {
   const a = /^[a-z0-9]{8,24}$/.test(cos.a || '') ? cos.a : '';
   const s = cos.s != null && cos.s !== '' && Number.isFinite(Number(cos.s)) ? Math.max(0, Math.round(Number(cos.s))) : null;
-  const k = 'vigila:' + clau;
-  let l = [];
-  try { l = JSON.parse(await env.RECORDS.get(k) || '[]'); } catch {}
-  l.push({ n: entrada.n, p: entrada.p, t: entrada.t, a, c: await connexio(request, env, dia), s });
-  await env.RECORDS.put(k, JSON.stringify(l.slice(-200)), { expirationTtl: DIES_DIARI * 86400 });
+  let c = '';
+  try { c = await connexio(request, env, dia); } catch {}
+  return { n: entrada.n, p: entrada.p, t: entrada.t, a, c, s };
 }
 
 const horaMadrid = t => { try { return new Intl.DateTimeFormat('ca', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t)); } catch { return new Date(t).toISOString().slice(11, 16); } };
@@ -1037,8 +1049,9 @@ async function textTrampes(env, enrere) {
   const jocs = modeDe(dia) === 'nadal' ? NADAL.jocs : LLIGA;
   const parts = [];
   for (const joc of jocs) {
-    let l = [];
-    try { l = JSON.parse(await env.RECORDS.get('vigila:' + joc + ':' + dia) || '[]'); } catch {}
+    let l = llegeixJugat(await env.RECORDS.get('jugat:' + joc + ':' + dia)).v;
+    // els dies d'abans de juntar-ho, a la clau de sempre
+    if (!l) { l = []; try { l = JSON.parse(await env.RECORDS.get('vigila:' + joc + ':' + dia) || '[]'); } catch {} }
     const s = sospites(joc, l);
     if (s.length) parts.push('<b>' + esc(NOM_DIARI(joc)) + '</b>\n' + s.join('\n'));
   }
@@ -1073,8 +1086,7 @@ async function diari(request, env, joc, dia) {
   // si: l'usuari va veure que algu la podia fer dues vegades. Es guarda qui
   // ja hi ha jugat a part de la taula, perque la taula nomes te els 10 millors.
   const clauJugat = 'jugat:' + clau;
-  let jugat = [];
-  try { jugat = JSON.parse(await env.RECORDS.get(clauJugat) || '[]'); } catch {}
+  const jv = llegeixJugat(await env.RECORDS.get(clauJugat)), jugat = jv.n;
   const jaHi = jugat.includes(entrada.n) || llista.some(e => e.n === entrada.n);
   if (jaHi && !ACTUALITZA.has(joc)) return json({ top: llista, posicio: 0, repetida: true });
   if (jaHi) {
@@ -1088,8 +1100,8 @@ async function diari(request, env, joc, dia) {
     return json({ top: ret, posicio: posicioDe(ret, entrada) });
   }
   jugat.push(entrada.n);
-  await desa(env, clauJugat, JSON.stringify(jugat), { expirationTtl: DIES_DIARI * 86400 });
-  try { await apuntaVigila(request, env, clau, dia, entrada, cos); } catch {}
+  const v = (jv.v || []).concat(await vigilaDe(request, env, dia, entrada, cos)).slice(-200);
+  await desa(env, clauJugat, JSON.stringify({ n: jugat, v }), { expirationTtl: DIES_DIARI * 86400 });
   if (!punts) return json({ top: llista, posicio: 0, jugat: true });
   llista.push(entrada);
   llista.sort((a, b) => b.p - a.p || a.t - b.t);
@@ -1209,10 +1221,18 @@ export default {
       llista.push(entrada);
       llista.sort((a, b) => b.p - a.p || a.t - b.t);   // a igualtat de punts, mana qui hi va arribar abans
       const retallada = llista.slice(0, TOP);
-      await desa(env, 'joc:' + joc, JSON.stringify(retallada));
-      try { await posaAlResum(env, joc, retallada); } catch {}
-
       const posicio = retallada.indexOf(entrada) + 1;
+      // Si no entra als 10 millors, la taula queda igual: no cal escriure res.
+      // Abans s'escrivia igualment (i el resum també), i cada dia les
+      // estrelles acumulades de tothom que no era als 10 gastaven dues
+      // escriptures del KV per no canviar res.
+      if (!posicio) return json({ top: retallada, posicio: 0 });
+      await desa(env, 'joc:' + joc, JSON.stringify(retallada));
+      // La portada només ensenya qui mana a cada joc: el resum només es
+      // toca quan canvia el primer (o els seus punts).
+      const nou = retallada[0];
+      if (!abans || nou.n !== abans.n || nou.p !== abans.p) { try { await posaAlResum(env, joc, retallada); } catch {} }
+
       // Numero 1 nou: s'avisa el grup de Telegram. Es fa "despres" (waitUntil):
       // el joc rep la resposta de seguida, i si Telegram falla o va lent, la
       // puntuacio ja esta desada igualment.
