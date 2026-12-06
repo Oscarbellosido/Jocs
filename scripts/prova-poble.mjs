@@ -41,16 +41,22 @@ const obre = async (w = 390, h = 844) => {
 const neteja = p => p.evaluate(() => { document.querySelectorAll('body > div[style*="position: fixed"]').forEach(d => { if (d.id !== 'msg') d.remove(); }); paused = false; });
 // escriu amb el teclat de la pantalla i toca el suggeriment que és aquell municipi
 const prova = async (p, nom) => {
-  const q = await p.evaluate(n => pla(n.split(/[\s']+/).filter(t => !ARTICLES.has(t.toLowerCase()))[0] || n).slice(0, 6), nom);
-  // (el que hi hagués escrit d'abans, s'esborra amb la tecla d'esborrar)
-  while (await p.evaluate(() => escrit.length)) await p.tap('#teclat button[data-t="⌫"]');
-  for (const ch of q) await p.tap(`#teclat button[data-t="${ch.toUpperCase()}"]`);
+  // es prova cada paraula del nom (sense articles), de la més llarga a la més curta: amb
+  // «Sant», el de Sant Julià de Ramis no surt entre els tres suggeriments, però amb «Ramis» sí
+  const qs = await p.evaluate(n => [...new Set(n.split(/[\s']+/).filter(t => !ARTICLES.has(t.toLowerCase())).map(t => pla(t).slice(0, 6)))]
+    .filter(Boolean).sort((a, b) => b.length - a.length), nom);
   const i = await p.evaluate(n => NOMS.indexOf(n), nom);
-  const s = await p.$(`#suggeriments a[data-i="${i}"]`);
-  if (!s) return false;
-  await s.tap();
-  await p.waitForTimeout(80);
-  return true;
+  for (const q of qs.length ? qs : [nom]) {
+    // (el que hi hagués escrit d'abans, s'esborra amb la tecla d'esborrar)
+    while (await p.evaluate(() => escrit.length)) await p.tap('#teclat button[data-t="⌫"]');
+    for (const ch of q) await p.tap(`#teclat button[data-t="${ch.toUpperCase()}"]`);
+    const s = await p.$(`#suggeriments a[data-i="${i}"]`);
+    if (!s) continue;
+    await s.tap();
+    await p.waitForTimeout(80);
+    return true;
+  }
+  return false;
 };
 const esperaDialeg = async p => {
   for (let i = 0; i < 40 && !await p.$('#rec-ok'); i++) await p.waitForTimeout(100);
