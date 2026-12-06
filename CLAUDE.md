@@ -146,6 +146,23 @@ L'usuari ho va demanar per saber d'una ullada quins jocs entren a la lliga. **No
 `h2.seccio` ni `a.btn`**: són els noms dels dos apartats i de les fitxes, i
 la prova i el codi que ordena les fitxes (MÉS JUGATS, JOCS D'AVUI) els compten.
 
+**A sota de la classificació hi ha el XAT** (`#xat`, un altre `details`
+com ELS JOCS D'AVUI, que es recorda si està plegat, `jocs-xat-plegat`).
+L'usuari el va voler per sempre: cadascú hi escriu el que vol amb les seves
+inicials (si no en té, les demana allà mateix i les desa a `jugador`). Surten
+els últims 20 missatges i «veure'n més» (fins a 100). Es tornen a demanar cada
+mig minut, però **només mentre la portada es veu i el quadre és obert**. Si és
+plegat, el títol diu quants n'hi ha de nous (`jocs-xat-vist`). Al Worker,
+`/xat`: tots els missatges van junts en una clau (`xat`), una lectura per
+llegir-los i una escriptura per escriure'n un. Com a molt **300 al dia entre
+tothom** (`XAT_DIA`; el KV gratuït deixa 1.000 escriptures al dia i les
+partides en fan unes 250), **3 per minut cadascú** (`XAT_MINUT`) i **200
+lletres** (`XAT_LLARG`), i es netegen els caràcters estranys. La web és
+pública: l'usuari pot **esborrar un missatge** des del xat privat amb el bot
+(`/xat`, que ensenya els últims 10 amb el número, i `/xat esborra N`); només
+el qui porta el concurs, el mateix de `/trampes`. A sota del quadre diu que
+no s'hi diguin les solucions dels jocs d'avui.
+
 **De l'1 de desembre al 6 de gener, la portada va de Nadal** (cada any, sol
 per la data de Madrid: `html.nadal-deco`, que posa el codi de just després
 del títol). L'usuari ho va demanar per al concurs de Nadal i que durés fins a

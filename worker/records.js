@@ -816,6 +816,21 @@ async function ordre(env, msg) {
     return respon('Les partides del dia, com van avui:\n\n' + parts.join('\n\n'));
   }
   if (o === 'visites') return respon(await textVisites(env));
+  if (o === 'xat') {
+    // nomes en privat, i nomes a qui porta el concurs (el mateix de /trampes)
+    if (msg.chat.type !== 'private') return respon('Això només es fa en privat amb el bot.');
+    const vigilant = await env.RECORDS.get('telegram:vigilant');
+    if (vigilant && vigilant !== String(xat)) return respon('Això només ho pot fer qui porta el concurs.');
+    if (!vigilant) await env.RECORDS.put('telegram:vigilant', String(xat));
+    if (/^esborra$/i.test(resta[0] || '')) {
+      const id = parseInt(resta[1], 10), x = await llegeixXat(env, false), abans = x.m.length;
+      x.m = x.m.filter(e => e.i !== id);
+      if (x.m.length === abans) return respon('No hi ha cap missatge amb el número ' + esc(String(resta[1] || '')) + '.');
+      await desa(env, 'xat', JSON.stringify(x));
+      return respon('Fet: el missatge ' + id + ' ja no hi és.\n\n' + await textXat(env));
+    }
+    return respon(await textXat(env));
+  }
   if (o === 'trampes') {
     // nomes en privat, i nomes a qui porta el concurs: el primer que ho demana
     if (msg.chat.type !== 'private') return respon('Això només ho explico en privat. 🤫');
@@ -883,6 +898,54 @@ async function activa(env, origen) {
     '<li>Afegeix-lo al grup dels amics.</li>' +
     '<li>Al grup, escriu <b>/aqui</b>. Respondrà que a partir d\'ara avisarà allà.</li>' +
     '<li>Al xat privat amb el bot hi ha el botó <b>Jocs</b>, que obre tota la col·lecció dins de Telegram.</li></ol>');
+}
+
+// ---- el xat de la portada ----
+// L'usuari el va voler a sota de la classificació, per sempre: cadascú hi
+// escriu el que vol amb les seves inicials. Tots els missatges van junts en
+// una sola clau (xat: els últims 100 i quants se n'han escrit avui), que
+// llegir-los costa una lectura i escriure'n un, una escriptura. El pla gratuït
+// del KV deixa 1.000 escriptures al dia i les partides en fan unes 250: per
+// això com a molt XAT_DIA missatges al dia entre tothom. I com a molt
+// XAT_MINUT per minut cadascú, que ningú no l'ompli d'un cop.
+// La web és pública: l'usuari pot esborrar un missatge des del xat privat
+// amb el bot (/xat), com /trampes.
+const XAT_MAX = 100, XAT_DIA = 300, XAT_MINUT = 3, XAT_LLARG = 200;
+async function llegeixXat(env, recorda) {
+  let x = null;
+  try { x = JSON.parse((recorda ? await llegeixRecorda(env, 'xat') : await env.RECORDS.get('xat')) || 'null'); } catch {}
+  return x && Array.isArray(x.m) ? x : { dia: '', avui: 0, ultim: 0, m: [] };
+}
+const netejaText = t => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e]/g, ' ')
+  .replace(/\s+/g, ' ').trim().slice(0, XAT_LLARG);
+async function rutaXat(request, env) {
+  if (request.method === 'GET') {
+    const x = await llegeixXat(env, true);
+    return json({ missatges: x.m, plens: x.dia === diaMadrid(0) && x.avui >= XAT_DIA });
+  }
+  if (request.method !== 'POST') return json({ error: 'metode no permes' }, 405);
+  let cos;
+  try { cos = await request.json(); } catch { return json({ error: 'cos invalid' }, 400); }
+  if (!cos || !/^[A-Za-z0-9]{3}$/.test(String(cos.nom || ''))) return json({ error: 'inicials' }, 400);
+  const n = netejaNom(cos.nom), text = netejaText(cos.text);
+  if (!text) return json({ error: 'buit' }, 400);
+  const x = await llegeixXat(env, false), ara = Date.now(), avui = diaMadrid(0);
+  if (x.dia !== avui) { x.dia = avui; x.avui = 0; }
+  if (x.avui >= XAT_DIA) return json({ error: 'ple' }, 400);
+  if (x.m.filter(e => e.n === n && ara - e.t < 60e3).length >= XAT_MINUT) return json({ error: 'depressa' }, 400);
+  const id = (x.ultim || 0) + 1;
+  x.ultim = id; x.avui++;
+  x.m.push({ i: id, n, m: text, t: ara });
+  if (x.m.length > XAT_MAX) x.m = x.m.slice(-XAT_MAX);
+  await desa(env, 'xat', JSON.stringify(x));
+  return json({ ok: true, missatges: x.m });
+}
+// /xat al privat del bot: els últims 10, per esborrar-ne un amb /xat esborra N
+async function textXat(env) {
+  const x = await llegeixXat(env, false);
+  if (!x.m.length) return '💬 Al xat de la portada encara no hi ha escrit ningú.';
+  return '💬 <b>Els últims missatges del xat</b>\n' + x.m.slice(-10).map(e => '<b>' + e.i + '</b> · ' + esc(e.n) + ': ' + esc(e.m)).join('\n') +
+    '\n\nPer esborrar-ne un: <code>/xat esborra</code> i el número. Avui se n\'han escrit ' + (x.dia === diaMadrid(0) ? x.avui : 0) + ' de ' + XAT_DIA + '.';
 }
 
 // ---- les trampes (/trampes) ----
@@ -1100,6 +1163,7 @@ export default {
 
     // un aparell ha obert un joc per primer cop avui
     if (parts[0] === 'visita' && request.method === 'POST') return apuntaVisita(request, env);
+    if (parts[0] === 'xat') return rutaXat(request, env);
 
     if (parts[0] !== 'records') {
       return json({ ok: true, servei: 'jocs-records', jocs: Object.keys(JOCS) });

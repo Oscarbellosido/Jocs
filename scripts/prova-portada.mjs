@@ -644,6 +644,37 @@ for (const nou of [true, false]) {
   await ctx.close();
 }
 
+// El xat: a sota de la classificació, els últims 20 missatges i «veure'n
+// més», s'hi escriu amb les inicials (si no n'hi ha, les demana) i hi cap a 320 px
+{
+  const ctx = await b.newContext({ viewport: { width: 320, height: 800 } });
+  const msgs = Array.from({ length: 25 }, (_, k) => ({ i: k + 1, n: k % 2 ? 'ANA' : 'BOB', m: 'missatge ' + (k + 1) + (k === 3 ? ' <b>no</b>' : ''), t: Date.now() - (25 - k) * 6e4 }));
+  let post = null;
+  await ctx.route('**/jocs-records*/**', r => { const u = r.request().url(), q = r.request(); let body = '[]';
+    if (/\/xat/.test(u) && q.method() === 'POST') { post = JSON.parse(q.postData()); msgs.push({ i: 50, n: post.nom, m: post.text, t: Date.now() }); body = JSON.stringify({ ok: true, missatges: msgs }); }
+    else if (/\/xat/.test(u)) body = JSON.stringify({ missatges: msgs });
+    r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body }); });
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on('pageerror', e => errors.push(String(e)));
+  await p.goto('file://' + resolve(ARREL, 'index.html')); await p.waitForTimeout(1200);
+  const a = await p.evaluate(() => ({ n: document.querySelectorAll('#xat-llista li').length, mes: !document.getElementById('xat-mes').hidden,
+    sota: document.getElementById('xat').getBoundingClientRect().top >= document.getElementById('avui').getBoundingClientRect().bottom - 1,
+    escapat: !document.querySelector('#xat-llista li b + b') && [...document.querySelectorAll('#xat-llista li')].every(li => li.querySelectorAll('b').length === 1),
+    scroll: document.documentElement.scrollWidth > innerWidth + 1, ini: !document.getElementById('xat-inicials').hidden }));
+  await p.fill('#xat-text', 'Bon dia!'); await p.click('#xat-envia'); await p.waitForTimeout(200);
+  const sense = !post && /inicials/.test(await p.textContent('#xat-avis'));
+  await p.fill('#xat-inicials', 'xyz'); await p.click('#xat-envia'); await p.waitForTimeout(300);
+  const d = await p.evaluate(() => ({ ultim: [...document.querySelectorAll('#xat-llista li')].at(-1).textContent, jo: localStorage.getItem('jugador') }));
+  await p.click('#xat-mes'); await p.waitForTimeout(100);
+  const tots = await p.evaluate(() => document.querySelectorAll('#xat-llista li').length);
+  const be = a.n === 20 && a.mes && a.sota && a.escapat && !a.scroll && a.ini && sense && post && post.nom === 'XYZ' && post.text === 'Bon dia!'
+    && /XYZ\s*Bon dia!/.test(d.ultim) && d.jo === 'XYZ' && tots === 26 && !errors.length;
+  if (!be) malament++;
+  console.log(`${be ? '✓' : '✗'} el xat: a sota de la classificació, els últims 20 i «veure'n més», demana les inicials i envia, i hi cap a 320 px` + (errors.length ? ' ' + errors[0] : ''));
+  await ctx.close();
+}
+
 console.log(malament ? `\n${malament} de ${MIDES.length} mides malament` : `\nles ${MIDES.length} mides, be`);
 await b.close();
 process.exit(malament ? 1 : 0);

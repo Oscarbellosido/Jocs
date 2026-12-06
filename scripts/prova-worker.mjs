@@ -769,6 +769,53 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
   ok(/No hi he vist res/.test(t), 'l\'endemà, el dia d\'avui encara és net');
   t = await parla('/trampes ahir', 777);
   ok(/d'ahir/.test(t) && /XYZ/.test(t), '/trampes ahir: les d\'ahir');
+
+  // ---- el xat de la portada ----
+  store.delete('xat');
+  const diu = (nom, text) => crida(envTg, 'POST', '/xat', { nom, text });
+  let x = await crida(envTg, 'GET', '/xat');
+  ok(x.status === 200 && Array.isArray(x.data.missatges) && !x.data.missatges.length, 'el xat comença buit');
+  x = await diu('', 'hola');
+  ok(x.status === 400 && x.data.error === 'inicials', 'al xat no s\'hi pot escriure sense inicials');
+  x = await diu('ana', '  Bon dia\u0007 a   tothom!  ');
+  const llarg = await diu('ANA', 'x'.repeat(500));
+  x = await crida(envTg, 'GET', '/xat');
+  ok(x.data.missatges.length === 2 && x.data.missatges[0].n === 'ANA' && x.data.missatges[0].m === 'Bon dia a tothom!' && x.data.missatges[1].m.length === 200,
+     'un missatge s\'apunta amb les inicials, net d\'espais i caràcters estranys, i com a molt de 200 lletres');
+  await diu('ANA', 'tercer');
+  x = await diu('ANA', 'quart');
+  ok(x.status === 400 && x.data.error === 'depressa', 'més de 3 missatges en un minut de la mateixa persona: espera');
+  x = await diu('BOB', 'jo sí que puc');
+  ok(x.status === 200 && x.data.missatges.at(-1).n === 'BOB', 'una altra persona sí que pot escriure');
+  x = await diu('BOB', '   ');
+  ok(x.status === 400 && x.data.error === 'buit', 'un missatge buit no s\'apunta');
+  // el màxim del dia
+  const ple = JSON.parse(store.get('xat')); ple.avui = 300; store.set('xat', JSON.stringify(ple));
+  x = await diu('CAR', 'massa');
+  const g = await crida(envTg, 'GET', '/xat');
+  ok(x.status === 400 && x.data.error === 'ple' && g.data.plens, 'passats 300 missatges en un dia, ja no se\'n poden escriure més fins l\'endemà');
+  posa('2026-12-12');
+  x = await diu('CAR', 'demà sí');
+  ok(x.status === 200, 'l\'endemà es torna a poder escriure');
+  // només es guarden els últims 100
+  const molts = JSON.parse(store.get('xat')); for (let k = 0; k < 120; k++) molts.m.push({ i: 1000 + k, n: 'ZZZ', m: 'm' + k, t: 1 }); store.set('xat', JSON.stringify(molts));
+  await diu('DAV', 'l\'últim');
+  x = await crida(envTg, 'GET', '/xat');
+  ok(x.data.missatges.length === 100 && x.data.missatges.at(-1).m === 'l\'últim', 'es guarden els últims 100 missatges');
+  // esborrar-ne un des del privat del bot (només qui porta el concurs)
+  t = await parla('/xat', -1001, false);
+  ok(/en privat/.test(t), '/xat al grup: només en privat');
+  t = await parla('/xat', 888);
+  ok(/només ho pot fer/.test(t), '/xat en privat d\'algú altre: no');
+  t = await parla('/xat', 777);
+  const ultim = x.data.missatges.at(-1).i;
+  ok(/últims missatges/.test(t) && t.includes('<b>' + ultim + '</b>') && /DAV/.test(t), '/xat en privat: ensenya els últims amb el número per esborrar-los');
+  t = await parla('/xat esborra ' + ultim, 777);
+  x = await crida(envTg, 'GET', '/xat');
+  ok(/Fet/.test(t) && !x.data.missatges.some(e => e.i === ultim), '/xat esborra N: el missatge ja no hi és');
+  t = await parla('/xat esborra 99999', 777);
+  ok(/No hi ha cap missatge/.test(t), 'i si el número no hi és, ho diu');
+  store.delete('xat');
   Date.now = RELLOTGE;
   net();
 }

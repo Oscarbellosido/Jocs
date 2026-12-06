@@ -792,6 +792,23 @@ const Records = (() => {
     async detall(nom) {
       return await crida('/lliga/detall?nom=' + encodeURIComponent(nom));
     },
+    // El xat de la portada: els últims missatges, i enviar-ne un. Enviar torna
+    // el que diu el servidor ({ok, missatges} o {error}), i {error:'xarxa'}
+    // si no hi arriba.
+    async xat() {
+      return await crida('/xat');
+    },
+    async enviaXat(n, text) {
+      const aborta = new AbortController();
+      const t = setTimeout(() => aborta.abort(), TEMPS_MAX);
+      try {
+        const r = await fetch(URL_BASE + '/xat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nom: n, text }), signal: aborta.signal });
+        let d = null; try { d = await r.json(); } catch (e) { }
+        return d || { error: r.ok ? '' : 'servidor' };
+      } catch (e) { return { error: 'xarxa' }; }
+      finally { clearTimeout(t); }
+    },
 
     // Qui va primer. Torna null si no s'hi pot connectar.
     async lider(joc) {

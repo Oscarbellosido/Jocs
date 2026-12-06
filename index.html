@@ -231,6 +231,29 @@
   details.avui summary::after { content: '▾'; color: #7f9fc4; }
   details.avui:not([open]) summary::after { content: '▸'; }
   details.avui summary .fets { color: #7f9fc4; letter-spacing: 0.04em; margin-left: auto; }
+  /* EL XAT: a sota de la classificació, per sempre (l'usuari el va demanar).
+     Els últims 20 missatges, i «veure'n més» per als altres (fins a 100). */
+  details.xat summary { color: #9fdcff; }
+  details.xat summary .fets { color: #ffd27a; }
+  .xat-cos { padding: 0 0.7rem 0.55rem; }
+  .xat-cos ul { list-style: none; margin: 0; padding: 0; max-height: 15rem; overflow-y: auto; overscroll-behavior: contain; }
+  .xat-cos li { padding: 0.18rem 0; border-top: 1px solid #141c28; line-height: 1.4; color: #dfe6ee; overflow-wrap: anywhere; }
+  .xat-cos li:first-child { border-top: 0; }
+  .xat-cos li i { font-style: normal; color: #6a7a8c; font-size: 0.62rem; margin-right: 0.3rem; }
+  .xat-cos li b { color: #ffd27a; font-weight: normal; margin-right: 0.3rem; }
+  .xat-cos li.jo b { color: #9fdcff; }
+  .xat-cos li.xat-buit { color: #6a7a8c; }
+  .xat-mes { display: block; text-align: center; color: #7f9fc4; font-size: 0.66rem; margin-bottom: 0.25rem; }
+  .xat-escriu { display: flex; gap: 0.35rem; margin-top: 0.45rem; }
+  .xat-escriu input { min-width: 0; background: #0d1622; color: #fff; border: 1px solid #2c3a4f; border-radius: 6px;
+    padding: 0.42rem 0.5rem; font: 0.8rem monospace; }
+  .xat-escriu #xat-text { flex: 1 1 auto; }
+  .xat-escriu #xat-inicials { flex: 0 0 3.6em; text-transform: uppercase; text-align: center; }
+  .xat-escriu button { flex: none; background: #1f5f8b; color: #fff; border: 0; border-radius: 6px; padding: 0 0.7rem;
+    font: bold 0.74rem monospace; letter-spacing: 0.06em; }
+  .xat-escriu button:disabled { opacity: 0.5; }
+  .xat-cos small { display: block; color: #6a7a8c; font-size: 0.6rem; margin-top: 0.3rem; }
+  .xat-cos small.mal { color: #ffb05a; }
   .avui ul { list-style: none; padding: 0 0.4rem 0.3rem; }
   #avui-llista li a {
     display: flex;
@@ -391,6 +414,19 @@
     <summary>ELS JOCS D'AVUI <span class="fets" id="avui-fets"></span></summary>
     <ul id="avui-llista"></ul>
     <div class="lliga" id="lliga" hidden></div>
+  </details>
+  <details class="avui xat" id="xat" open>
+    <summary>💬 XAT <span class="fets" id="xat-nous"></span></summary>
+    <div class="xat-cos">
+      <a href="#" class="xat-mes" id="xat-mes" hidden>veure'n més</a>
+      <ul id="xat-llista"><li class="xat-buit">Carregant…</li></ul>
+      <div class="xat-escriu">
+        <input id="xat-inicials" maxlength="3" placeholder="INI" autocomplete="off" aria-label="Les teves inicials" hidden>
+        <input id="xat-text" maxlength="200" placeholder="Escriu un missatge…" autocomplete="off" enterkeyhint="send" aria-label="Missatge">
+        <button id="xat-envia" type="button">ENVIA</button>
+      </div>
+      <small id="xat-avis">No hi diguis les solucions dels jocs d'avui!</small>
+    </div>
   </details>
   <div class="ordre" id="ordre"><span class="etq">ORDRE:</span> <button type="button" data-ordre="any" aria-pressed="true">PER ANY</button><button type="button" data-ordre="jugats" aria-pressed="false">MÉS JUGATS</button><button type="button" data-ordre="avui" aria-pressed="false">JOCS D'AVUI</button></div>
   <h2 class="jugats" id="titol-jugats" hidden>ELS QUE MÉS JUGUES <i>en aquest mòbil</i></h2>
@@ -718,6 +754,80 @@ posaLiders();
   // la portada torna a la pantalla, es torna a mirar.
   addEventListener('pageshow',e=>{if(e.persisted){pintaLlista();carregaLliga();posaLiders()}});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pintaLlista()});
+})();
+
+// ===== EL XAT =====
+// L'usuari el va demanar: un lloc on cadascú pugui comentar el que vulgui,
+// a sota de la classificació i per sempre. Els missatges són al Worker
+// (/xat, els últims 100); aquí se n'ensenyen 20 i «veure'n més». Es tornen a
+// demanar cada mig minut, però només mentre la portada es veu i el quadre és
+// obert, que cada petició gasta del que deixa el pla gratuït de Cloudflare.
+(function(){
+  const det=document.getElementById('xat');if(!det)return;
+  const ul=document.getElementById('xat-llista'),mes=document.getElementById('xat-mes'),
+        ini=document.getElementById('xat-inicials'),txt=document.getElementById('xat-text'),
+        bt=document.getElementById('xat-envia'),avis=document.getElementById('xat-avis'),nous=document.getElementById('xat-nous');
+  const MOSTRA=20,AVIS='No hi diguis les solucions dels jocs d\'avui!';
+  const cru=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+  const posa=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const diaDe=t=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date(t))}catch(e){return new Date(t).toISOString().slice(0,10)}};
+  const horaDe=t=>{try{return new Intl.DateTimeFormat('ca',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'}).format(new Date(t))}catch(e){return ''}};
+  const quan=t=>{const d=diaDe(t),avui=diaDe(Date.now()),ahir=diaDe(Date.now()-864e5);
+    return d===avui?horaDe(t):d===ahir?'ahir '+horaDe(t):Number(d.slice(8))+'/'+Number(d.slice(5,7))};
+  let msgs=[],totes=false,enviant=false;
+  if(cru('jocs-xat-plegat')==='1')det.open=false;
+  function pinta(){
+    const jo=cru('jugador')||'';
+    ini.hidden=!!jo;
+    const vist=+(cru('jocs-xat-vist')||0),ultim=msgs.length?msgs[msgs.length-1].i:0;
+    if(det.open&&ultim>vist)posa('jocs-xat-vist',String(ultim));
+    const n=msgs.filter(m=>m.i>vist&&m.n!==jo).length;
+    nous.textContent=!det.open&&n?n+(n===1?' nou':' nous'):'';
+    if(!msgs.length){ul.innerHTML='<li class="xat-buit">Encara no hi ha escrit ningú. Comença tu!</li>';mes.hidden=true;return}
+    const llista=totes?msgs:msgs.slice(-MOSTRA);
+    mes.hidden=totes||msgs.length<=MOSTRA;
+    const baix=ul.scrollHeight-ul.scrollTop-ul.clientHeight<30;
+    ul.innerHTML=llista.map(m=>'<li'+(m.n===jo?' class="jo"':'')+'><i>'+esc(quan(m.t))+'</i><b>'+esc(m.n)+'</b>'+esc(m.m)+'</li>').join('');
+    if(baix||!pintat)ul.scrollTop=ul.scrollHeight;
+    pintat=true;
+  }
+  let pintat=false;
+  function diu(t,mal){avis.textContent=t;avis.classList.toggle('mal',!!mal)}
+  async function carrega(){
+    const r=await Records.xat();
+    if(!r||!Array.isArray(r.missatges)){if(!msgs.length)ul.innerHTML='<li class="xat-buit">Ara no es pot carregar el xat.</li>';return}
+    msgs=r.missatges;pinta();
+    if(r.plens&&!enviant)diu('Per avui el xat ja és ple. Demà més!',true);
+  }
+  async function envia(){
+    if(enviant)return;
+    const text=txt.value.trim();if(!text)return;
+    let jo=cru('jugador')||'';
+    if(!jo){
+      const v=(ini.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+      if(v.length!==3){diu('Posa les teves inicials (tres lletres) per escriure.',true);ini.focus();return}
+      jo=v;posa('jugador',jo);
+    }
+    enviant=true;bt.disabled=true;
+    const r=await Records.enviaXat(jo,text);
+    enviant=false;bt.disabled=false;
+    if(r&&r.ok){txt.value='';msgs=r.missatges||msgs;diu(AVIS);pintat=false;pinta();return}
+    const e=r&&r.error;
+    diu(e==='depressa'?'Espera una mica: com a molt 3 missatges per minut.'
+      :e==='ple'?'Per avui el xat ja és ple. Demà més!'
+      :e==='inicials'?'Les inicials han de ser tres lletres.'
+      :e==='xarxa'?'Sense connexió: el missatge no s\'ha enviat.'
+      :'Ara no s\'ha pogut enviar. Torna-ho a provar d\'aquí a una estona.',true);
+  }
+  bt.addEventListener('click',envia);
+  txt.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();envia()}});
+  mes.addEventListener('click',e=>{e.preventDefault();totes=true;pinta()});
+  det.addEventListener('toggle',()=>{posa('jocs-xat-plegat',det.open?'0':'1');if(det.open){pintat=false;carrega()}else pinta()});
+  carrega();
+  setInterval(()=>{if(!document.hidden&&det.open)carrega()},30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&det.open)carrega()});
+  addEventListener('pageshow',e=>{if(e.persisted)carrega()});
 })();
 
 // ===== L'ORDRE DELS JOCS =====
