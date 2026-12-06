@@ -12,7 +12,7 @@ const RELLOTGE = Date.now;
 // KV de mentida, per provar sense desplegar res
 const store = new Map(), meta = new Map();
 let escriptures = 0;
-const env = { ESPERA_RECLAMA: 30, RECORDS: {
+const env = { ESPERA_RECLAMA: 30, MEMORIA: 0, RECORDS: {
   get: async k => (store.has(k) ? store.get(k) : null),
   getWithMetadata: async k => (store.has(k) ? { value: store.get(k), metadata: meta.get(k) || null } : { value: null, metadata: null }),
   put: async (k, v, o) => { escriptures++; store.set(k, v); if (o && o.metadata) meta.set(k, o.metadata); else meta.delete(k); },
@@ -121,7 +121,7 @@ globalThis.fetch = async (u, opts) => {
   return new Response(JSON.stringify({ ok: true, result: true }));
 };
 const TOKEN = '123456:clau-de-prova';
-const envTg = { RECORDS: env.RECORDS, TELEGRAM_TOKEN: TOKEN, ESPERA_RECLAMA: 30 };
+const envTg = { RECORDS: env.RECORDS, TELEGRAM_TOKEN: TOKEN, ESPERA_RECLAMA: 30, MEMORIA: 0 };
 const crida = async (e, method, path, body, capcaleres = {}) => {
   const r = await worker.fetch(new Request('https://jocs-records.x.dev' + path, {
     method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...capcaleres },
@@ -786,6 +786,60 @@ ok(!falten.length && !noHiSon.length,
    falten.length ? 'a la FITXA hi falten: ' + falten.join(', ')
    : noHiSon.length ? 'fitxers que no existeixen: ' + noHiSon.map(x => x[1]).join(', ')
    : `els ${ids.length} jocs tenen nom per als missatges i el seu fitxer existeix`);
+
+// ===== LA MEMÒRIA CURTA (amb el Worker de debò, que la té engegada) =====
+// Durant el concurs de Nadal es van arribar a fer 50.000 lectures del KV en un
+// dia (el pla gratuït en deixa 100.000): cada portada en llegia unes 130.
+{
+  const kv = new Map();
+  let lectures = 0;
+  const fesKV = () => ({
+    get: async k => { lectures++; return kv.has(k) ? kv.get(k) : null; },
+    getWithMetadata: async k => { lectures++; return { value: kv.has(k) ? kv.get(k) : null, metadata: null }; },
+    put: async (k, v) => { kv.set(k, v); },
+    delete: async k => { kv.delete(k); },
+    list: async () => ({ keys: [], list_complete: true }),
+  });
+  // dues instàncies del Worker que comparteixen el mateix KV, cadascuna amb la seva memòria
+  const A = { ESPERA_RECLAMA: 0, RECORDS: fesKV() }, B = { ESPERA_RECLAMA: 0, RECORDS: fesKV() };
+  const fes = async (e, method, path, body) => {
+    const r = await worker.fetch(new Request('https://x.dev' + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body === undefined ? undefined : JSON.stringify(body) }), e, { waitUntil: p => p });
+    let data = null; try { data = await r.json(); } catch {} return { status: r.status, data };
+  };
+  const ara = Date.parse('2026-12-06T10:00:00Z'); let t = ara;
+  Date.now = () => t;
+  const avui = '2026-12-06';
+  kv.set('joc:tetris', JSON.stringify([{ n: 'TET', p: 5000, t: 1 }]));
+  kv.set('joc:gofra_dia:' + avui, JSON.stringify([{ n: 'GOF', p: 5, t: 1 }]));
+  const portada = e => Promise.all([fes(e, 'GET', '/lliga?nom=ZZZ'), fes(e, 'GET', '/records'), fes(e, 'POST', '/visita', { a: 'aparell1', j: 'index' })]);
+  lectures = 0; await portada(A); const primera = lectures;
+  t += 5000; lectures = 0; await portada(A); const segona = lectures;
+  ok(segona <= 12 && primera > segona,
+     `obrir la portada un altre cop poc després gasta ${segona} lectures del KV (la primera vegada, ${primera}; abans eren unes 130 cada vegada)`);
+  let r = await fes(A, 'GET', '/records');
+  ok(r.data.tetris[0].n === 'TET' && Object.keys(r.data).length > 40, 'els rècords de tots els jocs surten d\'una sola clau (resum), i hi són tots');
+  // un rècord nou surt de seguida a la llista de tots, també des de l'altra instància
+  t += 1000; await fes(B, 'POST', '/records/tetris', { nom: 'NOU', punts: 9000 });
+  r = await fes(B, 'GET', '/records');
+  ok(r.data.tetris[0].n === 'NOU', 'un rècord nou surt de seguida a la llista de tots els jocs');
+  // dues partides del dia des de dues instàncies: cap no es perd, encara que una tingui la taula a la memòria
+  await fes(A, 'GET', '/lliga');            // A recorda la taula d'avui de la Gofra
+  t += 1000; await fes(B, 'POST', '/records/gofra_dia/' + avui, { nom: 'BBB', punts: 4 });
+  t += 1000; await fes(A, 'POST', '/records/gofra_dia/' + avui, { nom: 'AAA', punts: 3 });
+  const taula = JSON.parse(kv.get('joc:gofra_dia:' + avui)).map(e => e.n).join(',');
+  ok(taula === 'GOF,BBB,AAA', `dues partides del dia enviades a dues instàncies alhora no es trepitgen (${taula})`);
+  r = await fes(A, 'GET', '/lliga?nom=AAA');
+  ok(r.data.fets && r.data.fets.includes('gofra_dia'), 'i la instància que l\'ha desada ja la veu feta, sense esperar');
+  // passat el mig minut, la memòria es renova
+  t += 40000; lectures = 0; await fes(B, 'GET', '/lliga');
+  ok(lectures > 0, 'passat el mig minut, es torna a llegir el KV (no es queda amb dades velles)');
+  // les feines del dia (avisos, tancar la setmana) un sol cop per instància i dia
+  t = Date.parse('2026-12-07T10:00:00Z'); lectures = 0; await fes(A, 'GET', '/records/tetris'); const dema1 = lectures;
+  t += 60000; lectures = 0; await fes(A, 'GET', '/records/tetris'); const dema2 = lectures;
+  ok(dema2 <= 1 && dema1 > dema2, `les comprovacions del dia es fan un cop: ${dema1} lectures la primera petició del dia, ${dema2} la següent`);
+  Date.now = RELLOTGE;
+}
 
 console.log(malament ? `\n${malament} coses malament` : '\nel Worker, bé');
 process.exit(malament ? 1 : 0);

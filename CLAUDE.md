@@ -2252,6 +2252,35 @@ les inicials de qui mana (`CRE 640`), o `TU 250` mentre l'estàs superant.
   botó **← MENÚ**. És un enllaç i no un `<button>` a posta: si fos un botó, la
   regla `button{width:NNpx}` del joc el faria petit.
 
+**El pla gratuït del KV deixa 100.000 lectures i 1.000 escriptures al
+dia.** El 5 de desembre del 2026, amb el concurs de Nadal, se'n van fer
+50.000 de lectures i Cloudflare ho va avisar per correu: cada portada en
+llegia unes 130 (els rècords dels 58 jocs, la classificació i les
+comprovacions dels avisos a cada petició), i es torna a obrir cada vegada que
+es torna d'un joc. Les escriptures anaven sobrades (unes 210 al dia). Ara:
+
+- **El Worker recorda el que llegeix mig minut** (`llegeixRecorda`,
+  `MEMORIA_MS`, a la memòria de cada instància, que no costa res). Només les
+  consultes: el que escriu (una partida, un rècord) llegeix sempre el KV de
+  debò, que si no podria trepitjar la partida d'algú altre que ha entrat per
+  una altra instància. El que escriu es posa també a la memòria (`desa`).
+- **Les feines del dia** (tancar la setmana, els avisos del bot) es fan un
+  cop al dia per instància (`feinesFetes`), no a cada petició.
+- **Els rècords de tots els jocs van junts en una clau** (`resum`): una
+  lectura en lloc de 58. Cada rècord nou s'hi posa (`posaAlResum`), i es
+  torna a fer sencer cada hora per si dues peticions alhora se n'han menjat
+  un.
+- **La portada recorda 20 segons** la classificació i els rècords
+  (`cridaDesada`, a `sessionStorage`), i ho oblida en enviar una puntuació.
+- **Si el servidor respon 429 o 5xx** (saturat, o s'ha acabat el que deixa
+  el pla del dia), la partida es guarda i s'envia més tard com sense
+  cobertura (`'caigut'`, `perduda`), i el missatge ho diu. Abans es perdia.
+
+Obrir la portada un altre cop poc després gasta 1 lectura; en fred, unes 45.
+Les proves del Worker van amb `MEMORIA: 0` (sempre el KV de debò), i un bloc
+a part la prova engegada: compta les lectures, i mira que dues partides
+enviades a dues instàncies no es trepitgin.
+
 Regles que no s'han de trencar:
 
 - **Sense connexió cap joc no es pot trencar.** Si el Worker no respon, el joc va

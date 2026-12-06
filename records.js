@@ -184,7 +184,11 @@ const Records = (() => {
   // Quan una crida falla volem saber per que: no es el mateix que no hi
   // hagi xarxa que no que el servidor ens digui que no. Si un joc encara no
   // es a la llista del Worker, deiem "sense connexio" i era mentida.
-  let ultimFall = null;                   // 'xarxa' o 'servidor'
+  let ultimFall = null;                   // 'xarxa', 'caigut' o 'servidor'
+  // 'caigut': el servidor no respon bé (està saturat o s'ha acabat el que deixa
+  // fer el pla gratuït de Cloudflare cada dia, i torna 429 o 5xx). No vol dir
+  // que la puntuació no valgui: es guarda i s'envia més tard, com sense xarxa.
+  const perduda = () => ultimFall === 'xarxa' || ultimFall === 'caigut';
 
   async function crida(cami, opcions) {
     const aborta = new AbortController();
@@ -192,7 +196,7 @@ const Records = (() => {
     try {
       const r = await fetch(URL_BASE + cami, { ...opcions, signal: aborta.signal });
       if (r.ok) { ultimFall = null; return await r.json(); }
-      ultimFall = 'servidor';
+      ultimFall = r.status === 429 || r.status >= 500 ? 'caigut' : 'servidor';
       return null;
     } catch {
       ultimFall = 'xarxa';                // sense connexio: qui crida ja ho gestiona
@@ -200,6 +204,24 @@ const Records = (() => {
     } finally {
       clearTimeout(t);
     }
+  }
+
+  // La portada demana els rècords de tots els jocs i la classificació cada
+  // vegada que s'obre, i s'obre cada vegada que es torna d'un joc. Durant el
+  // concurs de Nadal això va arribar a la meitat del que el pla gratuït de
+  // Cloudflare deixa llegir cada dia. Ara es recorda el que ha respost 20
+  // segons (en aquesta pestanya), i s'oblida en enviar una puntuació.
+  const DESADA_MS = 20e3;
+  async function cridaDesada(cami) {
+    const k = 'jocs-desat:' + cami;
+    try { const e = JSON.parse(sessionStorage.getItem(k) || 'null'); const ara = Date.now();
+      if (e && ara >= e.t && ara - e.t < DESADA_MS) return e.v; } catch (e) { }
+    const v = await crida(cami);
+    if (v) try { sessionStorage.setItem(k, JSON.stringify({ t: Date.now(), v })); } catch (e) { }
+    return v;
+  }
+  function oblidaDesades() {
+    try { for (const k of Object.keys(sessionStorage)) if (k.startsWith('jocs-desat:')) sessionStorage.removeItem(k); } catch (e) { }
   }
 
   const avisFall = () => '<div style="color:#888;font-size:12px">' + (ultimFall === 'servidor'
@@ -229,7 +251,8 @@ const Records = (() => {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(dia ? { nom: n, punts, a: aparell(), s } : { nom: n, punts }),
     });
-    if (!r && ultimFall === 'xarxa') guardaPendent(joc, n, punts, s);
+    if (!r && perduda()) guardaPendent(joc, n, punts, s);
+    if (r) oblidaDesades();                // la classificació i els rècords ja han canviat
     return r;
   }
   let reintentant = false;
@@ -242,14 +265,17 @@ const Records = (() => {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(/_dia\//.test(x.joc) ? { nom: x.n, punts: x.punts, a: aparell(), s: x.s == null ? null : x.s } : { nom: x.n, punts: x.punts }),
         });
-        if (!r && ultimFall === 'xarxa') break;          // encara sense xarxa: ja ho tornarem a provar
+        if (!r && perduda()) break;          // encara sense xarxa o el servidor no respon: ja ho tornarem a provar
+        if (r) oblidaDesades();
         desaPendents(pendents().filter(y => !(y.joc === x.joc && y.n === x.n && y.punts === x.punts)));
       }
     } finally { reintentant = false; }
   }
   setTimeout(reintenta, 1500);
   addEventListener('online', () => setTimeout(reintenta, 1000));
-  const avisPendent = () => '<div style="color:#ffb05a;font-size:12px">Sense connexió: la partida s\'ha guardat i s\'enviarà sola a la taula quan tornis a tenir cobertura.</div>';
+  const avisPendent = () => '<div style="color:#ffb05a;font-size:12px">' + (ultimFall === 'caigut'
+    ? 'El servidor dels rècords no respon ara mateix: la partida s\'ha guardat i s\'enviarà sola a la taula més tard.'
+    : 'Sense connexió: la partida s\'ha guardat i s\'enviarà sola a la taula quan tornis a tenir cobertura.') + '</div>';
 
   const avisRepetida = () => '<div style="color:#ffb05a;font-size:12px">Avui ja hi havies jugat amb aquestes inicials,' +
     ' potser des d\'un altre mòbil. Només compta la primera partida del dia.</div>';
@@ -753,14 +779,14 @@ const Records = (() => {
 
     // Els 10 millors de tots els jocs de cop, per a la pagina principal.
     async tots() {
-      return await crida('/records');
+      return await cridaDesada('/records');
     },
 
     // La lliga de la setmana i qui guanya avui cada partida del dia.
     // Amb les inicials, també quines d'avui ja has fet (des d'on sigui).
     async lliga() {
       const n = nom();
-      return await crida('/lliga' + (n ? '?nom=' + encodeURIComponent(n) : ''));
+      return await cridaDesada('/lliga' + (n ? '?nom=' + encodeURIComponent(n) : ''));
     },
     // D'on surten els punts d'unes inicials a la lliga o al concurs (la portada, tocant un nom).
     async detall(nom) {
@@ -804,7 +830,7 @@ const Records = (() => {
         // taula. (A la Gofra, qui no l'acabava no comptava ni com a jugat.)
         if (joc.includes('_dia/') && nom()) {
           const r = await enviaPost(joc, nom(), 0);
-          if (!r && ultimFall === 'xarxa') return { html: avisPendent(), posicio: 0 };
+          if (!r && perduda()) return { html: avisPendent(), posicio: 0 };
           if (r && r.top) return { html: taulaHTML(r.top, null, joc) + (r.repetida ? avisRepetida() : ''), posicio: 0 };
         }
         return { html: taulaHTML(await crida('/records/' + joc), null, joc), posicio: 0 };
@@ -812,7 +838,7 @@ const Records = (() => {
 
       const actual = await crida('/records/' + joc);
       if (actual === null) {
-        if (ultimFall === 'xarxa' && nom()) { guardaPendent(joc, nom(), punts); return { html: avisPendent(), posicio: 0 }; }
+        if (perduda() && nom()) { guardaPendent(joc, nom(), punts); return { html: avisPendent(), posicio: 0 }; }
         return { html: avisFall(), posicio: 0 };
       }
 
@@ -824,7 +850,7 @@ const Records = (() => {
       if (!hiEntra) {
         if (delDia && nom()) {
           const r = await enviaPost(joc, nom(), punts);
-          if (!r && ultimFall === 'xarxa') return { html: taulaHTML(actual, null, joc) + avisPendent(), posicio: 0 };
+          if (!r && perduda()) return { html: taulaHTML(actual, null, joc) + avisPendent(), posicio: 0 };
           if (r && r.repetida) return { html: taulaHTML(actual, null, joc) + avisRepetida(), posicio: 0 };
         }
         return { html: taulaHTML(actual, null, joc), posicio: 0 };
@@ -832,7 +858,7 @@ const Records = (() => {
 
       const n = jaDemanat ? nom() : await demanaNom();
       const res = await enviaPost(joc, n, punts);
-      if (!res) return { html: taulaHTML(actual, null, joc) + (ultimFall === 'xarxa' ? avisPendent() : avisFall()), posicio: 0 };
+      if (!res) return { html: taulaHTML(actual, null, joc) + (perduda() ? avisPendent() : avisFall()), posicio: 0 };
       if (res.repetida) return { html: taulaHTML(res.top, null, joc) + avisRepetida(), posicio: 0 };
       if (res.top && res.top.length) lideres[joc] = { n: res.top[0].n, p: res.top[0].p };
       return { html: taulaHTML(res.top, { n, p: punts, posicio: res.posicio }, joc), posicio: res.posicio };

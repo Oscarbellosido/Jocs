@@ -286,6 +286,32 @@ diu(r.q === mig.q && r.cur === mig.cur, `una del dia a mig fer es troba igual en
   await ctx3.close();
 }
 
+// el servidor saturat (s'ha acabat el que deixa el pla gratuït de Cloudflare i
+// respon 429): la partida tampoc no es perd, es guarda i s'envia més tard
+{
+  let saturat = true;
+  const ctx4 = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  await ctx4.route('**/jocs-records*/**', r => {
+    const post = r.request().method() === 'POST';
+    if (saturat) return r.fulfill({ status: 429, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"error":"massa"}' });
+    if (post) enviats.push(r.request().url());
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+      body: post ? JSON.stringify({ top: [{ n: 'TST', p: 5, t: 1 }], posicio: 1 }) : '[]' });
+  });
+  const q = await obre(ctx4);
+  await q.evaluate(() => { localStorage.clear(); localStorage.setItem('jugador', 'TST'); stats = { jugades: 0, guanyades: 0, estrelles: 0, ratxa: 0, millor: 0, ultim: '' }; obreDia(); });
+  await q.evaluate(RESOL);
+  await q.waitForTimeout(3500);
+  const s = await q.evaluate(() => ({ msg: document.getElementById('msg').textContent, pend: Records.pendents().map(x => x.joc), dia }));
+  diu(/no respon ara mateix/.test(s.msg) && /s'enviarà sola/.test(s.msg) && s.pend.includes('gofra_dia/' + s.dia),
+    `amb el servidor saturat (429), diu que no respon, i la partida queda guardada per enviar (${s.pend.join(', ')})`);
+  saturat = false; enviats.length = 0;
+  const q2 = await obre(ctx4); await q2.waitForTimeout(2500);
+  diu(enviats.some(u => u.endsWith('/records/gofra_dia/' + s.dia)) && await q2.evaluate(() => Records.pendents().length) === 0,
+    'quan el servidor torna a respondre, s\'envia sola');
+  await ctx4.close();
+}
+
 diu(errors.length === 0, errors.length ? 'error de JavaScript: ' + errors[0] : 'cap error de JavaScript');
 console.log(malament ? `\n${malament} coses malament` : '\nLa Gofra, bé');
 await b.close();

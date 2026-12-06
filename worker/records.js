@@ -186,8 +186,71 @@ const json = (data, status = 200) =>
     headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors },
   });
 
-async function llegir(env, joc) {
-  const raw = await env.RECORDS.get('joc:' + joc);
+// ===== LA MEMÒRIA CURTA =====
+// El pla gratuït del KV deixa 100.000 lectures al dia, i durant el concurs de
+// Nadal se'n feien 50.000: cada portada que s'obria en llegia unes 130 (els
+// rècords dels 58 jocs, la classificació i les comprovacions dels avisos), i
+// tornant de cada joc es tornava a obrir. Ara el Worker recorda el que ha
+// llegit mig minut (cada instància del Worker té la seva memòria, que no costa
+// res), i només ho fan les consultes: el que s'escriu (una partida, un rècord)
+// sempre llegeix el valor de debò, que si no podria trepitjar una partida
+// d'algú altre. El que s'escriu des d'aquí es posa també a la memòria.
+// Les proves posen MEMORIA: 0 per veure sempre el KV de debò.
+const MEMORIA_MS = 30e3;
+const memories = new WeakMap();
+const ambMemoria = env => env.MEMORIA !== 0;
+function memoria(env) { let m = memories.get(env.RECORDS); if (!m) memories.set(env.RECORDS, m = new Map()); return m; }
+async function llegeixRecorda(env, clau) {
+  if (!ambMemoria(env)) return env.RECORDS.get(clau);
+  const m = memoria(env), e = m.get(clau), ara = Date.now();
+  if (e && ara >= e.t && ara - e.t < MEMORIA_MS) return e.v;
+  const v = await env.RECORDS.get(clau);
+  m.set(clau, { v, t: ara });
+  if (m.size > 2000) m.clear();       // que no creixi sense fi
+  return v;
+}
+// escriu al KV i a la memòria
+async function desa(env, clau, valor, opcions) {
+  await env.RECORDS.put(clau, valor, opcions);
+  if (ambMemoria(env)) memoria(env).set(clau, { v: valor, t: Date.now() });
+}
+
+// Les feines del dia (tancar la setmana, els avisos del bot): quin dia les ha
+// fet cada instància.
+const feinesFetes = new WeakMap();
+
+// Els rècords de tots els jocs, junts en una sola clau (resum). La portada els
+// demana sencers cada vegada que s'obre, i eren 58 lectures; ara n'és una.
+// Quan algú fa un rècord, s'hi posa la seva taula. Si dues peticions alhora
+// toquen jocs diferents se'n podria perdre un: per això es torna a fer sencer
+// cada hora.
+const HORA_RESUM = 3600e3;
+async function refesResum(env) {
+  const noms = Object.keys(JOCS);
+  const llistes = await Promise.all(noms.map(n => llegir(env, n)));
+  const jocs = {};
+  noms.forEach((n, i) => { jocs[n] = llistes[i]; });
+  await desa(env, 'resum', JSON.stringify({ t: Date.now(), jocs }));
+  return jocs;
+}
+async function resum(env) {
+  let r = null;
+  try { r = JSON.parse(await llegeixRecorda(env, 'resum') || 'null'); } catch {}
+  const ara = Date.now();
+  if (!r || !r.jocs || !(ara >= r.t && ara - r.t < HORA_RESUM) || Object.keys(JOCS).some(n => !(n in r.jocs))) return refesResum(env);
+  return r.jocs;
+}
+async function posaAlResum(env, joc, llista) {
+  let r = null;
+  try { r = JSON.parse(await env.RECORDS.get('resum') || 'null'); } catch {}
+  if (!r || !r.jocs) return;          // ja es farà sencer la propera vegada que es demani
+  r.jocs[joc] = llista;
+  await desa(env, 'resum', JSON.stringify(r));
+}
+
+// recorda = true a les consultes; les que van a escriure llegeixen el de debò
+async function llegir(env, joc, recorda = false) {
+  const raw = recorda ? await llegeixRecorda(env, 'joc:' + joc) : await env.RECORDS.get('joc:' + joc);
   if (!raw) return [];
   try {
     const arr = JSON.parse(raw);
@@ -433,7 +496,7 @@ function dillunsDe(dia) { return sumaDies(dia, -((new Date(dia + 'T12:00:00Z').g
 // una partida del dia d'un dia: la taula (els 10 millors) i qui hi ha jugat
 async function llegeixDia(env, joc, dia) {
   const clau = joc + ':' + dia;
-  const [llista, jugatRaw] = await Promise.all([llegir(env, clau), env.RECORDS.get('jugat:' + clau)]);
+  const [llista, jugatRaw] = await Promise.all([llegir(env, clau, true), llegeixRecorda(env, 'jugat:' + clau)]);
   let jugat = [];
   try { jugat = JSON.parse(jugatRaw || '[]'); } catch {}
   return { joc, dia, llista, jugat };
@@ -512,7 +575,7 @@ const enPausa = dia => dia >= PAUSA_LLIGA.des && dia <= PAUSA_LLIGA.fins;
 const modeDe = dia => !enPausa(dia) ? 'lliga' : dia < NADAL.des ? 'previ' : dia <= NADAL.fins ? 'nadal' : 'final';
 const CLAU_NADAL = 'nadal:' + NADAL.any;
 async function llegeixFinal(env) {
-  try { const f = JSON.parse(await env.RECORDS.get(CLAU_NADAL + ':final') || 'null'); return f && Array.isArray(f.top) ? f : null; } catch { return null; }
+  try { const f = JSON.parse(await llegeixRecorda(env, CLAU_NADAL + ':final') || 'null'); return f && Array.isArray(f.top) ? f : null; } catch { return null; }
 }
 // La classificació fins a un dia. Són fins a 24 dies × 6 jocs × 2 lectures, i
 // la portada la demana cada vegada que s'obre: per això els dies que ja no
@@ -524,13 +587,13 @@ async function classificaNadal(env, fins, avui) {
   let punts = {};
   if (tall >= NADAL.des) {
     let cau = null;
-    try { cau = JSON.parse(await env.RECORDS.get(CLAU_NADAL + ':suma') || 'null'); } catch {}
+    try { cau = JSON.parse(await llegeixRecorda(env, CLAU_NADAL + ':suma') || 'null'); } catch {}
     // v: 2 des que els empats comparteixen la posició (la suma desada
     // abans es va fer amb l'altra regla i s'ha de tornar a fer)
     if (cau && cau.v === 2 && cau.fins === tall && cau.punts) punts = cau.punts;
     else {
       punts = suma(await llegeixDies(env, diesEntre(NADAL.des, tall), NADAL.jocs));
-      await env.RECORDS.put(CLAU_NADAL + ':suma', JSON.stringify({ v: 2, fins: tall, punts }));
+      await desa(env, CLAU_NADAL + ':suma', JSON.stringify({ v: 2, fins: tall, punts }));
     }
   }
   const des = tall >= NADAL.des ? sumaDies(tall, 1) : NADAL.des;
@@ -591,7 +654,7 @@ async function anunciaNadal(env) {
 const PRIMERA_SETMANA = '2026-10-26';
 async function llegirPalmares(env) {
   let llista = [];
-  try { llista = JSON.parse(await env.RECORDS.get('lliga:palmares') || '[]'); } catch {}
+  try { llista = JSON.parse(await llegeixRecorda(env, 'lliga:palmares') || '[]'); } catch {}
   if (!Array.isArray(llista)) llista = [];
   // si dues peticions alhora han tancat la mateixa setmana, una sola vegada
   const vistes = new Set();
@@ -609,7 +672,7 @@ async function tancaSetmana(env) {
     const l = await lliga(env, s, sumaDies(s, 6));
     llista.push({ s, podi: l.classificacio.slice(0, 3).map(e => ({ n: e.n, p: e.p })) });
   }
-  await env.RECORDS.put('lliga:palmares', JSON.stringify(llista));
+  await desa(env, 'lliga:palmares', JSON.stringify(llista));
 }
 // el palmares de cadascu: copes (primer), plates i bronzes
 // i, a davant de tot, les copes de Nadal (nadals: els concursos tancats)
@@ -929,7 +992,7 @@ async function diari(request, env, joc, dia) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia || '') || isNaN(Date.parse(dia + 'T00:00:00Z')))
     return json({ error: 'dia invalid' }, 400);
   const clau = joc + ':' + dia;
-  if (request.method === 'GET') return json(await llegir(env, clau));
+  if (request.method === 'GET') return json(await llegir(env, clau, true));
   if (request.method !== 'POST') return json({ error: 'metode no permes' }, 405);
   const dif = Date.now() - Date.parse(dia + 'T00:00:00Z');
   if (dif < -36 * 3600e3 || dif > 60 * 3600e3) return json({ error: 'aquest dia ja esta tancat' }, 400);
@@ -958,17 +1021,17 @@ async function diari(request, env, joc, dia) {
     nova.push(entrada);
     nova.sort((a, b) => b.p - a.p || a.t - b.t);
     const ret = retallaDia(nova);
-    await env.RECORDS.put('joc:' + clau, JSON.stringify(ret), { expirationTtl: DIES_DIARI * 86400 });
+    await desa(env, 'joc:' + clau, JSON.stringify(ret), { expirationTtl: DIES_DIARI * 86400 });
     return json({ top: ret, posicio: posicioDe(ret, entrada) });
   }
   jugat.push(entrada.n);
-  await env.RECORDS.put(clauJugat, JSON.stringify(jugat), { expirationTtl: DIES_DIARI * 86400 });
+  await desa(env, clauJugat, JSON.stringify(jugat), { expirationTtl: DIES_DIARI * 86400 });
   try { await apuntaVigila(request, env, clau, dia, entrada, cos); } catch {}
   if (!punts) return json({ top: llista, posicio: 0, jugat: true });
   llista.push(entrada);
   llista.sort((a, b) => b.p - a.p || a.t - b.t);
   const retallada = retallaDia(llista);
-  await env.RECORDS.put('joc:' + clau, JSON.stringify(retallada), { expirationTtl: DIES_DIARI * 86400 });
+  await desa(env, 'joc:' + clau, JSON.stringify(retallada), { expirationTtl: DIES_DIARI * 86400 });
   return json({ top: retallada, posicio: posicioDe(retallada, entrada) });
 }
 // la posició compartida (1 = primer), o 0 si no hi és
@@ -980,7 +1043,12 @@ export default {
 
     // el podi d'ahir, si encara no s'ha avisat (despres de respondre), els jocs nous
     // i, els dilluns, la setmana passada al palmares (amb bot o sense)
-    {
+    // Abans es feia a cada petició, i eren unes 6 lectures cada vegada (una
+    // portada en fa tres, de peticions). Ara cada instància del Worker ho fa
+    // un cop al dia; si en un altre moment hi ha res a fer (el grup encara no
+    // és apuntat...), ja ho farà l'endemà o la instància següent.
+    if (!ambMemoria(env) || feinesFetes.get(env.RECORDS) !== diaMadrid(0)) {
+      if (ambMemoria(env)) feinesFetes.set(env.RECORDS, diaMadrid(0));
       const a = tancaNadal(env).catch(() => {}).then(() => tancaSetmana(env)).catch(() => {}).then(() => env.TELEGRAM_TOKEN &&
         anunciaAhir(env).catch(() => {}).then(() => anunciaLliga(env)).catch(() => {})
           .then(() => anunciaNadal(env)).catch(() => {})
@@ -1044,16 +1112,12 @@ export default {
     // tots els jocs de cop, per pintar la taula de la pagina principal
     if (!joc) {
       if (request.method !== 'GET') return json({ error: 'metode no permes' }, 405);
-      const noms = Object.keys(JOCS);
-      const llistes = await Promise.all(noms.map(n => llegir(env, n)));
-      const out = {};
-      noms.forEach((n, i) => { out[n] = llistes[i]; });
-      return json(out);
+      return json(await resum(env));
     }
 
     if (!(joc in JOCS)) return json({ error: 'joc desconegut' }, 404);
 
-    if (request.method === 'GET') return json(await llegir(env, joc));
+    if (request.method === 'GET') return json(await llegir(env, joc, true));
 
     if (request.method === 'POST') {
       let cos;
@@ -1081,7 +1145,8 @@ export default {
       llista.push(entrada);
       llista.sort((a, b) => b.p - a.p || a.t - b.t);   // a igualtat de punts, mana qui hi va arribar abans
       const retallada = llista.slice(0, TOP);
-      await env.RECORDS.put('joc:' + joc, JSON.stringify(retallada));
+      await desa(env, 'joc:' + joc, JSON.stringify(retallada));
+      try { await posaAlResum(env, joc, retallada); } catch {}
 
       const posicio = retallada.indexOf(entrada) + 1;
       // Numero 1 nou: s'avisa el grup de Telegram. Es fa "despres" (waitUntil):
