@@ -307,10 +307,22 @@ diu(await p.$('a[data-menu-jocs]') !== null, `i el botó de tornar al menú`);
   await toca(2); await p.click('#rep-si'); await p.waitForTimeout(1300);
   const si = await p.evaluate(() => ({ state, fora: P && P.fora, desat: JSON.parse(localStorage.getItem('impremta-partida') || 'null') }));
   // la portada: la repetida a mig fer no fa que la d'avui surti A MIG FER
+  // Durant el concurs de Nadal (de l'1 al 24 de desembre, i la lliga descansa del 30 de novembre al
+  // 27), a ELS JOCS D'AVUI només hi ha els sis jocs del concurs i la Impremta no hi surt: la portada
+  // es mira com si fos el 24 de novembre, amb la partida d'avui passada a aquell dia.
+  const FORA_CONCURS = '2026-11-24', ambNadal = dia >= '2026-11-30' && dia <= '2026-12-27';
+  const desat = await p.evaluate(() => ({ d: localStorage.getItem('impremta-dia'), p: localStorage.getItem('impremta-partida') }));
+  if (ambNadal) await p.evaluate(([dia, nou]) => {
+    localStorage.setItem('impremta-dia', nou);
+    const x = localStorage.getItem('impremta-partida');
+    if (x) localStorage.setItem('impremta-partida', x.split('DIA-' + dia).join('DIA-' + nou));
+  }, [dia, FORA_CONCURS]);
   const q = await p.context().newPage();
+  if (ambNadal) await q.clock.setFixedTime(new Date(FORA_CONCURS + 'T12:00:00'));
   await q.goto(URL_JOC.replace('impremta.html', 'index.html')); await q.waitForTimeout(400);
   const fila = await q.evaluate(() => { const a = [...document.querySelectorAll('#avui-llista a')].find(a => a.getAttribute('href') === 'impremta.html'); return a && a.querySelector('.est').textContent; });
   await q.close();
+  await p.evaluate(d => { localStorage.setItem('impremta-dia', d.d); if (d.p != null) localStorage.setItem('impremta-partida', d.p); }, desat);
   diu(si.state === 'pagina' && si.fora && si.desat && si.desat.P.fora && fila === '✓ FET',
     `«repeteix-la» la torna a començar, però no compta, i a la portada la d'avui segueix dient ${fila}`);
 }
