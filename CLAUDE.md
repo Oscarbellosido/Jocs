@@ -1112,7 +1112,7 @@ se sap que es va publicar és del 1968, en un diari d'Oklahoma), no el d'una
 empresa: va amb el seu nom.
 
 - Una graella de **10 × 10** amb **deu paraules d'un mateix tema** (`TEMES`,
-  52 temes escrits a mà: fruites, oficis, festa major, bolets, pobles d'Osona...).
+  112 temes escrits a mà: fruites, oficis, festa major, bolets, pobles d'Osona...).
   Poden anar en qualsevol de les vuit direccions, també del revés.
 - **Es marca lliscant el dit** de la primera lletra a l'última (si el dit va
   una mica de través, es queda amb la direcció més propera, `linia`), o
@@ -1173,16 +1173,21 @@ Coses que no s'han de desfer sense entendre-les:
   dels temes que hi havia aquell dia, el primer de la barreja que encara no
   ha sortit en aquesta tanda.
 - **Els temes s'afegeixen al final, i `LOTS` diu des de quina sopa n'hi ha
-  quants** (`[[1,30],[7,52],[17,82]]`: 30 fins a la #6, 52 des de la #7, l'11 de
-  novembre del 2026, i 82 des de la #17, el 21 de novembre). Així els dies que ja s'han jugat no canvien: amb 30
+  quants** (`[[1,30],[7,52],[17,82],[36,112]]`: 30 fins a la #6, 52 des de la
+  #7, l'11 de novembre del 2026, 82 des de la #17, el 21 de novembre, i 112
+  des de la #36, el 10 de desembre). Així els dies que ja s'han jugat no canvien: amb 30
   temes s'haurien començat a repetir el 5 de desembre, i afegint-ne sense
   més a la llista, la barreja hauria estat una altra i la sopa d'avui també.
   **Les paraules d'un tema que ja ha sortit no es toquen**: la sopa desada
   es torna a fer a partir del tema. Per afegir-ne més: temes nous al final i
   una parella més a `LOTS`, amb el número de la sopa de l'endemà. Amb 52
   s'haurien acabat el 26 de desembre; amb els 30 de la tercera tanda
-  (l'hivern, Reis i cap d'any, els rius i les muntanyes de casa...), en
-  tenim fins al 25 de gener del 2027 sense repetir-ne cap.
+  (l'hivern, Reis i cap d'any, els rius i les muntanyes de casa...), fins al
+  25 de gener del 2027; i amb els 30 de la quarta (els castellers, la
+  sardana, la cuina catalana, la castanyada, oficis d'abans, la masia...),
+  **fins al 24 de febrer del 2027** sense repetir-ne cap. Abans d'afegir-ne,
+  que no n'hi hagi cap amb el mateix nom ni que s'assembli massa a un altre
+  (ja hi havia A L'ESCOLA, A L'AEROPORT i L'ESPAI).
 - **El missatge per al grup no diu cap paraula**: el tema, el temps i les
   pistes.
 

@@ -166,13 +166,44 @@ const TEMES=[
   ['EL MÓN','europa àfrica àsia amèrica oceania atlàntic pacífic índic àrtic antàrtida equador tròpic pol illa'],
   ['VERBS DE MOVIMENT','córrer saltar caminar nedar volar pujar baixar girar ballar lliscar arrossegar rodolar trepitjar empènyer'],
   ['A LA NEU','esquí pista telecadira trineu ninot bastons botes casc ulleres guants forfet raquetes allau cabana remuntador'],
+  // la quarta tanda: des de la #36, el 10 de desembre del 2026
+  ['LA CARRETERA','semàfor rotonda carril revolt peatge túnel voral senyal gasolinera radar camió autopista cruïlla benzina pas'],
+  ['LA SARDANA','cobla tenora tible flabiol contrapàs rotllana punts sardanista compàs tamborí fiscorn trompeta contrabaix aplec'],
+  ['LA BICICLETA','pedal cadena roda selló manillar fre timbre radi pneumàtic casc llum bomba cistella quadre pinyó canvi'],
+  ['ELS CASTELLERS','pinya tronc enxaneta aixecador folre manilles faixa gralla timbal colla pilar castell canalla baixos crosses'],
+  ["OFICIS D'ABANS",'ferrer fuster sabater boter teixidor moliner pastor carboner traginer adober cisteller llauner campaner esmolet'],
+  ['EL CINEMA','pantalla butaca entrada crispetes pel·lícula actor actriu director guió taquilla estrena sessió projector cartell comèdia'],
+  ['COSIR','agulla fil didal botó tisores cremallera patró teixit cinta màquina mesura sastre modista puntada'],
+  ['AL RIU','pont riba gorg cascada molí resclosa truita barca rem canya pedra sorra granota llúdriga ànec'],
+  ['LA VINYA','cep raïm verema celler bóta porró vinya premsa sarment most cava ampolla tap copa vinater'],
+  ['LA FARMÀCIA','pastilla xarop tireta bena termòmetre pomada crema recepta aspirina cotó alcohol vacuna gotes injecció xeringa'],
+  ['EL CORREU','carta sobre segell bústia carter paquet adreça postal remitent telegrama missatge enviament destí codi'],
+  ['LA CUINA CATALANA','escudella canelons calçots fideuà botifarra crema panellets coca samfaina escalivada allioli suquet romesco mató xató'],
+  ["L'ARBRE",'arrel tronc branca fulla escorça saba fruit llavor brot soca copa pinya rama nus'],
+  ['EL BANC','diners compte targeta caixer moneda bitllet préstec interès xec estalvi factura rebut euro cèntim hipoteca'],
+  ["D'EXCURSIÓ",'motxilla brúixola mapa tenda sac bastó botes entrepà gorra frontal corriol cim refugi prismàtics'],
+  ['LA PREMSA','diari tinta notícia titular portada periodista redacció columna entrevista fotògraf quiosc editorial crònica anunci reportatge'],
+  ['EL PARC','gronxador tobogan sorral banc font fanal arbre gespa paperera estany ànec colom bicicleta pilota'],
+  ['ELS PIRATES','vaixell tresor mapa illa capità bandera canó espasa lloro barril àncora garfi cofre motí rom'],
+  ['LA MÀGIA','vareta barret conill truc capa encanteri poció bruixa fada escombra calderó il·lusió mocador amulet'],
+  ['SANT JORDI','drac rosa llibre princesa cavaller espasa llança castell sang llegenda poeta parada signatura diada senyera'],
+  ['LA MASIA','pallissa pou forn cort estable porxo llar cup premsa safareig colomar galliner pagès tractor graner'],
+  ['COSES RODONES','pilota roda moneda plat rellotge botó lluna anell pizza galeta taronja globus disc cercle'],
+  ['LA FUSTERIA','serra martell clau cola tauló ribot llima fusta encenall escaire broca trepant barnís cargol fuster'],
+  ['LA CARNISSERIA','vedella xai pollastre conill costella filet llom pit cuixa salsitxa bistec botifarra pernil carnisser'],
+  ['LA TELEVISIÓ','canal sèrie programa anunci concurs pantalla antena dibuixos pel·lícula documental episodi audiència notícies tertúlia'],
+  ["L'HORT",'aixada rasclet regadora fems llavor planter solc bancal canyes mànega sembrar collir rec tomaquera enciam'],
+  ['EL POBLE','plaça església campanar escola carrer font mercat botiga bar farmàcia cementiri safareig pou ermita rambla'],
+  ['LA NIT','lluna estrella son somni pijama coixí llençol manta llum fosca mussol ratpenat rellotge silenci espelma'],
+  ['LA CASTANYADA','castanya moniato panellet torrador paperina foc brasa tardor moscatell pinyó ametlla codony fum castanyer'],
+  ['EL GIMNÀS','peses cinta bicicleta màrfega dutxa vestidor tovallola entrenador samarreta sabatilles abdominals flexions suor monitor'],
 ];
 // Els temes es van afegint AL FINAL, i les paraules dels que ja hi són no es
 // toquen: la sopa de cada dia es torna a fer a partir del tema. LOTS diu des
 // de quina sopa n'hi ha quants: així els dies que ja s'han jugat no canvien.
 // Per afegir-ne més: temes nous al final i una parella més aquí, amb el
 // número de la sopa de l'endemà i quants temes hi ha en total.
-const LOTS=[[1,30],[7,52],[17,82]];
+const LOTS=[[1,30],[7,52],[17,82],[36,112]];
 const pla=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z]/g,'').toUpperCase();
 const N=10,PARAULES=10;
 const DIRS=[[1,0],[0,1],[1,1],[1,-1],[-1,0],[0,-1],[-1,-1],[-1,1]];
