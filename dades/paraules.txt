@@ -1286,6 +1286,7 @@ actor
 actora
 actoral
 actoras
+actriu
 actriuassa
 actuacio
 actuador
@@ -3158,6 +3159,7 @@ albocineri
 albomicina
 albonenc
 albonenca
+albor
 alborager
 alboragera
 alboraier
@@ -5610,6 +5612,7 @@ angiotonic
 angiotrib
 angitis
 angla
+angle
 angles
 anglesa
 anglesenc
@@ -9600,6 +9603,7 @@ automorfic
 automostra
 automotor
 automotora
+automotriu
 autonastia
 autonim
 autonom
@@ -9666,6 +9670,7 @@ autovacuna
 autovalor
 autovector
 autovenda
+autovia
 autovideo
 autozero
 autozigot
@@ -11094,6 +11099,7 @@ basculant
 bascular
 basculer
 basculera
+base
 basellacia
 basenc
 basenca
@@ -13170,6 +13176,7 @@ boirina
 boiros
 boirosa
 boirum
+boix
 boixa
 boixac
 boixadura
@@ -14129,6 +14136,7 @@ brevola
 breç
 bri
 bria
+brial
 brianos
 brianosa
 brianxa
@@ -14886,6 +14894,7 @@ burxar
 burxeta
 burxinar
 burxo
+bus
 busal
 busaroca
 busberria
@@ -15812,6 +15821,7 @@ calmuc
 calmuca
 calmuda
 calmut
+calo
 calobrial
 calocefal
 calocefala
@@ -17630,6 +17640,7 @@ carxotar
 carxotejar
 carzenida
 carç
+cas
 casa
 casabaixer
 casaca
@@ -17768,6 +17779,7 @@ castanya
 castanyada
 castanyar
 castanyeda
+castanyer
 castanyera
 castanyeta
 castanyo
@@ -20467,6 +20479,7 @@ coeficient
 coejar
 coell
 coent
+coenta
 coentissim
 coentor
 coenzim
@@ -21104,6 +21117,7 @@ comerciar
 comerç
 comesa
 comestible
+cometa
 cometada
 cometari
 cometaria
@@ -22383,6 +22397,7 @@ cordellada
 cordellam
 cordellar
 cordellat
+corder
 cordera
 corderar
 corderia
@@ -23494,6 +23509,7 @@ crivell
 crivellar
 crizotinib
 croada
+croat
 croata
 croc
 croca
@@ -23624,6 +23640,7 @@ croqueta
 croqueto
 croquis
 croquisar
+cros
 crossa
 crosseta
 crossover
@@ -23945,6 +23962,7 @@ cullerenca
 cullerer
 cullerera
 cullereta
+cullerot
 cullerota
 culminacio
 culminant
@@ -30142,6 +30160,7 @@ emprivar
 emproar
 emprostil
 emprova
+emprovador
 emprovar
 empuat
 empudegar
@@ -33328,6 +33347,7 @@ escorta
 escortar
 escorxa
 escorxadis
+escorxador
 escorxar
 escorç
 escorça
@@ -38097,6 +38117,7 @@ feudatera
 fiabilitat
 fiable
 fiacre
+fiador
 fiadora
 fiala
 fialid
@@ -38227,6 +38248,7 @@ fiduciari
 fiduciaria
 figa
 figada
+figaflor
 figatell
 figle
 figo
@@ -40002,6 +40024,7 @@ fraticel
 fratria
 fratricida
 fratricidi
+frau
 fraudos
 fraudosa
 fraudulent
@@ -44119,6 +44142,7 @@ habil
 habilior
 habilitada
 habilitar
+habilitat
 habit
 habitable
 habitacio
@@ -44842,6 +44866,7 @@ heretic
 heretica
 heretical
 hereu
+hereua
 hereuer
 hereva
 hermeneuta
@@ -52207,6 +52232,7 @@ lludrigot
 lludrio
 lludriot
 lluent
+lluenta
 lluentar
 lluentejar
 lluento
@@ -52355,6 +52381,7 @@ locomotiu
 locomotiva
 locomotor
 locomotora
+locomotriu
 locucio
 locul
 locular
@@ -53264,6 +53291,7 @@ malesa
 malestant
 malestar
 maleta
+maleter
 maletera
 maleteta
 maleti
@@ -54056,6 +54084,7 @@ mareomotor
 mareperla
 marer
 marera
+mares
 maresa
 mareselva
 maresma
@@ -54132,6 +54161,7 @@ maridatge
 maridet
 marier
 mariera
+marieta
 marihuana
 marimastat
 marimba
@@ -54644,6 +54674,7 @@ matutera
 matuti
 matutina
 matutinal
+matx
 matxaca
 matxada
 matxet
@@ -57267,6 +57298,7 @@ moble
 moblista
 mobulid
 moc
+moca
 mocada
 mocader
 mocadera
@@ -57653,6 +57685,7 @@ monjo
 monjoia
 monjoiar
 monjola
+mono
 monoacid
 monoacida
 monoaleta
@@ -57861,6 +57894,7 @@ monoteleta
 monotema
 monotic
 monotica
+monotip
 monotipia
 monotipic
 monotipica
@@ -58378,6 +58412,7 @@ motoritzar
 motoserra
 motoveler
 motricitat
+motriu
 motroll
 motxa
 motxilla
@@ -58769,6 +58804,7 @@ murtrer
 murtrera
 murtrerar
 murtro
+mus
 musa
 musacia
 musar
@@ -60171,6 +60207,7 @@ nistagmic
 nistagmica
 nistatina
 nistaxi
+nit
 nithidric
 nithidrica
 nitid
@@ -62266,6 +62303,7 @@ orcina
 orcinol
 ordalia
 ordalies
+orde
 ordenable
 ordenacio
 ordenada
@@ -62312,6 +62350,7 @@ ordit
 ordovicia
 ordovicic
 ordovicica
+ordre
 oreada
 oregovomab
 orei
@@ -62749,6 +62788,7 @@ oscul
 osculacio
 osculador
 osculadora
+osculatriu
 osfialgia
 osfiitis
 osfradi
@@ -64223,6 +64263,7 @@ paradisiac
 paradissim
 paradista
 parado
+parador
 paradora
 paradoxa
 paradoxal
@@ -65052,6 +65093,7 @@ patxota
 patxuli
 patxulol
 patzeria
+pau
 pauciflor
 pauciflora
 pauenc
@@ -67724,6 +67766,7 @@ placentari
 placentat
 placentina
 placentoma
+placer
 placera
 placet
 placeta
@@ -67739,6 +67782,7 @@ plaent
 plaer
 plaf
 plafo
+plaga
 plagada
 plagal
 plagar
@@ -67995,6 +68039,7 @@ platisma
 platja
 platjarenc
 platjola
+plato
 platonar
 platonic
 platonica
@@ -68163,6 +68208,7 @@ plocon
 plof
 ploguda
 plom
+ploma
 plomada
 plomaire
 plomall
@@ -68909,6 +68955,7 @@ polpos
 polposa
 polpuda
 polput
+pols
 polsada
 polsador
 polsadora
@@ -69383,6 +69430,7 @@ possessor
 possessora
 possessori
 possible
+post
 posta
 postada
 postal
@@ -71334,6 +71382,7 @@ puding
 pudinga
 pudir
 pudol
+pudor
 pudoreta
 pudoros
 pudorosa
@@ -72449,6 +72498,7 @@ raiformes
 raig
 raigras
 raiguer
+rail
 railam
 raim
 raima
@@ -75841,6 +75891,7 @@ romanera
 romanes
 romanesa
 romanesco
+romani
 romanic
 romanica
 romanisme
@@ -75891,6 +75942,7 @@ romeria
 romerola
 romesco
 romeu
+romeua
 romeuenc
 romeuenca
 romeva
@@ -77081,6 +77133,7 @@ salums
 saluresi
 saluretic
 saluretica
+salut
 salutacio
 salutifer
 salutifera
@@ -77942,6 +77995,7 @@ selenifer
 selenifera
 seleniol
 selenit
+selenita
 selenitos
 selenitosa
 selenodont
@@ -79056,6 +79110,7 @@ silvina
 silvinita
 silvita
 silvostepa
+sima
 simaldrat
 simandre
 simaruba
@@ -79156,6 +79211,7 @@ sinadelf
 sinadelfa
 sinagoga
 sinagogal
+sinagues
 sinaita
 sinaitic
 sinaitica
@@ -79743,6 +79799,7 @@ sobtat
 sobtos
 sobtosa
 sobuzoxa
+soc
 soca
 socada
 socaire
@@ -80000,6 +80057,7 @@ solito
 solitud
 soliu
 soliua
+soll
 sollament
 sollaner
 sollanera
@@ -80137,6 +80195,7 @@ sompo
 somrient
 somris
 somriure
+son
 sonable
 sonada
 sonadeta
@@ -80229,6 +80288,7 @@ sopranista
 soprano
 soqueria
 soquet
+sor
 sora
 sorab
 soraba
@@ -80406,6 +80466,7 @@ sostremort
 sostreta
 sostreure
 sot
+sota
 sotabanc
 sotabarba
 sotabata
@@ -81205,6 +81266,7 @@ suos
 suosa
 supedani
 supeditar
+super
 supera
 superable
 superacid
@@ -81816,6 +81878,7 @@ talladenc
 talladenca
 talladeta
 talladits
+tallador
 talladora
 talladura
 talladures
@@ -82163,6 +82226,7 @@ tarara
 tararena
 tarari
 tararot
+tarasca
 taratge
 taravella
 taraxacina
@@ -82466,6 +82530,7 @@ taxar
 taxatiu
 taxativa
 taxema
+taxi
 taxia
 taxiarca
 taxidermia
@@ -84215,6 +84280,7 @@ titanos
 titanosa
 titanoteri
 titaranya
+titella
 titellaire
 titera
 titet
@@ -86624,6 +86690,7 @@ tupaid
 tupaioideu
 tupar
 tupe
+tupi
 tupina
 tupinada
 tupinaire
@@ -87783,6 +87850,7 @@ valiment
 valina
 valinemia
 valisa
+vall
 vallada
 valladi
 valladina
@@ -88021,6 +88089,7 @@ vasoinerta
 vasolabil
 vasomotor
 vasomotora
+vasomotriu
 vasorrafia
 vasoseccio
 vasostomia
@@ -89277,6 +89346,7 @@ viruria
 virus
 virusoide
 virustatic
+vis
 visaia
 visar
 visarma

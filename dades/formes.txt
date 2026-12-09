@@ -9317,6 +9317,8 @@ alboc
 albocs
 albonenc
 albons
+albor
+albors
 alborser
 albs
 albsinci
@@ -13704,6 +13706,7 @@ angiosi
 angiosis
 angitis
 angla
+angle
 angles
 anglesa
 angleses
@@ -22886,6 +22889,8 @@ autotest
 autotrof
 autotune
 autounio
+autovia
+autovies
 autozero
 autrigon
 autumnal
@@ -29627,6 +29632,7 @@ boixin
 boixis
 boixo
 boixons
+boixos
 boja
 bojac
 bojacs
@@ -32069,6 +32075,8 @@ breç
 breços
 bri
 bria
+brial
+brials
 brianos
 brianosa
 brians
@@ -33993,6 +34001,7 @@ burxino
 burxis
 burxo
 burxons
+bus
 busal
 busals
 busaroca
@@ -34034,6 +34043,7 @@ busco
 bushel
 bushels
 business
+busos
 busoter
 busotera
 busoters
@@ -34073,6 +34083,7 @@ bussi
 bussis
 busso
 bussons
+bussos
 bust
 bustia
 bustiada
@@ -35614,6 +35625,7 @@ calo
 calona
 calones
 calongi
+calons
 calop
 calops
 calor
@@ -35633,6 +35645,7 @@ caloros
 calorosa
 calorota
 calors
+calos
 calostre
 calota
 calotes
@@ -37110,6 +37123,7 @@ caponi
 caponin
 caponis
 capono
+capons
 capoquer
 capoquers
 caporal
@@ -38428,6 +38442,7 @@ casor
 casori
 casoris
 casors
+casos
 casot
 casota
 casotes
@@ -38512,6 +38527,7 @@ casso
 cassola
 cassoles
 cassons
+cassos
 cassot
 cassots
 cassussa
@@ -38520,6 +38536,7 @@ casta
 castany
 castanya
 castanyar
+castanyer
 castanyes
 castanyo
 castanyot
@@ -38724,6 +38741,7 @@ catolit
 catolits
 catons
 catorze
+catorzes
 catre
 catres
 catret
@@ -39623,6 +39641,7 @@ centener
 centenes
 centenni
 centens
+centes
 centesi
 centesim
 centesis
@@ -39663,6 +39682,7 @@ centrin
 centriol
 centris
 centro
+cents
 centupla
 centuple
 centuria
@@ -40634,6 +40654,7 @@ cinclisi
 cincofen
 cincona
 cincones
+cincs
 cindri
 cindris
 cine
@@ -41544,6 +41565,7 @@ claueres
 clauers
 clauet
 clauets
+claus
 clausius
 claustra
 claustre
@@ -46316,6 +46338,7 @@ corderia
 corderin
 corderis
 cordero
+corders
 cordes
 cordeta
 cordetes
@@ -48384,7 +48407,10 @@ crivello
 crivells
 croada
 croades
+croat
 croata
+croates
+croats
 croc
 croca
 crocant
@@ -48545,6 +48571,8 @@ croquisi
 croquisin
 croquisis
 croquiso
+cros
+crosos
 crossa
 crosses
 crosseta
@@ -49328,6 +49356,7 @@ culler
 cullera
 cullerer
 culleres
+cullerot
 cullers
 culles
 culli
@@ -52399,6 +52428,7 @@ denotin
 denotis
 denoto
 denou
+denous
 denove
 denovena
 denovens
@@ -55525,6 +55555,7 @@ desservi
 desses
 desset
 dessete
+dessets
 desseu
 dessim
 dessin
@@ -56475,6 +56506,7 @@ devotes
 devots
 devuit
 devuite
+devuits
 dextra
 dextrada
 dextran
@@ -57230,6 +57262,7 @@ dihibrid
 dihidrat
 dihuit
 dihuite
+dihuits
 diiambe
 diiambes
 diiambic
@@ -57597,6 +57630,7 @@ dinoseb
 dinosebs
 dinoteri
 dinou
+dinous
 dinove
 dinovena
 dinovens
@@ -58178,6 +58212,7 @@ disserti
 disserto
 disset
 dissete
+dissets
 dissimil
 dissimul
 dissip
@@ -58543,6 +58578,7 @@ divorcis
 divos
 divuit
 divuite
+divuits
 divulg
 divulga
 divulgam
@@ -59381,6 +59417,7 @@ dosifiqui
 dosin
 dosis
 doso
+dosos
 dospeus
 dosser
 dosseret
@@ -59468,6 +59505,7 @@ dotze
 dotzena
 dotzenes
 dotzens
+dotzes
 doula
 doules
 dovella
@@ -85093,7 +85131,10 @@ fiacre
 fiacres
 fiada
 fiades
+fiador
 fiadora
+fiadores
+fiadors
 fiala
 fiales
 fialid
@@ -85342,6 +85383,7 @@ fieu
 figa
 figada
 figades
+figaflor
 figatell
 figle
 figles
@@ -89183,6 +89225,7 @@ fraterns
 fraticel
 fratria
 fratries
+frau
 fraudos
 fraudosa
 fraula
@@ -89190,6 +89233,7 @@ fraular
 fraulars
 fraulera
 fraules
+fraus
 fraxina
 fraxines
 fre
@@ -99603,6 +99647,7 @@ huitens
 huitmeso
 huitmil
 huitmils
+huits
 hule
 hules
 hulla
@@ -110995,7 +111040,9 @@ malesa
 maleses
 malestar
 maleta
+maleter
 maletera
+maleters
 maletes
 maleteta
 maleti
@@ -112717,9 +112764,11 @@ mareres
 marers
 mares
 maresa
+mareses
 maresma
 maresme
 maresmes
+maresos
 maressar
 mareta
 maretes
@@ -112880,6 +112929,8 @@ mariera
 marieres
 mariers
 maries
+marieta
+marietes
 marimba
 marimbes
 marin
@@ -113653,6 +113704,7 @@ matutes
 matuti
 matutina
 matutins
+matx
 matxaca
 matxada
 matxades
@@ -113666,6 +113718,7 @@ matxons
 matxos
 matxot
 matxots
+matxs
 matxuc
 matxuca
 matxucam
@@ -115864,6 +115917,7 @@ milotxa
 milotxes
 milpeus
 milpunts
+mils
 mim
 mima
 mimada
@@ -117743,6 +117797,7 @@ monjois
 monjola
 monjoles
 monjos
+mono
 monoacid
 monobloc
 monoboia
@@ -117823,6 +117878,7 @@ monorema
 monorim
 monorima
 monorims
+monos
 monosoma
 monostic
 monot
@@ -117830,6 +117886,8 @@ monotema
 monotic
 monotica
 monotics
+monotip
+monotips
 monoton
 monotona
 monotons
@@ -119806,6 +119864,7 @@ muslimic
 muslims
 muslis
 muso
+musos
 musques
 mussa
 mussaca
@@ -119833,6 +119892,7 @@ mussol
 mussola
 mussoles
 mussols
+mussos
 musteeix
 musteesc
 mustei
@@ -121932,6 +121992,7 @@ nissans
 nistagme
 nistaxi
 nistaxis
+nit
 nitid
 nitida
 nitides
@@ -122035,6 +122096,7 @@ nitrurin
 nitruris
 nitruro
 nitrurs
+nits
 niu
 niua
 niuada
@@ -125851,6 +125913,7 @@ onze
 onzena
 onzenes
 onzens
+onzes
 onça
 ooblast
 ooblasts
@@ -126547,6 +126610,7 @@ orcinols
 orcs
 ordalia
 ordalies
+orde
 ordeix
 ordeixen
 ordeixes
@@ -126577,6 +126641,7 @@ ordeni
 ordenin
 ordenis
 ordeno
+ordens
 ordeol
 ordeols
 ordes
@@ -126683,6 +126748,8 @@ ordiu
 ordix
 ordixen
 ordixes
+ordre
+ordres
 ore
 oreada
 oreades
@@ -129708,7 +129775,9 @@ paradeta
 paradets
 paradis
 parado
+parador
 paradora
+paradors
 parados
 paradoxa
 paraesqui
@@ -130832,6 +130901,7 @@ patxuli
 patxulis
 patxulol
 patzeria
+pau
 pauenc
 pauenca
 pauencs
@@ -130853,6 +130923,7 @@ paulonia
 pauls
 paura
 paures
+paus
 pausa
 pausada
 pausades
@@ -135652,7 +135723,10 @@ placebos
 placem
 placen
 placenta
+placer
 placera
+placeres
+placers
 places
 placet
 placeta
@@ -136119,6 +136193,7 @@ platirri
 platisma
 platja
 platjola
+plato
 platon
 platona
 platonam
@@ -136136,6 +136211,7 @@ platonic
 platonin
 platonis
 platono
+platons
 platos
 platosos
 platot
@@ -140976,9 +141052,11 @@ pudiu
 pudo
 pudol
 pudols
+pudor
 pudoreta
 pudoros
 pudorosa
+pudors
 pudos
 pudosa
 pudoses
@@ -142122,6 +142200,7 @@ quatre
 quatrena
 quatrenes
 quatrens
+quatres
 quatreta
 quatretes
 quatriada
@@ -142770,6 +142849,7 @@ quinzena
 quinzenal
 quinzenes
 quinzens
+quinzes
 quinzet
 quinzets
 quionofil
@@ -143387,8 +143467,10 @@ raigras
 raigs
 raiguer
 raiguers
+rail
 railam
 railams
+rails
 raim
 raima
 raimada
@@ -154229,6 +154311,7 @@ romaneu
 romanga
 romangue
 romangui
+romani
 romania
 romanic
 romanica
@@ -154237,6 +154320,8 @@ romaniem
 romanien
 romanies
 romanieu
+romanins
+romanis
 romanita
 romanitz
 romans
@@ -154874,6 +154959,7 @@ rosolica
 rosolics
 rosolis
 rosons
+rosos
 rosque
 rosquem
 rosquen
@@ -157251,6 +157337,8 @@ saluet
 saluets
 salums
 saluresi
+salut
+saluts
 salv
 salva
 salvable
@@ -158664,6 +158752,7 @@ selenics
 seleniol
 selenis
 selenit
+selenita
 selenits
 selenos
 selenosa
@@ -159899,12 +159988,14 @@ setres
 setrill
 setrilla
 setrills
+sets
 setter
 setters
 setze
 setzena
 setzenes
 setzens
+setzes
 seu
 seua
 seuen
@@ -160384,6 +160475,7 @@ silvina
 silvines
 silvita
 silvites
+sima
 simandre
 simaruba
 simater
@@ -160399,6 +160491,7 @@ simbols
 simbomba
 simel
 simels
+simes
 simetita
 simetria
 simetric
@@ -160480,6 +160573,7 @@ sinada
 sinadelf
 sinades
 sinagoga
+sinagues
 sinaita
 sinaites
 sinaitic
@@ -160950,6 +161044,7 @@ sismisme
 sismoleg
 siso
 sisons
+sisos
 sisques
 sissom
 sissomia
@@ -161367,6 +161462,7 @@ socorrs
 socors
 socoster
 socratic
+socs
 soda
 sodada
 sodades
@@ -162077,6 +162173,7 @@ sollims
 sollin
 sollis
 sollo
+solls
 solmeix
 solmeixi
 solmeixo
@@ -162646,6 +162743,7 @@ sonoses
 sonosos
 sonoteca
 sonotone
+sons
 sonsa
 sonsada
 sonsades
@@ -162774,6 +162872,7 @@ soqueries
 soques
 soquet
 soquets
+sor
 sora
 sorab
 soraba
@@ -163069,6 +163168,7 @@ sorruda
 sorrudes
 sorrut
 sorruts
+sors
 sort
 sortada
 sortades
@@ -163355,6 +163455,7 @@ soterrin
 soterris
 soterro
 soters
+sotes
 sotge
 sotgem
 sotgen
@@ -164602,6 +164703,7 @@ supero
 superpos
 superric
 superroi
+supers
 supertou
 supervis
 supi
@@ -165462,6 +165564,7 @@ tall
 talla
 tallada
 tallades
+tallador
 tallafoc
 tallam
 tallamar
@@ -166289,6 +166392,8 @@ tararis
 tararot
 tararots
 taras
+tarasca
+tarasques
 tarassem
 tarassen
 tarasses
@@ -169495,6 +169600,8 @@ titanos
 titanosa
 titans
 titaranya
+titella
+titelles
 titera
 titeres
 tites
@@ -172738,6 +172845,7 @@ tresor
 tresorer
 tresoret
 tresors
+tresos
 trespel
 trespela
 trespele
@@ -172774,6 +172882,7 @@ trets
 tretze
 tretzena
 tretzens
+tretzes
 treu
 treuen
 treure
@@ -174585,6 +174694,7 @@ tupiners
 tupines
 tupinet
 tupinets
+tupins
 tupis
 tupla
 tuples
@@ -177008,6 +177118,7 @@ valines
 valis
 valisa
 valises
+vall
 vallada
 vallades
 valladi
@@ -177044,6 +177155,7 @@ vallesi
 vallesia
 valleta
 vallmanyi
+valls
 valo
 valona
 valones
@@ -180302,6 +180414,7 @@ visor
 visoria
 visories
 visors
+visos
 visque
 visquem
 visquen
@@ -181147,6 +181260,7 @@ vuitens
 vuitmeso
 vuitmil
 vuitmils
+vuits
 vulcania
 vulcanic
 vulga
@@ -181863,6 +181977,7 @@ xapols
 xaponer
 xaponera
 xaponers
+xapons
 xapos
 xapot
 xapota
@@ -184067,6 +184182,7 @@ zepelins
 zeranol
 zeranols
 zero
+zeros
 zeta
 zetes
 zetetic

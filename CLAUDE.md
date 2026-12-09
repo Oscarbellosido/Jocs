@@ -608,6 +608,16 @@ Coses que no s'han de desfer sense entendre-les:
   ni paraules marcades d'antigues o de dialecte. Sense accents (la bola diu
   «A», no «À»), la `l·l` com a `ll`, i de 3 a 10 lletres. Amb els plurals, la
   meitat de les paraules serien «la mateixa amb una S», i la S sortiria a totes.
+- **Les paraules amb dos significats hi van una vegada.** Softcatalà les
+  escriu amb un número (`nit_1`, la de dormir, i `nit_2`, una unitat de
+  lluminositat), i el programa que va fer la llista se les va saltar totes:
+  no hi havia NIT, PAU, SALUT, ORDRE, VALL, BUS, TAXI, BASE, SOTA ni PLOMA.
+  L'usuari ho va veure a L'Estel del 9 de desembre del 2026. Es van afegir
+  aquell dia (70 paraules), juntament amb els femenins que Softcatalà posa
+  entre claudàtors (`actor actora [fem. actriu]`), i les seves formes a
+  `dades/formes.txt` (116). Si mai es refà la llista, s'ha de treure el
+  número del lema, també a `resultats/lt/diccionari.txt`, on surten com a
+  `nits nit_1`.
 - **La QU i la NY van en una sola bola.** Una Q sola no serveix de res i una Y
   gairebé tampoc; així no et queden boles mortes al munt. Per això al
   diccionari només hi ha les paraules que es poden fer amb aquestes fitxes.
