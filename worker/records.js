@@ -382,7 +382,7 @@ const ANUNCIA_DIARI = {
     ? 'el poble al ' + ordinal(11 - p / 100) + ' intent'
     : 'el més a prop: a ' + (400 - p) + ' km (no el va trobar ningú)'],
   // Al Penjat, 800 punts sense cap error i 100 menys per cada error
-  penjat_dia: ['El Penjat', 'penjat.html', p => 'la paraula amb ' + (8 - p / 100) + ((8 - p / 100) === 1 ? ' error' : ' errors')],
+  penjat_dia: ['El Penjat', 'penjat.html', p => (8 - p / 100) + ((8 - p / 100) === 1 ? ' error' : ' errors')],   // «la va guanyar ANA amb 0 errors»
   // A L'Estel, els punts que va arribar a fer en tot el dia
   estel_dia: ["L'Estel", 'estel.html', p => xifra(p) + ' punts'],
   // A La Caixa Forta, 1.000 punts al primer intent i 100 menys per cada intent de mes
@@ -653,6 +653,32 @@ async function anunciaNadal(env) {
   await telegram(env, 'sendMessage', { chat_id: xat, text, parse_mode: 'HTML', disable_web_page_preview: true,
     reply_markup: { inline_keyboard: [[{ text: '🎮 Els jocs', url: WEB }]] } });
 }
+// ===== LA CÒPIA DE SEGURETAT =====
+// Els rècords, les partides del dia, el palmarès, el concurs de Nadal i el xat
+// només eren al KV de Cloudflare: si un dia s'esborraven, no hi havia manera
+// de tornar-los. Cada nit, una feina de GitHub (.github/workflows/copia.yml,
+// scripts/copia-records.mjs) els demana aquí i els desa a la branca «copies»
+// del repositori. Es demanen de tros en tros (`quines` és el començament de
+// les claus, `cursor` on es va quedar l'anterior), que cada petició no pot
+// fer més d'un miler d'operacions al KV. No hi surt res que no sigui ja
+// públic: de qui ha jugat cada partida, només les inicials (el que serveix
+// per a les trampes, el mòbil i la connexió, es queda al KV), i res de les
+// visites ni del bot.
+const COPIA = ['joc:', 'jugat:', 'lliga:', 'nadal:', 'xat'];
+const TROS_COPIA = 300;
+async function trosCopia(env, quines, cursor) {
+  if (!COPIA.includes(quines)) return { quines: COPIA };
+  const r = await env.RECORDS.list({ prefix: quines, cursor: cursor || undefined, limit: TROS_COPIA });
+  const claus = {};
+  await Promise.all(r.keys.filter(k => quines !== 'xat' || k.name === 'xat').map(async k => {
+    let v = await env.RECORDS.get(k.name);
+    if (v == null) return;
+    if (quines === 'jugat:') v = JSON.stringify(llegeixJugat(v).n);
+    claus[k.name] = k.expiration ? { v, fi: k.expiration } : { v };
+  }));
+  return { claus, cursor: r.list_complete ? null : r.cursor || null };
+}
+
 // ===== LES MEDALLES DE SEMPRE =====
 // Cada dilluns es tanca la setmana passada i el podi s'apunta per sempre al
 // palmares (`lliga:palmares`): la copa al primer, la plata i el bronze als
@@ -1172,6 +1198,9 @@ export default {
       l.detall = true;
       return json(l);
     }
+
+    // la còpia de seguretat (la fa GitHub cada nit)
+    if (parts[0] === 'copia' && request.method === 'GET') return json(await trosCopia(env, url.searchParams.get('quines'), url.searchParams.get('cursor')));
 
     // un aparell ha obert un joc per primer cop avui
     if (parts[0] === 'visita' && request.method === 'POST') return apuntaVisita(request, env);

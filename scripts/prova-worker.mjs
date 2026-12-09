@@ -1,4 +1,10 @@
 import worker from '../worker/records.js';
+import { fesCopia } from './copia-records.mjs';
+import { perEscriure } from './restaura-records.mjs';
+import { execFileSync } from 'child_process';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 
 // Les proves de la lliga de sempre fan servir el dia d'avui. Del 30 de
 // novembre al 27 de desembre del 2026 hi ha el concurs de Nadal i la lliga
@@ -918,6 +924,39 @@ ok(!falten.length && !noHiSon.length,
   t += 1000; escriptures = 0; await fes(A, 'POST', '/records/gofra', { nom: 'NOV', punts: 30 });
   ok(escriptures === 0, `les estrelles acumulades de qui no és als 10 no escriuen res (${escriptures})`);
   Date.now = RELLOTGE;
+}
+
+// ===== LA CÒPIA DE SEGURETAT I L'ASSAIG DEL FINAL DEL CONCURS =====
+{
+  Date.now = RELLOTGE;
+  globalThis.fetch = async () => new Response(JSON.stringify({ ok: true, result: true }));
+  store.clear(); meta.clear();
+  const dies = ['2026-12-01', '2026-12-02', '2026-12-24'];
+  for (const d of dies) for (const j of ['gofra_dia', 'penjat_dia', 'estel_dia']) {
+    store.set('joc:' + j + ':' + d, JSON.stringify([{ n: 'ANA', p: 5, t: 1 }, { n: 'BOB', p: 4, t: 2 }, { n: 'CAR', p: 3, t: 3 }]));
+    store.set('jugat:' + j + ':' + d, JSON.stringify({ n: ['ANA', 'BOB', 'CAR', 'DAN'], v: [{ n: 'ANA', a: 'mobilsecret', c: 'abcd1234' }] }));
+  }
+  store.set('joc:tetris', JSON.stringify([{ n: 'TET', p: 5000, t: 1 }]));
+  store.set('lliga:palmares', JSON.stringify([{ setmana: '2026-11-23', podi: [] }]));
+  store.set('xat', JSON.stringify({ dia: '', avui: 0, ultim: 1, m: [{ i: 1, n: 'ANA', m: 'hola', t: 1 }] }));
+  store.set('telegram:xat', '-1001'); store.set('telegram:vigilant', '777'); store.set('visita:2026-12-02:aparell1', '');
+  const demana = async cami => (await worker.fetch(new Request('https://x.dev' + cami), env)).json();
+  const c = await fesCopia(demana);
+  const k = Object.keys(c.claus);
+  ok(c.quantes === 3 * 3 * 2 + 3 && k.includes('joc:tetris') && k.includes('lliga:palmares') && k.includes('xat') && k.includes('jugat:penjat_dia:2026-12-24'),
+     `la còpia porta totes les taules, qui ha jugat, el palmarès i el xat, encara que el KV les doni de dues en dues (${c.quantes})`);
+  ok(!k.some(x => /^telegram:|^visita:/.test(x)) && !JSON.stringify(c.claus).includes('mobilsecret') && JSON.parse(c.claus['jugat:gofra_dia:2026-12-01'].v).length === 4,
+     'i no hi surt res privat: ni el bot, ni les visites, ni el mòbil i la connexió de les trampes (de qui ha jugat, només les inicials)');
+  const ara = 2000000000;
+  const w = perEscriure({ a: { v: '1' }, b: { v: '2', fi: ara + 3600 }, c: { v: '3', fi: ara - 10 } }, ara);
+  ok(w.length === 2 && w[1].expiration === ara + 3600 && !w.some(x => x.key === 'c'), 'per tornar-la al KV, les que ja haurien caducat no es tornen a posar');
+  // l'assaig del final del concurs, amb aquesta còpia
+  const tmp = path.join(os.tmpdir(), 'copia-prova-' + process.pid + '.json');
+  fs.writeFileSync(tmp, JSON.stringify(c.claus));
+  const sortida = execFileSync('node', [new URL('./assaig-nadal.mjs', import.meta.url).pathname, tmp], { encoding: 'utf8' });
+  fs.unlinkSync(tmp);
+  ok(/✓ El concurs es tanca/.test(sortida) && /1\. ANA  90 punts/.test(sortida) && /✓ El bot enviaria al grup/.test(sortida) && /l.ha guanyat ANA amb 90 punts/.test(sortida) && /mode «final»/.test(sortida),
+     "l'assaig del dia 25 tanca el concurs, ANA el guanya amb 90 punts i el bot ho diria una vegada:\n" + sortida.split('\n').slice(0, 6).join('\n'));
 }
 
 console.log(malament ? `\n${malament} coses malament` : '\nel Worker, bé');

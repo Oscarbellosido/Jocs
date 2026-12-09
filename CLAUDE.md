@@ -2329,6 +2329,31 @@ Les proves del Worker van amb `MEMORIA: 0` (sempre el KV de debò), i un bloc
 a part la prova engegada: compta les lectures, i mira que dues partides
 enviades a dues instàncies no es trepitgin.
 
+**La còpia de seguretat** (l'usuari la va demanar el 9 de desembre del 2026):
+els rècords, les partides del dia, qui hi ha jugat, el palmarès, el concurs
+de Nadal i el xat només eren al KV, i si un dia s'esborraven no hi havia
+manera de tornar-los. Ara, **cada nit, GitHub en fa una còpia**
+(`.github/workflows/copia.yml`, a les 3:23 de Greenwich, i es pot engegar a
+mà des de la pestanya *Actions*) i la desa a la **branca `copies`** del
+repositori, a `copia.json`: un commit per dia, i totes les versions d'abans
+s'hi poden recuperar. Si falla, GitHub ho avisa per correu, i si de cop hi ha
+menys de 50 claus no la desa, que no trepitgi la bona amb una de buida.
+- El Worker les dona de tros en tros (`GET /copia?quines=joc:&cursor=...`,
+  `trosCopia`, 300 claus per petició), que cada petició pot fer com a molt
+  un miler d'operacions al KV; ho recull `scripts/copia-records.mjs`.
+- **Només hi va el que ja és públic**: de qui ha jugat (`jugat:`), només les
+  inicials; el mòbil i la connexió de les trampes, les visites i les claus
+  del bot es queden al KV.
+- **Per tornar-la al KV**, només en una emergència:
+  `scripts/restaura-records.mjs copia.json` diu què faria, i amb `--de-debo`
+  i una clau de l'API de Cloudflare ho escriu. Cada clau és una escriptura:
+  amb el pla gratuït, si n'hi ha més de 1.000, s'ha de fer en dos dies.
+- **La mateixa feina fa l'assaig del final del concurs de Nadal**
+  (`scripts/assaig-nadal.mjs`): amb la còpia d'aquella nit, un Telegram de
+  mentida i el rellotge al dia 25, ensenya al registre de la feina qui
+  guanyaria i el missatge que el bot enviaria al grup. El dia 25 això passa
+  una sola vegada i no es pot repetir.
+
 Regles que no s'han de trencar:
 
 - **Sense connexió cap joc no es pot trencar.** Si el Worker no respon, el joc va
@@ -2721,6 +2746,10 @@ comproven el comportament.
 - `node scripts/prova-worker.mjs` — el Worker contra un KV simulat (amb
   `list` i metadades, per a les visites), i el bot de Telegram contra un
   Telegram de mentida (res no surt a internet).
+  També mira la còpia de seguretat (que hi vagi tot i res de privat) i
+  l'assaig del final del concurs de Nadal.
+- `node scripts/assaig-nadal.mjs copia.json` — què passaria el dia 25 amb
+  aquella còpia (la de cada nit és a la branca `copies`).
 - `node scripts/prova-dialeg.mjs` — que el quadre de les inicials es vegi bé a
   tots els jocs.
 - `node scripts/prova-menu.mjs` — que en acabar la partida tots els jocs

@@ -1,0 +1,41 @@
+# La còpia de seguretat dels rècords, cada nit. Demana al Worker tot el que hi
+# ha al KV que no es podria tornar a fer i ho desa a la branca «copies» del
+# repositori (una versió per dia, que es poden recuperar totes). Si falla,
+# GitHub ho avisa per correu. També fa l'assaig del final del concurs de
+# Nadal amb les dades de debò, i el deixa escrit al registre de la feina.
+name: Còpia dels rècords
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: copia
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Baixa la còpia del Worker
+        run: node scripts/copia-records.mjs "$RUNNER_TEMP/copia.json"
+      - name: Assaig del final del concurs de Nadal
+        run: node scripts/assaig-nadal.mjs "$RUNNER_TEMP/copia.json" || true
+      - name: La desa a la branca copies
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd "$RUNNER_TEMP" && rm -rf branca && mkdir branca && cd branca
+          git init -q
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git fetch -q --depth 1 origin copies; then git checkout -q -B copies FETCH_HEAD; else git checkout -q --orphan copies; fi
+          cp "$RUNNER_TEMP/copia.json" copia.json
+          git add copia.json
+          if git diff --cached --quiet; then echo "Res de nou des d'ahir"; else
+            git commit -qm "Còpia dels rècords del $(date -u +%Y-%m-%d)"
+            git push -q origin copies
+          fi
