@@ -613,7 +613,9 @@ async function tancaNadal(env) {
   const avui = diaMadrid(0);
   if (avui <= NADAL.fins || await env.RECORDS.get(CLAU_NADAL + ':final')) return;
   const c = ordena(suma(await llegeixDies(env, diesEntre(NADAL.des, NADAL.fins), NADAL.jocs)));
-  await env.RECORDS.put(CLAU_NADAL + ':final', JSON.stringify({ any: NADAL.any, top: c.slice(0, 10) }));
+  // sencera, i no només els 10 primers: la portada ensenya a cadascú on ha
+  // quedat, i el dia de l'assaig ja n'hi havia 16 (el bot i /nadal en diuen 10)
+  await env.RECORDS.put(CLAU_NADAL + ':final', JSON.stringify({ any: NADAL.any, top: c }));
 }
 // el que torna GET /lliga mentre dura la pausa
 async function lligaNadal(env, avui, nom) {
