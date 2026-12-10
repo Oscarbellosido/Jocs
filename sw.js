@@ -1,4 +1,4 @@
-const CACHE = 'jocs-v218';
+const CACHE = 'jocs-v219';
 const FILES = [
   '/Jocs/',
   '/Jocs/index.html',
@@ -46,6 +46,7 @@ const FILES = [
   '/Jocs/dames.html',
   '/Jocs/botifarra.html',
   '/Jocs/penjat.html',
+  '/Jocs/milio.html',
   '/Jocs/quadres.html',
   '/Jocs/trencaclosques.html',
   '/Jocs/sopa.html',
@@ -95,6 +96,7 @@ const FILES = [
   '/Jocs/thumbs/dames.png',
   '/Jocs/thumbs/botifarra.png',
   '/Jocs/thumbs/penjat.png',
+  '/Jocs/thumbs/milio.png',
   '/Jocs/thumbs/quadres.png',
   '/Jocs/thumbs/trencaclosques.png',
   '/Jocs/thumbs/sopa.png',

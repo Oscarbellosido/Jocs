@@ -77,6 +77,7 @@ const JOCS = {
   penjat:            99999,   // les paraules del dia endevinades, acumulades
   caixa:             99999,   // les caixes del dia obertes, acumulades
   paraula:           99999,   // les paraules del dia endevinades, acumulades
+  milio:          50000000,   // la màquina del milió: els punts d'una partida
 };
 
 // Taules on cadascu surt una sola vegada, amb la seva millor puntuacio. A la
@@ -175,6 +176,7 @@ const FITXA = {
   penjat:          ['El Penjat', 'al Penjat', 'penjat.html'],
   caixa:           ['La Caixa Forta',  'a la Caixa Forta',   'caixa.html'],
   paraula:         ['La Paraula Amagada', 'a la Paraula Amagada', 'paraula.html'],
+  milio:           ['La Màquina del Milió', 'a la Màquina del Milió', 'milio.html'],
 };
 
 const cors = {

@@ -1,6 +1,6 @@
 # Jocs
 
-Vint-i-tres jocs clàssics dels salons recreatius i vint-i-sis que no ho són, fets amb HTML i
+Vint-i-tres jocs clàssics dels salons recreatius i vint-i-set que no ho són, fets amb HTML i
 JavaScript sense cap llibreria. Cada joc és **un sol fitxer** autocontingut
 (menys els diccionaris del Garbuix i de La Impremta, que van a part a `dades/`;
 La Rotllana també fa servir el de La Impremta per a les extres, L'Estel, el del Garbuix, i La Paraula Amagada, el de La Impremta). Pensat per jugar-hi al
@@ -53,7 +53,7 @@ sense (`/records blocs`) i també pel nom de sempre (`/records tetris`).
 Aquest és l'ordre en què surten a la portada: **per any de sortida**, del primer
 al darrer. Si s'hi afegeix un joc, va al lloc que li toca per data, no al final.
 
-### I vint-i-sis que no són de saló
+### I vint-i-set que no són de saló
 
 | Fitxer | Joc | Any |
 |---|---|---|
@@ -61,6 +61,7 @@ al darrer. Si s'hi afegeix un joc, va al lloc que li toca per data, no al final.
 | `dames.html` | Les Dames (les de casa nostra, contra la màquina o dos al mateix mòbil) | 1547 |
 | `botifarra.html` | La Botifarra (el joc de cartes català, de cafè) | s. XIX |
 | `penjat.html` | El Penjat (el de paper de tota la vida, amb un bruixot) | 1894 |
+| `milio.html` | La Màquina del Milió (una màquina de bar de les d'abans, nostra) | 1947 |
 | `sopa.html` | La Sopa de Lletres (la dels diaris i les revistes de passatemps) | 1968 |
 | `caixa.html` | La Caixa Forta (de l'estil del *Mastermind*, amb una del dia) | 1970 |
 | `xifres.html` | Xifres (la prova de números de *Des chiffres et des lettres*) | 1972 |
@@ -1268,6 +1269,63 @@ Coses que no s'han de desfer sense entendre-les:
   `dades/formes.txt`, que es demana després.
 - **La P del teclat de l'ordinador s'escriu**: només fa pausa la P de
   mentida del botó del marcador, com a L'Abecedari. La pausa tapa l'estel.
+
+## La Màquina del Milió: una de les de bar
+
+L'usuari la va demanar el 10 de desembre del 2026: «una màquina del milió de
+les antigues». És **nostra**: no copia cap taula concreta, però té el que
+tenien les de bar dels anys setanta. Va a l'apartat de fora dels salons
+(«del cafè»), amb l'any 1947, que és quan van sortir les primeres amb
+paletes, com els Escacs porten l'any del primer llibre.
+
+- **Dues paletes** (la meitat esquerra o dreta de la taula, o els botons de
+  sota; es poden fer anar totes dues alhora, cada dit la seva), **el
+  llançador** (mantens LLANÇA i el deixes anar: com més estona, més fort; el
+  botó s'encén i batega quan la bola espera, que a La Paraula Amagada
+  l'usuari no veia l'ENVIA), **tres bolets**, **dos triangles de goma** sobre
+  les paletes, **tres carrils a dalt** (passant pels tres, el bonus es
+  multiplica, fins a ×5), **cinc dianes que es tomben** (M I L I O; totes
+  cinc, 100.000 pel multiplicador, i a la segona vegada s'encén la bola extra
+  al forat) i **el forat** de l'esquerra, que xucla la bola i la torna a
+  treure. Tres boles; en perdre'n una es compta **el bonus** a campanades.
+- **Cada milió, una bola extra** (les d'abans donaven una partida gratis).
+- **Campanes en lloc de música**, com les màquines electromecàniques.
+- Els punts de cada cosa són a `PT`. Calibrats amb un jugador automàtic que no
+  apunta: unes 490.000 de mitjana i el milió en 4 partides de 24.
+
+Coses que no s'han de desfer sense entendre-les:
+
+- **La física va a passets de 1/600 de segon** (`pas`, `PAS_MAX`): a tota
+  velocitat la bola fa 4 píxels per pas, menys que el seu radi, i no pot
+  travessar cap paret ni cap paleta. Cada xoc (`xocaSeg`, `xocaCercle`)
+  empeny la bola fora i li treu la velocitat que va contra la paret; a les
+  paletes, es compta la velocitat de la paleta en aquell punt, que és el
+  que fa que una paletada dispari la bola.
+- **El fregament va segons la força del cop**, no a cada passet de contacte:
+  al principi en treia un 4% a cada pas, i rodolant per una guia la bola no
+  passava de 20 px/s. Es quedava quieta sobre les paletes i cap tret no
+  arribava enlloc.
+- **El tros de baix de les guies té la mateixa inclinació que la paleta en
+  repòs** i hi encaixa: s'hi ajuntava més amunt i la bola s'aturava a sobre
+  del cap rodó de la paleta, on picar no fa res.
+- **Les gomes tiren gairebé de pla i reboten poc** (l'empenta la donen
+  elles): tirant per la seva cara, la bola anava d'un triangle a l'altre per
+  sempre a mitja alçada.
+- **Hi ha una guia a dalt a l'esquerra** que torna cap al mig la bola que
+  baixa arran de la paret: sense ella, cada tret fort se n'anava pel carril
+  de fora. I **la guia de sota les dianes** porta la bola cap a la paleta,
+  amb una paret darrere les dianes.
+- **La porta de sobre el carril del llançador** només fa de paret quan la bola
+  baixa i és a sobre (`porta`): deixa sortir, però no tornar a entrar.
+- Si la bola es queda quieta 3 segons lluny de les paletes, una empenta
+  (`aturada`). Si torna a la molla sense sortir, es torna a tirar.
+
+El `scripts/prova-milio.mjs` fa jugar 24 partides a un jugador automàtic
+(que, com una persona, no reacciona sempre igual: fent-ho sempre igual,
+trobava una jugada i la repetia per sempre) i mira que la bola no travessi
+mai cap paret ni s'escoli al carril, que no es quedi mai encallada sense fer
+punts i quants punts es fan. Si es toca la taula, els punts o la física, és
+la primera prova que s'ha de mirar.
 
 ## La Paraula Amagada: cinc lletres, sis intents
 
@@ -2926,6 +2984,12 @@ comproven el comportament.
   tocant: posar i treure colors, esborrar, la combinació repetida, guanyar
   (les dues taules), perdre (0 per a la lliga), desar i continuar, la
   difícil, la pausa i que hi capiga a 320 px.
+- `node scripts/prova-milio.mjs` — que a La Màquina del Milió la bola no
+  travessi mai cap paret, no s'encalli i que la partida s'acabi (un jugador
+  automàtic hi juga 24 partides), quants punts es fan, i cada peça: els
+  trets, les paletes (també aguantar la bola), els bolets, les gomes, les
+  dianes, el forat, els carrils de dalt, el bonus, el milió, el final i la
+  taula, els dits (les dues paletes alhora), LLANÇA, la pausa i les mides.
 - `node scripts/prova-paraula.mjs` — els colors de La Paraula Amagada (també
   amb lletres repetides), que la del dia sigui igual per a tothom i no es
   repeteixi, i que es jugui tocant: lletres, esborrar, la paraula que no

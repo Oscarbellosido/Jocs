@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>La Màquina del Milió</title>
+<style>
+html,body{margin:0;height:100%;background:#0b0a12;color:#fff;font-family:monospace;overflow:hidden}
+body{display:flex;align-items:flex-start;justify-content:center}
+#wrap{width:min(100vw,560px);height:100%;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#hud{flex:none;width:96%;display:flex;justify-content:space-between;align-items:center;padding:6px 0 4px;font-size:12px;gap:4px}
+#screen{flex:1 1 0;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;touch-action:none}
+canvas{max-width:98%;max-height:100%;width:auto;height:auto;touch-action:none;border-radius:6px;box-shadow:0 0 0 3px #4a2a12,0 0 0 6px #23140a}
+#controls{flex:none;width:96%;max-width:480px;display:flex;gap:6px;margin-top:8px}
+button{font:bold 14px monospace;background:#232a33;color:#e8ecf0;border:1px solid #435060;border-radius:8px;height:56px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:0}
+#controls .pala{flex:2.2 1 0;min-width:0;background:#3a1f12;border-color:#a0582a;color:#ffd9b8;font-size:15px}
+#controls .pala.si{background:#a0582a;color:#fff}
+/* LLANÇA: petit i al mig, que no és el que prems sempre; quan la bola espera
+   al carril s'encén i batega (a La Paraula Amagada no es veia l'ENVIA) */
+#controls #b-llanca{flex:1 1 0;min-width:0;font-size:11px;background:#1d2a1f;border-color:#3c7a4c;color:#9fd8a8}
+#controls #b-llanca.llest{background:#3c9a4c;color:#fff;animation:llest 1.1s ease-in-out infinite}
+@keyframes llest{50%{box-shadow:0 0 0 3px rgba(95,208,111,.55)}}
+#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:18px;line-height:1.5;display:none;background:rgba(14,10,20,.96);border:1px solid #a0582a;border-radius:10px;padding:14px 16px;width:88%;max-width:400px;max-height:90%;overflow:auto;box-sizing:border-box;z-index:5}
+#msg small{display:block;margin-top:6px;font-size:13px}
+#msg .bt{display:block;font:bold 15px monospace;text-decoration:none;border-radius:8px;padding:12px 14px;margin:12px auto 0;max-width:280px;color:#1a0e06;background:#ffb347}
+small{flex:none;max-width:94%;font-size:11px;color:#aaa;text-align:center;padding:4px 0 6px}
+#back{background:transparent;border:1px solid #555;color:#aaa;font-size:12px;padding:4px 8px;border-radius:6px;font-family:monospace;cursor:pointer;white-space:nowrap;flex-shrink:0;width:auto;height:auto}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud"><button id="back" onclick="location.href='index.html'">← Tornar</button><span>PUNTS <b id="score">0</b></span><span>BOLA <b id="bola">1/3</b></span><span style="color:#ff0"><b id="best">—</b></span></div>
+  <div id="screen"><canvas id="game" width="800" height="1440"></canvas></div>
+  <div id="controls"><button class="pala" id="b-esq">◀ PALETA</button><button id="b-llanca">LLANÇA</button><button class="pala" id="b-dre">PALETA ▶</button></div>
+  <div id="msg"></div>
+  <small><b style="color:#ddd">Fes punts i no deixis que la bola s'escapi per baix.</b> toca la meitat esquerra o dreta per moure les paletes · mantén LLANÇA i deixa-la anar per treure · teclat: ← → i ESPAI · pausa: P</small>
+</div>
+<script src="records.js"></script>
+<script>
+
+// ===== SO =====
+// Les màquines d'abans no tenien música: tenien tres campanes (la dels 10,
+// la dels 100 i la dels 1.000) i un cop sec quan guanyaves una partida.
+let AC=null,MG=null;
+function aInit(){
+  if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.5;MG.connect(AC.destination)}catch(e){}
+}
+function tone(f,d,type='sine',vol=.2,slide=0,ret=0){
+  if(!AC)return;const t=AC.currentTime+ret,o=AC.createOscillator(),gn=AC.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.linearRampToValueAtTime(Math.max(20,f+slide),t+d);
+  gn.gain.setValueAtTime(vol,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn);gn.connect(MG);o.start(t);o.stop(t+d+.02);
+}
+let ultimaCampana=0;
+const so={
+  campana(n,ret=0){if(!AC)return;const now=AC.currentTime;if(!ret&&now-ultimaCampana<.045)return;ultimaCampana=now;
+    const f=n===0?1568:n===1?1175:880;tone(f,.55,'sine',.12,0,ret);tone(f*2.01,.25,'sine',.04,0,ret)},
+  pala(){aInit();tone(140,.06,'square',.06,-60)},
+  bolet(){tone(320,.07,'square',.06,-160)},
+  goma(){tone(520,.04,'triangle',.06)},
+  diana(){tone(240,.08,'sawtooth',.05,-120)},
+  forat(){tone(200,.25,'triangle',.1,-140)},
+  llanca(c){tone(180+200*c,.18,'sawtooth',.05,300)},
+  perduda(){[392,330,262,196].forEach((f,i)=>tone(f,.22,'triangle',.08,0,i*.13))},
+  cop(){tone(90,.12,'square',.14,-40);tone(60,.18,'sine',.2,0,.02)},
+};
+
+// ===== LA TAULA =====
+// Tot va en unitats de la taula (400 × 720), i el llenç es dibuixa al doble.
+// Una màquina nostra, de l'estil de les dels bars dels anys setanta: no copia
+// cap taula concreta.
+const W=400,H=720,R=9,G=1000;
+const VMAX=2400,PAS_MAX=1/600;
+const CARRIL_X=372,CARRIL_Y=691;
+const segs=[],cercles=[];
+const paret=(ax,ay,bx,by,o={})=>{const s=Object.assign({ax,ay,bx,by,r:0,e:.45},o);segs.push(s);return s};
+const linia=(pts,o)=>{for(let i=0;i<pts.length-1;i++)paret(pts[i][0],pts[i][1],pts[i+1][0],pts[i+1][1],o)};
+// l'arc de dalt: mitja el·lipse de punta a punta
+const ARC=[];for(let i=0;i<=32;i++){const a=Math.PI+Math.PI*i/32;ARC.push([204+184*Math.cos(a),170+130*Math.sin(a)])}
+linia([[20,760],[20,170]]);linia(ARC);linia([[388,170],[388,760]]);
+// el carril del llançador, i la molla al fons
+paret(356,256,356,760);
+paret(356,700,388,700,{e:.1,tipus:'molla'});
+// la porta de sobre el carril: deixa pujar la bola però no baixar-hi
+paret(388,226,356,252,{e:.25,tipus:'porta'});
+// els carrils de dalt (tres llums) i les seves estaques
+const ESTAQUES=[130,180,230,280];
+for(const x of ESTAQUES){paret(x,82,x,112,{r:3,e:.5});}
+const CARRILS=[155,205,255];
+// les guies de sota: el carril de fora (es perd) i el de dins (va a la paleta)
+// El tros de baix de la guia té la mateixa inclinació que la paleta en repòs
+// i hi encaixa tocant el cap rodó: abans s'hi ajuntava una mica més amunt, i
+// la bola s'aturava a sobre del cap de la paleta, on picar no fa res.
+linia([[52,522],[52,598.7],[120.6,637.9]],{r:3,e:.3});
+linia([[324,522],[324,598.7],[255.4,637.9]],{r:3,e:.3});
+cercles.push({x:52,y:522,r:5,e:.7},{x:324,y:522,r:5,e:.7});
+// els dos triangles de goma de sobre les paletes: la cara de dins fa saltar
+const SLING=[[[80,500],[80,572],[112,598]],[[296,500],[296,572],[264,598]]];
+for(const [A,B,C] of SLING){
+  paret(A[0],A[1],B[0],B[1],{r:2,e:.4});paret(B[0],B[1],C[0],C[1],{r:2,e:.4});
+  paret(A[0],A[1],C[0],C[1],{r:3,e:.2,tipus:'goma'});   // rebota poc: l'empenta la dona la goma (cop)
+}
+// els tres bolets
+const BOLETS=[{x:140,y:236},{x:236,y:236},{x:188,y:312}].map(b=>Object.assign(b,{r:22,e:.5,tipus:'bolet',llum:0}));
+cercles.push(...BOLETS);
+// les cinc dianes que es tomben (M I L I O), a la dreta, i les guies de sobre i de sota
+const DIANES=[];
+for(let i=0;i<5;i++){const y=340+i*22;DIANES.push(paret(338,y,338,y+18,{r:3,e:.3,tipus:'diana',i,dreta:true}))}
+// la de sota porta la bola cap al carril de dins (cap a la paleta), i darrere
+// les dianes hi ha una paret, que quan són tombades la bola no s'hi fiqui
+paret(356,300,338,334,{r:2});paret(348,334,348,450,{r:2});paret(356,448,314,490,{r:2});
+// a dalt a l'esquerra, una guia que torna cap al mig la bola que baixa
+// arran de la paret: sense ella, cada tret fort se n'anava pel carril de fora
+paret(20,212,66,258,{r:3,e:.35});
+// el forat de l'esquerra, que xucla la bola i la torna a treure
+const FORAT={x:58,y:300};
+// les paletes: gira al voltant del pern, i el gruix va de 10 a la base a 6 a la punta
+const RB=10,RT=6,VEL_PUJA=30,VEL_BAIXA=15,LLARG=52;
+const PALES=[
+  {px:124,py:648,rest:.52,up:-.45},
+  {px:252,py:648,rest:Math.PI-.52,up:Math.PI+.45},
+].map(p=>Object.assign(p,{ang:p.rest,om:0,premuda:false}));
+
+// ===== LA FÍSICA =====
+// La bola es mou a passets de 1/600 de segon com a molt: a tota velocitat fa
+// 4 píxels per pas, menys que el seu radi, i no pot travessar cap paret (la
+// trampa del tret del Space Invaders). Cada xoc empeny la bola fora i li treu
+// la part de la velocitat que va contra la paret; si la paret es mou (una
+// paleta), es compta la velocitat de la paleta en aquell punt.
+function xocaSeg(b,ax,ay,bx,by,rs,e,sv){
+  const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;
+  let t=l2?((b.x-ax)*dx+(b.y-ay)*dy)/l2:0;t=t<0?0:t>1?1:t;
+  const r=typeof rs==='function'?rs(t):rs;
+  const qx=ax+dx*t,qy=ay+dy*t;
+  let nx=b.x-qx,ny=b.y-qy;const d2=nx*nx+ny*ny,rr=R+r;
+  if(d2>=rr*rr)return null;
+  let d=Math.sqrt(d2);
+  if(d<1e-6){nx=-dy;ny=dx;d=Math.hypot(nx,ny)||1;if(nx*b.vx+ny*b.vy>0){nx=-nx;ny=-ny}}
+  nx/=d;ny/=d;
+  b.x=qx+nx*rr;b.y=qy+ny*rr;
+  let svx=0,svy=0;if(sv){const v=sv(qx,qy);svx=v[0];svy=v[1]}
+  let rvx=b.vx-svx,rvy=b.vy-svy;const vn=rvx*nx+rvy*ny;
+  if(vn<0){rvx-=(1+e)*vn*nx;rvy-=(1+e)*vn*ny;
+    // Fregament de costat, segons la força del cop: rodolant, el cop és
+    // de no res i la bola no frena. Abans en treia un 4% a cada passet de
+    // contacte, i rodolant per una guia la bola no passava de 20 px/s: es
+    // quedava quieta a sobre de les paletes.
+    const tx=-ny,ty=nx,vt=rvx*tx+rvy*ty,fr=Math.min(Math.abs(vt),.1*(1+e)*-vn)*Math.sign(vt);rvx-=fr*tx;rvy-=fr*ty}
+  b.vx=rvx+svx;b.vy=rvy+svy;
+  return {nx,ny,vn};
+}
+function xocaCercle(b,c){
+  let nx=b.x-c.x,ny=b.y-c.y;const d2=nx*nx+ny*ny,rr=R+c.r;
+  if(d2>=rr*rr)return null;
+  const d=Math.sqrt(d2)||1;nx/=d;ny/=d;
+  b.x=c.x+nx*rr;b.y=c.y+ny*rr;
+  const vn=b.vx*nx+b.vy*ny;
+  if(vn<0){b.vx-=(1+c.e)*vn*nx;b.vy-=(1+c.e)*vn*ny}
+  return {nx,ny,vn};
+}
+const puntaDe=p=>[p.px+LLARG*Math.cos(p.ang),p.py+LLARG*Math.sin(p.ang)];
+const gruix=t=>RB+(RT-RB)*t;
+// empeny la bola en la direcció n fins que surti com a mínim a v
+function empeny(b,h,v){const vn=b.vx*h.nx+b.vy*h.ny;if(vn<v){b.vx+=(v-vn)*h.nx;b.vy+=(v-vn)*h.ny}}
+
+// ===== LA PARTIDA =====
+const BOLES=3,MILIO=1e6;
+// Els punts de cada cosa. Calibrats amb un jugador automàtic que no apunta
+// (scripts/prova-milio.mjs): a 1.000 el bolet i 2.500 la diana, fent-ho bé
+// no s'arribava mai al milió.
+const PT={bolet:3000,goma:500,carril:10000,carrilRepetit:1000,carrils:50000,diana:10000,milio:100000,forat:25000,bonus:10000};
+let J,bola,paused=false,llancant=false,carrega=0,aturada=0;
+const timers=[];
+function despres(s,fn){timers.push({t:J.t+s,fn})}
+function nova(){
+  J={t:0,punts:0,bola:1,mult:1,bonus:0,carrils:[0,0,0],bancs:0,extraEncesa:false,extres:0,milions:0,fi:false,rotul:null,pujant:false,ultimForat:-9,ultimCarril:[-9,-9,-9]};
+  timers.length=0;
+  for(const d of DIANES)d.actiu=true;
+  bola={x:CARRIL_X,y:CARRIL_Y,vx:0,vy:0,estat:'carril'};
+  carrega=0;llancant=false;aturada=0;
+  for(const p of PALES){p.ang=p.rest;p.om=0;p.premuda=false}
+  hideMsg();updateHUD();
+}
+function rotul(t,s=1.6,t2=''){J.rotul={t,t2,fins:J.t+s}}
+function punts(n,campana){
+  if(J.fi)return;
+  const abans=J.punts;J.punts+=n;
+  if(campana!==undefined)so.campana(campana);
+  // cada milió, una bola extra (les d'abans donaven una partida)
+  const m=Math.floor(J.punts/MILIO);
+  if(m>J.milions){J.milions=m;J.extres++;so.cop();rotul(m===1?'EL MILIÓ!':m+' MILIONS!',2.2,'BOLA EXTRA')}
+  if(Math.floor(abans/1000)!==Math.floor(J.punts/1000))updateHUD();
+}
+function llanca(){
+  if(bola.estat!=='carril'||J.fi)return;
+  const c=Math.max(.08,carrega);
+  bola.estat='joc';bola.vx=0;bola.vy=-(1050+1450*c);
+  so.llanca(c);carrega=0;
+}
+function perd(){
+  bola.estat='perduda';so.perduda();
+  for(const p of PALES)p.premuda=false;
+  const b=J.bonus*PT.bonus*J.mult;
+  rotul('BONUS '+xifra(b),1.8,J.bonus+' × '+xifra(PT.bonus)+(J.mult>1?' × '+J.mult:''));
+  // el bonus es compta a campanades, com a les d'abans
+  for(let i=0;i<Math.min(J.bonus,12);i++)so.campana(2,.25+i*.09);
+  despres(.4,()=>punts(b));
+  despres(1.9,()=>{
+    J.bonus=0;J.mult=1;J.carrils=[0,0,0];
+    if(J.extres>0){J.extres--;rotul('TORNA A TIRAR',1.6)}
+    else J.bola++;
+    if(J.bola>BOLES){fi();return}
+    bola={x:CARRIL_X,y:CARRIL_Y,vx:0,vy:0,estat:'carril'};updateHUD();
+  });
+}
+function fi(){J.fi=true;bola.estat='fi';updateHUD();finalPartida()}
+
+// Els cops: què passa quan la bola toca cada cosa
+function cop(s,h){
+  // La goma tira gairebé de pla: tirant per la seva cara, que mira una mica
+  // amunt, la bola anava d'un triangle a l'altre per sempre a mitja alçada
+  // (cada cop guanyava just el que perdia per la pujada).
+  if(s.tipus==='goma'){if(-h.vn>140){let kx=h.nx,ky=h.ny+.3;const l=Math.hypot(kx,ky);empeny(bola,{nx:kx/l,ny:ky/l},540);s.llum=J.t;so.goma();punts(PT.goma,1)}}
+  else if(s.tipus==='diana'){
+    if(s.actiu&&-h.vn>50){
+      s.actiu=false;so.diana();punts(PT.diana,2);J.bonus++;
+      if(DIANES.every(d=>!d.actiu)){
+        J.bancs++;punts(PT.milio*J.mult,2);J.bonus+=3;
+        if(J.bancs%2===0&&!J.extraEncesa){J.extraEncesa=true;rotul('MILIO!',1.8,'BOLA EXTRA AL FORAT')}
+        else rotul('MILIO!',1.5,xifra(PT.milio*J.mult));
+        despres(1,aixecaDianes);
+      }
+    }
+  }
+}
+function aixecaDianes(){
+  // no s'aixequen si la bola és just a sobre
+  if(bola.estat==='joc'&&bola.x>320&&bola.y>320&&bola.y<470){despres(.5,aixecaDianes);return}
+  for(const d of DIANES)d.actiu=true;
+}
+function copCercle(c,h){
+  if(c.tipus==='bolet'){empeny(bola,h,720);c.llum=J.t;so.bolet();punts(PT.bolet,1)}
+}
+
+function pas(dt){
+  J.t+=dt;
+  // els temporitzadors (bonus, dianes, forat...)
+  for(let i=timers.length-1;i>=0;i--)if(timers[i].t<=J.t){const f=timers[i].fn;timers.splice(i,1);f()}
+  if(J.fi)return;
+  // les paletes
+  for(const p of PALES){
+    const obj=p.premuda?p.up:p.rest,vel=p.premuda?VEL_PUJA:VEL_BAIXA,ant=p.ang,d=obj-p.ang,m=vel*dt;
+    p.ang=Math.abs(d)<=m?obj:p.ang+Math.sign(d)*m;p.om=(p.ang-ant)/dt;
+  }
+  // la molla
+  if(llancant&&bola.estat==='carril')carrega=Math.min(1,carrega+dt/.9);
+  const b=bola;
+  if(b.estat==='forat'){
+    if(J.t>=b.surt){b.estat='joc';b.vx=300;b.vy=-260;J.ultimForat=J.t;so.goma()}
+    return;
+  }
+  if(b.estat!=='joc')return;
+  b.vy+=G*dt;
+  const f=1-.2*dt;b.vx*=f;b.vy*=f;
+  const v=Math.hypot(b.vx,b.vy);if(v>VMAX){b.vx*=VMAX/v;b.vy*=VMAX/v}
+  b.x+=b.vx*dt;b.y+=b.vy*dt;
+  for(const s of segs){
+    if(s.tipus==='diana'&&!s.actiu)continue;
+    if(s.tipus==='porta'){
+      // només quan baixa i és a sobre de la porta
+      const cr=(s.bx-s.ax)*(b.y-s.ay)-(s.by-s.ay)*(b.x-s.ax);
+      if(!(cr>0&&b.vy>0))continue;
+    }
+    const h=xocaSeg(b,s.ax,s.ay,s.bx,s.by,s.r,s.e);
+    if(h&&s.tipus)cop(s,h);
+  }
+  for(const c of cercles){const h=xocaCercle(b,c);if(h&&c.tipus)copCercle(c,h)}
+  for(const p of PALES){
+    const [tx,ty]=puntaDe(p);
+    xocaSeg(b,p.px,p.py,tx,ty,gruix,.3,(qx,qy)=>[-p.om*(qy-p.py),p.om*(qx-p.px)]);
+  }
+  // els carrils de dalt
+  for(let i=0;i<3;i++){
+    if(Math.abs(b.x-CARRILS[i])<22&&Math.abs(b.y-100)<9&&J.t-J.ultimCarril[i]>.6){
+      J.ultimCarril[i]=J.t;
+      if(!J.carrils[i]){J.carrils[i]=1;J.bonus++;punts(PT.carril,2);
+        if(J.carrils.every(x=>x)){
+          J.mult=Math.min(5,J.mult+1);punts(PT.carrils,2);rotul('BONUS × '+J.mult,1.4);
+          despres(.6,()=>{J.carrils=[0,0,0]});
+        }
+      }else punts(PT.carrilRepetit,1);
+    }
+  }
+  // el forat
+  if(J.t-J.ultimForat>.8&&Math.hypot(b.x-FORAT.x,b.y-FORAT.y)<13&&Math.hypot(b.vx,b.vy)<1000){
+    b.estat='forat';b.x=FORAT.x;b.y=FORAT.y;b.vx=b.vy=0;b.surt=J.t+1.2;so.forat();
+    punts(PT.forat*J.mult,2);J.bonus+=2;
+    if(J.extraEncesa){J.extraEncesa=false;J.extres++;so.cop();rotul('BOLA EXTRA!',1.8)}
+    return;
+  }
+  // ha tornat a la molla sense sortir: es torna a tirar
+  if(b.x>356&&b.y>650&&Math.hypot(b.vx,b.vy)<60){b.estat='carril';b.x=CARRIL_X;b.y=CARRIL_Y;b.vx=b.vy=0;return}
+  // encallada: si fa estona que no es mou i no és a sobre d'una paleta, una empenta
+  if(Math.hypot(b.vx,b.vy)<15&&b.y<600){aturada+=dt;if(aturada>3){aturada=0;b.vx=(b.x<188?1:-1)*220;b.vy=-380}}else aturada=0;
+  // perduda per baix
+  if(b.y>H+2*R)perd();
+}
+
+// ===== EL DIBUIX =====
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+const K=cv.width/W;
+const xifra=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+// La taula pintada es fa un sol cop en un llenç a part, i després només s'enganxa
+const fons=document.createElement('canvas');fons.width=cv.width;fons.height=cv.height;
+function pintaFons(){
+  const g=fons.getContext('2d');g.setTransform(K,0,0,K,0,0);
+  // la fusta del moble i el tauler
+  g.fillStyle='#2a160a';g.fillRect(0,0,W,H);
+  g.save();g.beginPath();g.moveTo(20,H);g.lineTo(20,170);for(const [x,y] of ARC)g.lineTo(x,y);g.lineTo(388,H);g.closePath();g.clip();
+  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#1b1550');gr.addColorStop(.55,'#2b1460');gr.addColorStop(1,'#140c30');
+  g.fillStyle=gr;g.fillRect(0,0,W,H);
+  // els raigs de sol que surten del mig, com als dibuixos dels setanta
+  g.save();g.translate(188,430);
+  for(let i=0;i<24;i++){g.rotate(Math.PI/12);g.fillStyle=i%2?'rgba(255,140,40,.10)':'rgba(255,210,80,.06)';g.beginPath();g.moveTo(0,0);g.lineTo(-30,-460);g.lineTo(30,-460);g.closePath();g.fill()}
+  g.restore();
+  // estrelletes
+  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let i=0;i<70;i++){g.fillStyle='rgba(255,255,255,'+(.15+rnd()*.35)+')';g.fillRect(20+rnd()*340,60+rnd()*620,1.6,1.6)}
+  // el rètol del mig
+  g.save();g.translate(188,430);g.rotate(-.08);
+  g.font='italic 900 44px Georgia, serif';g.textAlign='center';g.textBaseline='middle';
+  g.lineWidth=7;g.strokeStyle='#7a1d0e';g.strokeText('EL MILIÓ',0,0);
+  const gt=g.createLinearGradient(0,-22,0,22);gt.addColorStop(0,'#fff2a8');gt.addColorStop(.5,'#ffb347');gt.addColorStop(1,'#e8601c');
+  g.fillStyle=gt;g.fillText('EL MILIÓ',0,0);
+  g.font='bold 13px Georgia, serif';g.fillStyle='#ffd9a0';g.fillText('★ 1.000.000 ★',0,32);
+  g.restore();
+  // el carril del llançador, més fosc
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(356,170,32,H);
+  // el forat
+  g.fillStyle='#090512';g.beginPath();g.arc(FORAT.x,FORAT.y,12,0,7);g.fill();
+  g.strokeStyle='#c9a227';g.lineWidth=2.5;g.beginPath();g.arc(FORAT.x,FORAT.y,14,0,7);g.stroke();
+  g.font='bold 8px monospace';g.textAlign='center';g.fillStyle='#ffd9a0';g.fillText('FORAT',FORAT.x,FORAT.y-20);
+  // les lletres de les dianes
+  g.font='bold 10px monospace';g.textAlign='right';g.textBaseline='middle';
+  'MILIO'.split('').forEach((l,i)=>{g.fillStyle='#ffd9a0';g.fillText(l,326,349+i*22)});
+  g.restore();
+  // les parets de metall
+  g.lineCap='round';g.lineJoin='round';
+  for(const s of segs){
+    if(s.tipus==='diana'||s.tipus==='porta'||s.tipus==='molla')continue;
+    const amp=s.tipus==='goma'?0:Math.max(3,s.r*2);if(!amp)continue;
+    g.strokeStyle='#5b5f6a';g.lineWidth=amp+2;g.beginPath();g.moveTo(s.ax,s.ay);g.lineTo(s.bx,s.by);g.stroke();
+    g.strokeStyle='#cfd4dc';g.lineWidth=Math.max(1.5,amp-1.5);g.beginPath();g.moveTo(s.ax,s.ay);g.lineTo(s.bx,s.by);g.stroke();
+  }
+  // els triangles de goma: plàstic de color i goma blanca a la cara
+  for(const [A,B,C] of SLING){
+    g.fillStyle='#c2361f';g.beginPath();g.moveTo(...A);g.lineTo(...B);g.lineTo(...C);g.closePath();g.fill();
+    g.fillStyle='#ffd34a';g.beginPath();g.moveTo(A[0]+(C[0]>A[0]?6:-6),A[1]+22);g.lineTo(B[0]+(C[0]>A[0]?5:-5),B[1]-4);g.lineTo(B[0]+(C[0]-B[0])*.6,B[1]+(C[1]-B[1])*.6-6);g.closePath();g.fill();
+    g.strokeStyle='#f4f1e6';g.lineWidth=5;g.beginPath();g.moveTo(...A);g.lineTo(...C);g.stroke();
+  }
+  // les estaques de goma
+  for(const c of cercles)if(!c.tipus){g.fillStyle='#f4f1e6';g.beginPath();g.arc(c.x,c.y,c.r,0,7);g.fill()}
+  // el marc de fusta per sobre
+  g.lineWidth=3;g.strokeStyle='#8a4a1c';g.beginPath();g.moveTo(20,H);g.lineTo(20,170);for(const [x,y] of ARC)g.lineTo(x,y);g.lineTo(388,H);g.stroke();
+}
+pintaFons();
+
+function llum(x,y,r,encesa,col,text){
+  ctx.fillStyle=encesa?col:'rgba(255,255,255,.08)';
+  if(encesa){ctx.shadowColor=col;ctx.shadowBlur=12}
+  ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.shadowBlur=0;
+  ctx.strokeStyle=encesa?'#fff':'rgba(255,255,255,.25)';ctx.lineWidth=1;ctx.stroke();
+  if(text){ctx.fillStyle=encesa?'#1a0e06':'rgba(255,255,255,.45)';ctx.font='bold '+(r>9?10:8)+'px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y+.5)}
+}
+function dibuixa(){
+  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(fons,0,0);
+  ctx.setTransform(K,0,0,K,0,0);
+  const t=J.t,pampa=Math.floor(t*4)%2===0;
+  // els llums dels carrils de dalt
+  CARRILS.forEach((x,i)=>llum(x,100,8,J.carrils[i],'#ffd34a','★'));
+  // el multiplicador del bonus
+  for(let i=1;i<=5;i++)llum(128+(i-1)*30,538,10,J.mult>=i,'#ff8a3a',i+'×');
+  ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillStyle='#ffd9a0';ctx.fillText('BONUS '+xifra(J.bonus*PT.bonus),188,560);
+  // bola extra al forat
+  llum(FORAT.x,FORAT.y+28,7,J.extraEncesa&&pampa,'#5fd06f','');
+  ctx.font='bold 7px monospace';ctx.fillStyle=J.extraEncesa?'#9fffad':'rgba(255,255,255,.35)';ctx.fillText('BOLA EXTRA',FORAT.x,FORAT.y+43);
+  // la porta del carril
+  const pg=segs.find(s=>s.tipus==='porta');
+  ctx.strokeStyle='#cfd4dc';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(pg.ax,pg.ay);ctx.lineTo(pg.bx,pg.by);ctx.stroke();
+  // els bolets
+  for(const b of BOLETS){
+    const fl=t-b.llum<.12;
+    ctx.fillStyle='#7a1d0e';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();
+    ctx.fillStyle=fl?'#fff7c0':'#f4f1e6';ctx.beginPath();ctx.arc(b.x,b.y,b.r-4,0,7);ctx.fill();
+    const gc=ctx.createRadialGradient(b.x-4,b.y-5,2,b.x,b.y,b.r-6);gc.addColorStop(0,fl?'#fff':'#ffcf5a');gc.addColorStop(1,fl?'#ffd34a':'#d9541e');
+    ctx.fillStyle=gc;ctx.beginPath();ctx.arc(b.x,b.y,b.r-7,0,7);ctx.fill();
+    if(fl){ctx.shadowColor='#ffd34a';ctx.shadowBlur=20;ctx.strokeStyle='#ffd34a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.stroke();ctx.shadowBlur=0}
+    ctx.fillStyle='#1a0e06';ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(xifra(PT.bolet),b.x,b.y+.5);
+  }
+  // les gomes que s'il·luminen en saltar
+  for(const s of segs)if(s.tipus==='goma'&&t-(s.llum||-9)<.1){ctx.strokeStyle='#ffd34a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(s.ax,s.ay);ctx.lineTo(s.bx,s.by);ctx.stroke()}
+  // les dianes: dretes, o un llum encès on hi havia la tombada
+  for(const d of DIANES){
+    if(d.actiu){ctx.fillStyle='#ffd34a';ctx.fillRect(d.ax-3,d.ay,7,d.by-d.ay);ctx.fillStyle='#c2361f';ctx.fillRect(d.ax-3,d.ay+5,7,8)}
+    else llum(d.ax,(d.ay+d.by)/2,5,true,'#ffd34a','');
+  }
+  // la molla
+  const my=700+carrega*26;
+  ctx.fillStyle='#8a8f99';for(let y=my;y<H;y+=4)ctx.fillRect(362,y,20,2);
+  ctx.fillStyle='#d8dde4';ctx.fillRect(358,my-4,28,5);
+  // les paletes
+  for(const p of PALES){
+    // dos cercles (la base i la punta) i el tros del mig
+    const [tx,ty]=puntaDe(p),nx=-(ty-p.py)/LLARG,ny=(tx-p.px)/LLARG;
+    const forma=(rb,rt)=>{ctx.beginPath();ctx.arc(p.px,p.py,rb,0,7);ctx.fill();ctx.beginPath();ctx.arc(tx,ty,rt,0,7);ctx.fill();
+      ctx.beginPath();ctx.moveTo(p.px+nx*rb,p.py+ny*rb);ctx.lineTo(tx+nx*rt,ty+ny*rt);ctx.lineTo(tx-nx*rt,ty-ny*rt);ctx.lineTo(p.px-nx*rb,p.py-ny*rb);ctx.closePath();ctx.fill()};
+    ctx.fillStyle='#c2361f';forma(RB,RT);
+    ctx.fillStyle='#f4f1e6';forma(RB-2.5,RT-2.5);
+    ctx.fillStyle='#9aa0aa';ctx.beginPath();ctx.arc(p.px,p.py,3,0,7);ctx.fill();
+  }
+  // la bola, de metall
+  if(bola.estat!=='perduda'&&bola.estat!=='fi'){
+    const b=bola,gb=ctx.createRadialGradient(b.x-3,b.y-4,1,b.x,b.y,R);
+    gb.addColorStop(0,'#ffffff');gb.addColorStop(.35,'#c9ced6');gb.addColorStop(1,'#4c525c');
+    ctx.fillStyle=gb;ctx.beginPath();ctx.arc(b.x,b.y,R,0,7);ctx.fill();
+  }
+  // els rètols grossos
+  if(J.rotul&&t<J.rotul.fins){
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='rgba(10,6,20,.78)';ctx.fillRect(40,170,296,J.rotul.t2?70:50);
+    ctx.font='900 26px Georgia, serif';ctx.fillStyle=pampa?'#fff2a8':'#ffb347';ctx.fillText(J.rotul.t,188,195);
+    if(J.rotul.t2){ctx.font='bold 12px monospace';ctx.fillStyle='#ffd9a0';ctx.fillText(J.rotul.t2,188,224)}
+  }
+  if(bola.estat==='carril'&&!J.fi&&Math.floor(t*2)%2===0){
+    ctx.save();ctx.translate(372,600);ctx.rotate(-Math.PI/2);ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillStyle='#9fffad';ctx.fillText('LLANÇA ▲',0,4);ctx.restore();
+  }
+  if(paused&&!J.fi){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);ctx.font='bold 28px monospace';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('PAUSA',W/2,H/2)}
+  document.getElementById('b-llanca').classList.toggle('llest',bola.estat==='carril'&&!J.fi);
+}
+
+// ===== EL BUCLE =====
+let ultim=performance.now();
+function bucle(ara){
+  let dt=Math.min(.05,(ara-ultim)/1000);ultim=ara;
+  if(!paused&&!J.fi){const n=Math.ceil(dt/PAS_MAX);for(let i=0;i<n;i++)pas(dt/n)}
+  dibuixa();
+  requestAnimationFrame(bucle);
+}
+
+// ===== ELS CONTROLS =====
+// Les paletes: la meitat esquerra o dreta de la taula, o els botons de sota.
+// Es poden fer anar totes dues alhora (cada dit porta la seva).
+const dits=new Map(),tecla=[false,false],boto=[false,false];
+function actualitzaPales(){
+  const qui=[tecla[0]||boto[0],tecla[1]||boto[1]];
+  for(const s of dits.values())qui[s]=true;
+  PALES.forEach((p,i)=>{
+    const vol=qui[i]&&!paused&&!J.fi&&bola.estat!=='perduda';
+    if(vol&&!p.premuda)so.pala();
+    p.premuda=vol;
+  });
+  document.getElementById('b-esq').classList.toggle('si',PALES[0].premuda);
+  document.getElementById('b-dre').classList.toggle('si',PALES[1].premuda);
+}
+cv.addEventListener('pointerdown',e=>{
+  e.preventDefault();aInit();
+  if(paused){posaPausa(false);return}
+  const r=cv.getBoundingClientRect();dits.set(e.pointerId,e.clientX<r.left+r.width/2?0:1);
+  try{cv.setPointerCapture(e.pointerId)}catch(er){}
+  actualitzaPales();
+});
+const deixa=e=>{if(dits.delete(e.pointerId))actualitzaPales()};
+cv.addEventListener('pointerup',deixa);cv.addEventListener('pointercancel',deixa);
+function botoPala(id,i){
+  const b=document.getElementById(id);
+  b.addEventListener('pointerdown',e=>{e.preventDefault();aInit();if(paused)posaPausa(false);boto[i]=true;try{b.setPointerCapture(e.pointerId)}catch(er){}actualitzaPales()});
+  const fora=()=>{boto[i]=false;actualitzaPales()};
+  b.addEventListener('pointerup',fora);b.addEventListener('pointercancel',fora);
+}
+botoPala('b-esq',0);botoPala('b-dre',1);
+const bl=document.getElementById('b-llanca');
+bl.addEventListener('pointerdown',e=>{e.preventDefault();aInit();if(paused)posaPausa(false);llancant=true;try{bl.setPointerCapture(e.pointerId)}catch(er){}});
+const deixaLlanca=()=>{if(llancant){llancant=false;llanca()}};
+bl.addEventListener('pointerup',deixaLlanca);bl.addEventListener('pointercancel',()=>{llancant=false;carrega=0});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('keydown',e=>{
+  aInit();
+  if(e.code==='KeyP'||e.key==='Escape'){posaPausa(!paused);return}
+  if(J.fi){if(e.key==='Enter'){nova()}return}
+  if(paused)return;
+  if(e.code==='ArrowLeft'||e.code==='KeyZ'||e.code==='ShiftLeft'){e.preventDefault();tecla[0]=true;actualitzaPales()}
+  else if(e.code==='ArrowRight'||e.code==='KeyM'||e.code==='ShiftRight'){e.preventDefault();tecla[1]=true;actualitzaPales()}
+  else if(e.code==='Space'||e.code==='ArrowDown'||e.code==='Enter'){e.preventDefault();llancant=true}
+});
+document.addEventListener('keyup',e=>{
+  if(e.code==='ArrowLeft'||e.code==='KeyZ'||e.code==='ShiftLeft'){tecla[0]=false;actualitzaPales()}
+  else if(e.code==='ArrowRight'||e.code==='KeyM'||e.code==='ShiftRight'){tecla[1]=false;actualitzaPales()}
+  else if(e.code==='Space'||e.code==='ArrowDown'||e.code==='Enter')deixaLlanca();
+});
+function posaPausa(v){
+  if(J.fi)return;paused=v;
+  if(v){dits.clear();tecla[0]=tecla[1]=boto[0]=boto[1]=false;llancant=false}
+  actualitzaPales();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!J.fi)posaPausa(true)});
+
+// ===== EL MARCADOR I EL FINAL =====
+const JOC='milio';
+let bestScore=Records.local(JOC);
+Records.pintaMillor(JOC,document.getElementById('best'));
+function updateHUD(){
+  document.getElementById('score').textContent=xifra(J.punts);
+  document.getElementById('bola').textContent=Math.min(J.bola,BOLES)+'/'+BOLES+(J.extres?' +'+J.extres:'');
+  if(J.punts>bestScore){bestScore=J.punts;Records.desaLocal(JOC,J.punts)}
+  Records.marcador(JOC,document.getElementById('best'),J.punts);
+}
+function msg(t){const m=document.getElementById('msg');m.innerHTML=t;m.style.display='block'}
+function hideMsg(){document.getElementById('msg').style.display='none'}
+async function finalPartida(){
+  const cap='<div style="color:#ffb347">FI DE LA PARTIDA</div><div style="font-size:26px;margin:4px 0">'+xifra(J.punts)+'</div>'+
+    (J.milions?'<small style="color:#9fffad">'+(J.milions===1?'has fet el milió!':'has fet '+J.milions+' milions!')+'</small>':'<small style="color:#aaa">el milió dona una bola extra</small>');
+  msg(cap+'<div style="color:#888;font-size:12px;margin:8px 0">…</div>');
+  const r=await Records.fiPartida(JOC,J.punts);
+  msg(cap+(r.posicio?'<small style="color:#ff0">Ets el número '+r.posicio+'!</small>':'')+
+    '<div style="margin:10px 0">'+r.html+'</div>'+
+    '<a href="#" class="bt" id="f-torna">TORNA A JUGAR</a>'+Records.peuFinal('o prem ENTER per tornar a jugar'));
+  const a=document.getElementById('f-torna');if(a)a.addEventListener('click',e=>{e.preventDefault();aInit();nova()});
+  Records.pintaMillor(JOC,document.getElementById('best'),J.punts);
+}
+
+nova();
+requestAnimationFrame(bucle);
+// En entrar al joc, els rècords uns segons, com les màquines de debò.
+Records.pantallaInicial(JOC,()=>paused=true,()=>paused=false);
+</script>
+</body>
+</html>
