@@ -1280,6 +1280,11 @@ Coses que no s'han de desfer sense entendre-les:
   `dades/formes.txt`, que es demana després.
 - **La P del teclat de l'ordinador s'escriu**: només fa pausa la P de
   mentida del botó del marcador, com a L'Abecedari. La pausa tapa l'estel.
+- **El quadre de les trobades fa tres ratlles i les altres queden a sota**:
+  s'hi ha de lliscar el dit. L'usuari va dir XARXA, el joc li va dir que ja
+  la tenia i no la veia enlloc. Ara, quan en trobes una o en repeteixes una,
+  el quadre hi corre sol i la fa brillar (`ensenya`), i a sota diu quantes
+  n'hi ha d'amagades a dalt i a sota (`#mes`, `mesAmagades`).
 
 ## La Màquina del Milió: una de les de bar
 

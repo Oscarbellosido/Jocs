@@ -41,7 +41,7 @@ const Records = (() => {
     'tresor.html':        ['2026-11-07T22:10Z', 'setze proves en lloc de deu, més difícils i amb només dues pistes'],
     'abecedari.html':     ['2026-12-01T20:10Z', 'la roda d\'avui ja no es pot aturar: el rellotge corre sempre'],
     'paraula.html':       ['2026-12-10T13:10Z', 'el botó ENVIA es veu i s\'encén quan tens les cinc lletres'],
-    'estel.html':         ['2026-12-10T19:40Z', 'ara valen també això, aquí, sempre, amb, doncs i companyia'],
+    'estel.html':         ['2026-12-10T20:30Z', 'valen també això, aquí, sempre...; i les trobades de sota del quadre es veuen'],
   };
   const DIES_NOVETAT = 14;
   // ---- qui hi entra per primer cop ----

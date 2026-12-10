@@ -18,6 +18,12 @@ body{display:flex;align-items:flex-start;justify-content:center}
 #trobades{flex:none;width:94%;box-sizing:border-box;max-height:58px;overflow:auto;font-size:12px;line-height:1.5;color:#c9d2f5;background:#141b3a;border:1px solid #2a3566;border-radius:8px;padding:4px 8px;margin:2px 0}
 #trobades .estel{color:#ffd96b;font-weight:bold}
 #trobades .cap{color:#6f7bab}
+/* la paraula que acabes de trobar, o la que ja tenies i has tornat a dir,
+   brilla un moment: el quadre hi corre sol, que les de sota no es veien */
+#trobades span.ara{animation:ara 1.6s ease-out}
+@keyframes ara{0%,40%{background:#ffd96b;color:#141b3a;border-radius:4px}100%{background:transparent}}
+#mes{flex:none;font-size:11px;color:#8f9bd0;margin:-1px 0 1px;min-height:0}
+#mes:empty{display:none}
 #paraula{flex:none;height:38px;display:flex;align-items:center;justify-content:center;font:bold 26px monospace;letter-spacing:.08em;color:#fff;max-width:96%;overflow:hidden;white-space:nowrap}
 #paraula .c{color:#ffd96b}
 #paraula .no{color:#5a6390}
@@ -72,6 +78,7 @@ body.clar #barra i{background:#d3daf0}
 body.clar #trobades{color:#2a346a;background:#fff;border-color:#c5cdea}
 body.clar #trobades .estel{color:#9a5f00}
 body.clar #trobades .cap{color:#7a85b5}
+body.clar #mes{color:#4a5590}
 body.clar #paraula{color:#18204a}
 body.clar #paraula .c{color:#b06e00}
 body.clar #paraula .no{color:#a6aed0}
@@ -97,6 +104,7 @@ body.clar #enllacos a{color:#3f4f95}
   <div id="lider"></div>
   <div id="rang"><b id="nomrang">POLS D'ESTEL</b><div id="barra"></div></div>
   <div id="trobades"><span class="cap">encara no n'has trobat cap</span></div>
+  <div id="mes"></div>
   <div id="paraula"><span class="cursor"></span></div>
   <div id="screen"><svg id="estel" viewBox="-150 -150 300 300"></svg><div id="pausa">PAUSA</div></div>
   <div id="accions"><button id="b-esborra">ESBORRA</button><button id="b-envia">ENVIA</button><button id="b-barreja">BARREJA</button></div>
@@ -360,7 +368,7 @@ function envia(){
   if(w.length<3)err='Massa curta: han de tenir 3 lletres o més';
   else if([...w].some(c=>!E.lletres.includes(c)))err='Hi ha una lletra que no és de l\'estel';
   else if(!w.includes(P.c))err='Falta la lletra del mig: '+P.c.toUpperCase();
-  else if(P.trobades.includes(w))err='Aquesta ja la tens';
+  else if(P.trobades.includes(w)){err='Aquesta ja la tens';ensenya(w)}
   else if(!E.sol.includes(w))err='No és al diccionari';
   if(err){avisa(err);so.mal();tremola();escrit='';setTimeout(pintaParaula,250);return}
   const abans=rangDe(puntsP(),maxPunts());
@@ -368,11 +376,30 @@ function envia(){
   const p=puntsDe(w,E.S),estel=mascara(w)===E.S;
   if(estel){so.estel();avisa('PARAULA ESTEL! '+nomDe(w).toUpperCase()+' · +'+p,'#ffd96b')}
   else{so.be(p);avisa((p>=5?'Molt bé! ':'Bé! ')+nomDe(w).toUpperCase()+' · +'+p,'#9dff8a')}
-  escrit='';pintaTot();
+  escrit='';pintaTot();ensenya(w);
   const ara=rangDe(puntsP(),maxPunts());
   if(ara>abans){setTimeout(()=>{so.rang();avisa('Ara ets '+RANGS[ara][1]+'!','#ffd96b')},900);enviaPunts(true)}
   if(P.trobades.length===E.sol.length){setTimeout(()=>{avisa('LES TENS TOTES!','#ffd96b');enviaPunts(true);finalPartida()},1200)}
 }
+// El quadre de les trobades fa tres ratlles i les altres queden a sota: s'hi
+// ha de lliscar el dit. L'usuari va dir XARXA, li va dir que ja la tenia i no
+// la veia enlloc. Ara el quadre corre fins a la paraula i la fa brillar, i a
+// sota diu quantes n'hi ha d'amagades.
+function ensenya(w){
+  const el=document.querySelector('#trobades [data-w="'+w+'"]');if(!el)return;
+  const tr=$('trobades');
+  tr.scrollTop=Math.max(0,el.offsetTop-tr.offsetTop-tr.clientHeight/2+el.offsetHeight/2);
+  el.classList.remove('ara');void el.offsetWidth;el.classList.add('ara');
+  mesAmagades();
+}
+function mesAmagades(){
+  const tr=$('trobades'),m=$('mes');if(!tr||!m)return;
+  const caixa=tr.getBoundingClientRect();let dalt=0,baix=0;
+  tr.querySelectorAll('[data-w]').forEach(x=>{const r=x.getBoundingClientRect();if(r.bottom<caixa.top+4)dalt++;else if(r.top>caixa.bottom-4)baix++});
+  m.textContent=!dalt&&!baix?'':(baix?'▼ '+baix+' més a sota':'')+(dalt&&baix?' · ':'')+(dalt?'▲ '+dalt+' més a dalt':'')+' · llisca el quadre';
+}
+addEventListener('DOMContentLoaded',()=>{const t=document.getElementById('trobades');if(t)t.addEventListener('scroll',mesAmagades,{passive:true})});
+if(document.getElementById('trobades'))document.getElementById('trobades').addEventListener('scroll',mesAmagades,{passive:true});
 function esborra(){if(!jugant()||!escrit)return;escrit=escrit.slice(0,-1);pintaParaula()}
 function barreja(){
   if(!jugant())return;
@@ -405,7 +432,8 @@ function pintaTot(){
   $('nomrang').textContent=P.trobades.length===E.sol.length?'TOTES!':RANGS[r][1];
   $('barra').innerHTML=RANGS.map((x,i)=>'<i class="'+(i<=r&&i>0?'si':'')+'" title="'+x[1]+'"></i>').slice(1).join('');
   const tr=$('trobades');
-  tr.innerHTML=P.trobades.length?P.trobades.slice().sort((a,b)=>a.localeCompare(b,'ca')).map(w=>'<span class="'+(mascara(w)===E.S?'estel':'')+'">'+nomDe(w)+'</span>').join(' · '):'<span class="cap">encara no n\'has trobat cap</span>';
+  tr.innerHTML=P.trobades.length?P.trobades.slice().sort((a,b)=>a.localeCompare(b,'ca')).map(w=>'<span data-w="'+w+'" class="'+(mascara(w)===E.S?'estel':'')+'">'+nomDe(w)+'</span>').join(' · '):'<span class="cap">encara no n\'has trobat cap</span>';
+  mesAmagades();
   pintaEstel();pintaParaula();
   Records.desaLocal(JOC,pts);
   Records.marcador(taulaDia(dia),$('best'),pts);
