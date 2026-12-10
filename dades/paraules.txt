@@ -10,6 +10,9 @@
 # obsoletes, arcaiques o dialectals; sense accents ni diéresis (cançó ->
 # canço), la l·l com a ll, de 3 a 10 lletres, i nomes les que es poden
 # fer amb les fitxes del joc (la Q nomes com a QU i la Y nomes com a NY).
+# A mes, uns 140 pronoms, determinants, adverbis, preposicions, conjuncions
+# i interjeccions corrents (aixo, aquest, aqui, sempre, amb, doncs, hola...),
+# triats a ma: per a L'Estel, que l'usuari hi va trobar a faltar AIXO.
 # Les linies que comencen amb # no son paraules.
 aalenia
 aaleniana
@@ -66,6 +69,7 @@ abancalar
 abanderar
 abando
 abandonar
+abans
 abaratir
 abarbetar
 abarelix
@@ -828,6 +832,7 @@ acevaltrat
 acexamat
 acheulia
 acheuliana
+aci
 acianopsia
 acianotic
 acianotica
@@ -1508,6 +1513,7 @@ adherir
 adhesio
 adhesiu
 adhesiva
+adhuc
 adi
 adiabatic
 adiabatica
@@ -2864,8 +2870,10 @@ aixereta
 aixerriar
 aixeta
 aixeteria
+aixi
 aixinglo
 aixinguer
+aixo
 aixol
 aixoll
 aixopluc
@@ -3393,6 +3401,7 @@ alertador
 alertadora
 alertar
 alerç
+aleshores
 alesiada
 alesiat
 aleta
@@ -3600,6 +3609,7 @@ algoritme
 algoritmia
 algoritmic
 algrafia
+algu
 alguairenc
 alguatzil
 alguenyer
@@ -3608,7 +3618,10 @@ alguer
 algueres
 algueresa
 alguero
+algun
+alguna
 algutzir
+alhora
 ali
 aliable
 aliaca
@@ -3728,6 +3741,7 @@ aljubar
 aljuber
 aljubera
 all
+alla
 allada
 allagostat
 allancejar
@@ -3807,6 +3821,7 @@ allevadis
 allevament
 allevança
 allevar
+alli
 alliaci
 alliacia
 alliaria
@@ -4000,6 +4015,7 @@ almego
 almeixia
 almenara
 almenarenc
+almenys
 almeraita
 almerienc
 almerienca
@@ -4210,7 +4226,9 @@ altocumul
 altoestrat
 altonuvol
 altra
+altrament
 altre
+altri
 altruisme
 altruista
 altura
@@ -4448,6 +4466,7 @@ amazonic
 amazonica
 amazonita
 amaçar
+amb
 ambages
 ambaixada
 ambaixador
@@ -4455,6 +4474,7 @@ ambari
 ambarina
 ambarvals
 ambazona
+ambdos
 ambenoni
 amberlita
 ambicio
@@ -4553,6 +4573,7 @@ amelogen
 amelogena
 amelonada
 amelonat
+amen
 amena
 amenaça
 amenaçada
@@ -5045,6 +5066,7 @@ amuletic
 amuletica
 amullerar
 amunionar
+amunt
 amuntanyar
 amuntegar
 amunter
@@ -5809,6 +5831,7 @@ anisotrop
 anisotropa
 anisset
 anisuria
+anit
 anitis
 anivellar
 aniversari
@@ -6560,6 +6583,7 @@ aortorrexi
 aortotomia
 aotid
 aotus
+apa
 apadana
 apadrinar
 apafant
@@ -7186,10 +7210,15 @@ aqueducte
 aqueferar
 aquela
 aquelarre
+aquell
+aquella
 aquemenida
 aqueni
 aqueratosi
+aquest
+aquesta
 aqueu
+aqui
 aquicluda
 aquiclude
 aquicola
@@ -7895,6 +7924,7 @@ arrambatge
 arramblar
 arramellar
 arramiment
+arran
 arranada
 arranament
 arranar
@@ -9721,6 +9751,7 @@ aval
 avalador
 avaladora
 avalar
+avall
 avaller
 avallera
 avalot
@@ -9739,6 +9770,7 @@ avance
 avancivol
 avancivola
 avanet
+avant
 avantatge
 avantatjar
 avantatjos
@@ -9848,6 +9880,7 @@ aviari
 aviaria
 aviastra
 aviastre
+aviat
 aviciador
 aviciadora
 aviciadura
@@ -9930,6 +9963,7 @@ avortar
 avorti
 avortista
 avorto
+avui
 avulsio
 avulsiu
 avulsiva
@@ -10269,6 +10303,7 @@ bagulada
 bagulaire
 baguler
 bagulera
+bah
 bahaisme
 bahaista
 bahamia
@@ -11613,6 +11648,7 @@ bemegrida
 bemetizida
 bemiparina
 bemoll
+ben
 bena
 benafecta
 benafecte
@@ -15232,6 +15268,7 @@ cactiforme
 cactoide
 cactus
 cacuminal
+cada
 cadaf
 cadafal
 cadafalet
@@ -15243,6 +15280,9 @@ cadarn
 cadarnos
 cadarnosa
 cadars
+cadascu
+cadascun
+cadascuna
 cadastral
 cadastre
 cadaver
@@ -16945,6 +16985,7 @@ caragoli
 caragolina
 caragros
 caragrossa
+carai
 caraisme
 caraita
 caral
@@ -16955,6 +16996,7 @@ carallarga
 carallet
 carallot
 caralluma
+caram
 caramasera
 carambola
 caramboler
@@ -22682,6 +22724,7 @@ correnteig
 correnter
 correntera
 correntia
+corrents
 corrença
 correr
 correra
@@ -24339,6 +24382,7 @@ damnificat
 damnos
 damnosa
 damper
+damunt
 dan
 dana
 danablu
@@ -24474,6 +24518,7 @@ dauradora
 dauradura
 daurar
 daurat
+davall
 davallada
 davallador
 davallant
@@ -24492,6 +24537,7 @@ deambulant
 deambular
 deanol
 debacle
+debades
 debanador
 debanadora
 debanall
@@ -25117,6 +25163,7 @@ demostrar
 demostrat
 demotic
 demotica
+dempeus
 demudar
 demulcent
 dena
@@ -25391,6 +25438,7 @@ dertusa
 dertusana
 dervis
 dervix
+des
 desabellar
 desabillar
 desabonar
@@ -26239,6 +26287,7 @@ despotisme
 despreci
 despreciar
 desprendre
+despres
 despresa
 desprisar
 desprofit
@@ -26287,11 +26336,13 @@ desservir
 desset
 dessete
 dessetena
+dessobre
 dessocar
 dessolar
 dessolcar
 dessoldar
 dessorrar
+dessota
 dessuador
 dessuadora
 dessuament
@@ -28225,6 +28276,7 @@ donataria
 donatisme
 donatista
 donatiu
+doncs
 donegal
 donejar
 donepezil
@@ -28633,6 +28685,7 @@ duramater
 duramen
 duran
 duranguita
+durant
 durar
 duratiu
 durativa
@@ -29431,6 +29484,8 @@ elitista
 elitre
 elitrocele
 elixir
+ell
+ella
 ellagic
 ellagica
 ellebor
@@ -30312,6 +30367,7 @@ encapsular
 encapullar
 encaputxar
 encapçalar
+encara
 encaradis
 encarament
 encarar
@@ -30594,10 +30650,12 @@ endaortic
 endaortica
 endarc
 endarca
+endarrere
 endarrerir
 endarteri
 endauada
 endauat
+endavant
 endegador
 endegadora
 endegament
@@ -30635,6 +30693,7 @@ endidada
 endidat
 endimoniar
 endimoniat
+endins
 endinsar
 endinyar
 endiometre
@@ -30922,6 +30981,7 @@ enfonsar
 enfony
 enfonyall
 enfonyar
+enfora
 enforada
 enforat
 enforatar
@@ -31123,6 +31183,7 @@ engrunsar
 engrut
 engrutar
 enguantar
+enguany
 engueri
 enguerina
 enguerrar
@@ -31166,6 +31227,8 @@ enjullar
 enjuncar
 enlacrar
 enlairar
+enlaire
+enlla
 enllacada
 enllacar
 enllaminir
@@ -31193,6 +31256,7 @@ enllistar
 enllitar
 enllitegar
 enlliçar
+enlloc
 enllocar
 enllomar
 enllorar
@@ -31209,6 +31273,7 @@ enllumenat
 enllunada
 enllunat
 enllustrar
+enmig
 ennassada
 ennassat
 ennavegar
@@ -31335,6 +31400,7 @@ enreixat
 enrellador
 enrellar
 enrenou
+enrere
 enretirar
 enreular
 enrevessat
@@ -31416,6 +31482,7 @@ enseguir
 ensellar
 ensemble
 ensementar
+ensems
 ensenderar
 ensenya
 ensenyable
@@ -31675,6 +31742,7 @@ entranyada
 entranyat
 entrapar
 entrar
+entre
 entreacte
 entrebadar
 entrebanc
@@ -31752,6 +31820,7 @@ entreson
 entresuar
 entresuor
 entretall
+entretant
 entretela
 entretelar
 entretemps
@@ -31859,6 +31928,7 @@ envergida
 envergit
 enverinar
 envermenat
+envers
 enversador
 enversar
 envescada
@@ -31947,6 +32017,7 @@ enzimuria
 enzootia
 enzootic
 enzootica
+ença
 eocambria
 eoce
 eocena
@@ -36056,6 +36127,7 @@ excelsitud
 excentric
 excentrica
 excepcio
+excepte
 exceptuar
 excernent
 exces
@@ -38561,6 +38633,7 @@ finor
 finougric
 finougrica
 finqueta
+fins
 finta
 fintar
 fiola
@@ -40813,6 +40886,8 @@ gaifobica
 gaig
 gaiol
 gaiola
+gaire
+gairebe
 gairo
 gaironet
 gaita
@@ -41931,6 +42006,7 @@ genovesa
 genovesi
 genovesina
 genovi
+gens
 gent
 gentada
 gentalla
@@ -43462,6 +43538,7 @@ gratil
 gratilet
 gratinador
 gratinar
+gratis
 gratitud
 gratuit
 gratuita
@@ -45922,6 +45999,7 @@ hodologia
 hodometre
 hodoscopi
 hodoteca
+hola
 holagog
 holagoga
 holanda
@@ -45995,6 +46073,7 @@ holotric
 holoturia
 holozoic
 holozoica
+hom
 homalozou
 homaluria
 home
@@ -46379,6 +46458,7 @@ huracanada
 huracanat
 hureaulita
 huri
+hurra
 hurrita
 hussar
 husseini
@@ -51569,6 +51649,7 @@ llavorejar
 llavorer
 llavorera
 llavoreta
+llavors
 llavutxada
 llavutxar
 llaç
@@ -52308,6 +52389,7 @@ lluquer
 lluquera
 lluquet
 lluqueta
+llur
 llusc
 llusca
 llussiar
@@ -53061,6 +53143,7 @@ mahometana
 mahometic
 mahometica
 mahonia
+mai
 maia
 maialenc
 maialenca
@@ -53216,6 +53299,7 @@ malaxadora
 malaxar
 malbarat
 malbaratar
+malbe
 malbo
 malbona
 malcaiguda
@@ -53344,6 +53428,7 @@ malgironat
 malgores
 malgoresa
 malgra
+malgrat
 malgratenc
 malguany
 malgustos
@@ -55355,6 +55440,7 @@ mentorar
 mentorat
 mentoratge
 mentoria
+mentre
 mentulagra
 mentulat
 menu
@@ -56109,6 +56195,7 @@ meu
 meuca
 meula
 meulo
+meva
 mevinfos
 mexazolam
 mexenona
@@ -56512,6 +56599,7 @@ milanenca
 milanes
 milanesa
 milano
+milanta
 milazzia
 milazziana
 mildiu
@@ -57166,6 +57254,7 @@ mitjanet
 mitjaneta
 mitjania
 mitjanit
+mitjançant
 mitjançar
 mitjapoma
 mitjapunta
@@ -57566,6 +57655,7 @@ molsuda
 molsudet
 molsudeta
 molsut
+molt
 molta
 molto
 moltonada
@@ -60147,6 +60237,7 @@ nina
 ninada
 ninesa
 nineta
+ningu
 ninhidrina
 ninivita
 ninja
@@ -60411,6 +60502,7 @@ nomenable
 nomenament
 nomenar
 nomer
+nomes
 nomina
 nominacio
 nominal
@@ -60558,9 +60650,11 @@ nostalgic
 nostalgica
 nostoc
 nostocal
+nostra
 nostrada
 nostramo
 nostrat
+nostre
 nota
 notable
 notacant
@@ -66456,6 +66550,7 @@ pertinent
 pertinença
 pertocar
 pertorbar
+pertot
 pertret
 pertubacio
 pertus
@@ -68446,6 +68541,7 @@ pobrissona
 pobrus
 pobrussa
 poc
+poca
 pocapena
 pocatraça
 pocio
@@ -69602,6 +69698,7 @@ potro
 potros
 potrosa
 potsdamia
+potser
 potto
 potxo
 pou
@@ -70706,6 +70803,7 @@ pronuncia
 pronunciar
 pronunciat
 prooxidant
+prop
 propa
 propaclor
 propadie
@@ -71019,6 +71117,7 @@ proturc
 proturca
 protutor
 protutora
+prou
 proustia
 proustiana
 proustita
@@ -71762,6 +71861,7 @@ quadrupla
 quadruplet
 quadruplex
 quadrupol
+qual
 qualificar
 qualificat
 qualitat
@@ -71773,6 +71873,9 @@ qualladora
 quallallet
 quallar
 qualsevol
+quan
+quant
+quanta
 quantia
 quantic
 quantica
@@ -71832,6 +71935,7 @@ quartil
 quartilla
 quarto
 quasar
+quasi
 quasierror
 quassacio
 quassia
@@ -71848,6 +71952,7 @@ quatreta
 quatriada
 quazepam
 qubba
+que
 queb
 quebeques
 quebequesa
@@ -71888,6 +71993,7 @@ queixut
 quelacio
 quelant
 quelat
+quelcom
 quelet
 quelicer
 quelicerat
@@ -71988,6 +72094,7 @@ quetx
 quetxup
 quetzal
 queviures
+qui
 quiasma
 quiasmatic
 quiasme
@@ -72095,6 +72202,7 @@ quimorrea
 quimos
 quimosa
 quimosina
+quin
 quina
 quinacrina
 quinada
@@ -74367,6 +74475,7 @@ renocutani
 renogen
 renografia
 renograma
+renoi
 renom
 renomenada
 renomenat
@@ -74720,6 +74829,7 @@ requisicio
 requisit
 reradiacio
 reraltar
+rere
 rerebotiga
 rerecambra
 rereclam
@@ -77926,6 +78036,7 @@ segon
 segona
 segonejar
 segonet
+segons
 segovi
 segovia
 segoviana
@@ -78261,6 +78372,7 @@ semperenc
 semperenca
 sempitern
 sempiterna
+sempre
 sempredura
 sempreviva
 semustina
@@ -78342,6 +78454,7 @@ sensacio
 sensat
 sensata
 sensatesa
+sense
 sensefeina
 sensible
 sensibler
@@ -78786,6 +78899,7 @@ seu
 seuos
 seuosa
 seure
+seva
 sevelamer
 sevenc
 sevenca
@@ -79393,6 +79507,7 @@ sinitzacio
 sinitzar
 sinizesi
 sinneurosi
+sino
 sinoatrial
 sinoc
 sinoca
@@ -80079,6 +80194,7 @@ solonetz
 solontxac
 solpostada
 solraig
+sols
 solsidar
 solsir
 solsonenc
@@ -80541,12 +80657,14 @@ souet
 soul
 sousafon
 souvenir
+sovent
 soviet
 sovietic
 sovietica
 sovietisme
 sovietoleg
 sovinada
+sovint
 sovintejar
 sozina
 spa
@@ -80584,6 +80702,7 @@ suador
 suadora
 suahili
 suar
+suara
 suarda
 suardos
 suardosa
@@ -81796,6 +81915,7 @@ tailandesa
 taina
 taipan
 taitxi
+tal
 tala
 talabaixo
 talabard
@@ -81989,6 +82109,7 @@ tamaritar
 tamariu
 tamaro
 tamazic
+tambe
 tambor
 tambora
 tamborer
@@ -82015,8 +82136,10 @@ tampanada
 tampany
 tampax
 tampo
+tampoc
 tamponar
 tamul
+tan
 tana
 tanaceti
 tanacetina
@@ -82072,6 +82195,7 @@ tangram
 tanguista
 tangut
 tani
+tanmateix
 tannalbina
 tannara
 tannasa
@@ -82085,6 +82209,7 @@ tanquea
 tanqueta
 tanquista
 tant
+tanta
 tantal
 tantalat
 tantalic
@@ -83660,6 +83785,7 @@ tetrode
 tetromino
 tetronal
 tetrosa
+teu
 teucra
 teucre
 teucrina
@@ -83685,6 +83811,7 @@ teuto
 teutona
 teutonic
 teutonica
+teva
 tevet
 tevetresi
 tex
@@ -84973,8 +85100,10 @@ tossuda
 tossuderia
 tossudesa
 tossut
+tostemps
 tostorro
 tot
+tota
 totabona
 total
 totalitari
@@ -84985,11 +85114,14 @@ totemic
 totemica
 totemisme
 totestiu
+tothom
+tothora
 totil
 totila
 totina
 totineta
 totipotent
+totjorn
 totonaca
 totovia
 totpoderos
@@ -86861,6 +86993,7 @@ uacari
 uadi
 ualabi
 uapiti
+uau
 ubangia
 ubangiana
 ubanguia
@@ -87104,6 +87237,7 @@ umbrofil
 umbrofila
 umiac
 umma
+una
 unamunia
 unamuniana
 unanime
@@ -87796,6 +87930,7 @@ vaixella
 vaixellada
 vaixeller
 vaixellera
+vaja
 vajolenc
 vajolenca
 val
@@ -88896,6 +89031,7 @@ viceprimer
 vicerector
 viceregent
 vicetiple
+viceversa
 vici
 viciable
 viciada
@@ -89721,6 +89857,8 @@ vorticisme
 vorticitat
 vorticos
 vorticosa
+vostra
+vostre
 vot
 votacio
 votant

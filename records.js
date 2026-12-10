@@ -40,8 +40,8 @@ const Records = (() => {
     'gofra.html':         ['2026-11-18T12:50Z', 'si l\'acabes sense cobertura, s\'envia sola a la taula quan en tornes a tenir'],
     'tresor.html':        ['2026-11-07T22:10Z', 'setze proves en lloc de deu, més difícils i amb només dues pistes'],
     'abecedari.html':     ['2026-12-01T20:10Z', 'la roda d\'avui ja no es pot aturar: el rellotge corre sempre'],
-    'estel.html':         ['2026-11-28T16:35Z', 'un estel nou, i les lletres s\'encerten encara que toquis entre puntes'],
     'paraula.html':       ['2026-12-10T13:10Z', 'el botó ENVIA es veu i s\'encén quan tens les cinc lletres'],
+    'estel.html':         ['2026-12-10T19:40Z', 'ara valen també això, aquí, sempre, amb, doncs i companyia'],
   };
   const DIES_NOVETAT = 14;
   // ---- qui hi entra per primer cop ----

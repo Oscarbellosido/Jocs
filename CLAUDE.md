@@ -624,6 +624,17 @@ Coses que no s'han de desfer sense entendre-les:
   `dades/formes.txt` (116). Si mai es refà la llista, s'ha de treure el
   número del lema, també a `resultats/lt/diccionari.txt`, on surten com a
   `nits nit_1`.
+- **També hi ha les paraules que no són noms, adjectius ni verbs**, triades
+  a mà: uns 140 pronoms, determinants, adverbis, preposicions, conjuncions i
+  interjeccions corrents (això, aquest, aquí, avui, sempre, amb, doncs,
+  hola...). L'usuari va trobar a faltar AIXÒ a L'Estel del 10 de desembre del
+  2026, i el *Paraulògic* les accepta. Surten del `diccionari.txt` de
+  Softcatalà (les etiquetes D, P, R, S, C i I), sense les antigues ni les de
+  dialecte (*almanco*, *ausades*, *idò*; de dialecte només hi ha *ací*), els
+  adverbis en *-ment*, les llatines i les italianes de música (*ídem*,
+  *allegro*), les paraulotes ni els plurals (dels determinants i pronoms, el
+  masculí i el femení singular, com els adjectius). Aquell dia l'estel en va
+  guanyar dues (AIXÒ i AIXÍ).
 - **La QU i la NY van en una sola bola.** Una Q sola no serveix de res i una Y
   gairebé tampoc; així no et queden boles mortes al munt. Per això al
   diccionari només hi ha les paraules que es poden fer amb aquestes fitxes.
