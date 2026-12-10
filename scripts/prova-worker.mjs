@@ -584,6 +584,22 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
   await crida(envTg, 'GET', '/records/tetris');
   m = nous()[0];
   ok(nous().length === 1 && /Hi ha un <b>joc nou<\/b>/.test(m.cos.text) && /El Tresor dels Templers/.test(m.cos.text), 'quan hi ha grup, anuncia el joc nou: «Hi ha un joc nou a la col·lecció»');
+  ok(!/concurs de Nadal/.test(m.cos.text), 'fora del concurs de Nadal, no en diu res');
+  // durant el concurs de Nadal, un joc nou que no hi compta ho diu (l'usuari
+  // ho va demanar amb La Paraula Amagada); un que sí que hi compta, no
+  const anunciaDurant = async fitxer => {
+    const ll2 = JSON.parse(store.get('telegram:jocs-anunciats'));
+    store.set('telegram:jocs-anunciats', JSON.stringify(ll2.filter(f => f !== fitxer)));
+    enviats.length = 0;
+    Date.now = () => Date.parse('2026-12-10T11:00:00Z');
+    await crida(envTg, 'GET', '/records/tetris');
+    Date.now = RELLOTGE;
+    return nous()[0];
+  };
+  m = await anunciaDurant('paraula.html');
+  ok(m && /La Paraula Amagada/.test(m.cos.text) && /No entra al concurs de Nadal/.test(m.cos.text), 'durant el concurs, el joc nou diu que no entra al concurs de Nadal');
+  m = await anunciaDurant('estel.html');
+  ok(m && /L'Estel/.test(m.cos.text) && !/concurs de Nadal/.test(m.cos.text), 'i un joc que sí que hi compta no ho diu');
   enviats.length = 0;
   store.delete('telegram:jocs-anunciats');
   await crida(env, 'GET', '/records/tetris');

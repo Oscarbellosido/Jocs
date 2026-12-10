@@ -1,9 +1,9 @@
 # Jocs
 
-Vint-i-tres jocs clàssics dels salons recreatius i vint-i-cinc que no ho són, fets amb HTML i
+Vint-i-tres jocs clàssics dels salons recreatius i vint-i-sis que no ho són, fets amb HTML i
 JavaScript sense cap llibreria. Cada joc és **un sol fitxer** autocontingut
 (menys els diccionaris del Garbuix i de La Impremta, que van a part a `dades/`;
-La Rotllana també fa servir el de La Impremta per a les extres, i L'Estel, el del Garbuix). Pensat per jugar-hi al
+La Rotllana també fa servir el de La Impremta per a les extres, L'Estel, el del Garbuix, i La Paraula Amagada, el de La Impremta). Pensat per jugar-hi al
 mòbil, instal·lat com a aplicació.
 
 - Publicat a: https://oscarbellosido.github.io/Jocs/ (compte: la **J majúscula**)
@@ -53,7 +53,7 @@ sense (`/records blocs`) i també pel nom de sempre (`/records tetris`).
 Aquest és l'ordre en què surten a la portada: **per any de sortida**, del primer
 al darrer. Si s'hi afegeix un joc, va al lloc que li toca per data, no al final.
 
-### I vint-i-cinc que no són de saló
+### I vint-i-sis que no són de saló
 
 | Fitxer | Joc | Any |
 |---|---|---|
@@ -82,6 +82,7 @@ al darrer. Si s'hi afegeix un joc, va al lloc que li toca per data, no al final.
 | `poble.html` | El Poble del Dia (de l'estil del *Worldle*, amb els municipis) | 2026 |
 | `tresor.html` | El Tresor dels Templers (aventura de trencaclosques per Catalunya, setze proves) | 2026 |
 | `estel.html` | L'Estel (de l'estil del *Paraulògic*, amb un estel del dia) | 2026 |
+| `paraula.html` | La Paraula Amagada (de l'estil del *Wordle*, amb una del dia) | 2026 |
 
 La portada és un museu de màquines recreatives ordenat per any: un joc del 2021
 al final de la fila trencaria la línia del temps. Per això la portada va partida
@@ -187,7 +188,11 @@ s'avisi d'alguna manera. La fitxa porta `data-nou="<data>"` (el dia que es
 va posar) i, mentre no l'hagis obert en aquest mòbil i no faci tres setmanes
 (`pintaNous`), hi surt un rètol vermell **NOU** i, a dalt de tot, abans
 d'ELS JOCS D'AVUI, un avís que diu **JOC NOU!** i el nom, per anar-hi
-(`#novetats`, enllaços `a.nou-joc`, que no són `a.btn`). **A MÉS JUGATS
+(`#novetats`, enllaços `a.nou-joc`, que no són `a.btn`). **Durant el concurs
+de Nadal, un joc nou que no hi compta ho diu** a sota del nom («🎄 no entra al
+concurs de Nadal», `FORA_CONCURS`, que posa la llista d'ELS JOCS D'AVUI), i el
+bot també ho diu en anunciar-lo: l'usuari ho va demanar quan va sortir La
+Paraula Amagada. **A MÉS JUGATS
 van al davant de tot**: sense cap vegada, quedaven a sota de tot i no es
 veien (ho va dir l'usuari). I el bot de Telegram ho diu al grup
 (`anunciaNous`, a sota). La prova de la portada ho mira amb el rellotge del navegador avançat.
@@ -1263,6 +1268,58 @@ Coses que no s'han de desfer sense entendre-les:
   `dades/formes.txt`, que es demana després.
 - **La P del teclat de l'ordinador s'escriu**: només fa pausa la P de
   mentida del botó del marcador, com a L'Abecedari. La pausa tapa l'estel.
+
+## La Paraula Amagada: cinc lletres, sis intents
+
+L'usuari la va triar d'una llista d'idees de joc nou, el 10 de desembre del
+2026, i va demanar que, en sortir com a joc nou, digués que **no entra al
+concurs de Nadal**. És **inspirada en** el *Wordle* (2021, ara d'un diari
+americà, una empresa viva), amb nom i dibuix nostres: el nom de l'original no
+surt enlloc.
+
+- **Una paraula de cinc lletres, sis intents.** Escrius una paraula que
+  existeixi i ENVIA: cada lletra es gira i es pinta de **verd** (al seu
+  lloc), **groc** (hi és, però en un altre lloc) o **gris** (no hi és). Els
+  grocs es compten (`colors`, entre `==REGLES==` i `==FI REGLES==`): si la
+  paraula només té una A que no has trobat, només una de les A provades surt
+  groga. El teclat de sota es pinta amb el millor color de cada lletra.
+- **Teclat propi** (QWERTY amb la Ç; ENVIA a l'esquerra i ⌫ a la dreta), que
+  el del mòbil taparia el tauler. A l'ordinador s'escriu amb el teclat, i la P
+  s'escriu: només fa pausa la P de mentida del botó del marcador, com a
+  L'Abecedari. Sense accents: la A val per la À.
+- **Una paraula que no existeix, o la mateixa dues vegades, no gasta cap
+  intent**: la fila tremola i ho diu a dalt.
+- **La del dia és igual per a tothom** (`paraulaDe`; la #1 és la del 10 de
+  desembre del 2026) i va a la taula del dia (`paraula_dia/<data>`): **600
+  punts al primer intent i 100 menys per cada intent de més** (100 al sisè);
+  si no la trobes, 0 (que també és haver-hi jugat). A la taula surt «3/6». I
+  les **paraules endevinades de sempre** (`paraula`, acumulades, cadascú una
+  vegada). El bot diu cada matí qui la va guanyar. **No surt a ELS JOCS
+  D'AVUI ni compta per a la lliga**: si l'usuari la hi vol, cal afegir-la a
+  `JOCS` de la portada i a `LLIGA` del Worker (la prova compara les dues).
+- Es desa a cada lletra (`paraula-<data>`, `paraula-practica`), amb la
+  paraula escrita a dins. Les estadístiques (ratxa, quantes, a quin intent)
+  van a `paraula-stats`, i el quadre del final les ensenya en barres.
+- **Al grup s'envien els colors** (🟩🟨⬜), mai la paraula.
+- **PRÀCTICA**: una altra paraula a l'atzar, que no compta.
+
+Coses que no s'han de desfer sense entendre-les:
+
+- **Les que poden sortir (`RESP`, 683) són les de la Gofra que, a més, són
+  una paraula de diccionari tal com és** (`dades/paraules.txt`): sense
+  plurals ni verbs conjugats. Se n'han tret a mà les que es llegeixen com un
+  verb (ESTIC, TORNA...), noms propis, les de fora i unes quantes de lletges
+  per a un joc de cada dia (MATAR, DROGA...). Van sense accents i, després
+  dels dos punts, com s'escriuen, per ensenyar-les al final (CANÇÓ).
+- **Les que es poden provar són totes les formes de cinc lletres de
+  `dades/formes.txt`** (unes 12.600, amb plurals i verbs: tothom prova
+  CASES). Es baixa en obrir el joc; si no s'ha pogut, val qualsevol paraula,
+  que sense connexió es pugui jugar igual.
+- **Surten per tandes barrejades** (`tanda`, llavor `PARAULA-<tanda>`): no
+  se'n repeteix cap fins que no han sortit totes (gairebé dos anys), i la
+  primera d'una tanda no és mai l'última de l'anterior. **Si se n'afegeixen,
+  canvien les dels dies que vénen** (no les ja jugades: la partida desada
+  porta la paraula escrita).
 
 ## La Caixa Forta: endevina la combinació
 
@@ -2470,6 +2527,8 @@ grup («🆕 Hi ha un joc nou a la col·lecció: ...», amb un botó per jugar-h
 (`telegram:jocs-anunciats`) i ho apunta abans d'enviar. La primera vegada no
 hi ha llista i es fa amb tots menys `ESTRENES` (la Sopa de Lletres i el
 Tresor, que van sortir abans que el bot sabés fer-ho). Sense grup, s'espera.
+Durant el concurs de Nadal, si el joc nou no és dels del concurs, el missatge
+hi afegeix «🎄 No entra al concurs de Nadal».
 
 **La lliga de la setmana** suma les partides del dia d'ELS JOCS D'AVUI
 (`LLIGA`; la Botifarra, L'Abecedari difícil, La Conquesta i La Caixa Forta
@@ -2646,7 +2705,7 @@ Cap joc no els ha de fer.
 - **Fons fosc o clar** (`◐`, i `☾` per tornar a fosc): només als jocs del
   dia i de paraules que el demanen amb `Records.tema(fn)` (la Gofra, la
   Impremta, l'Abecedari, les Colles, el Poble del Dia, la Sopa, el Penjat,
-  els Nou Quadres i L'Estel). L'usuari ho va demanar després de posar-lo al
+  els Nou Quadres, L'Estel i La Paraula Amagada). L'usuari ho va demanar després de posar-lo al
   Trencaclosques. **La tria val per a tots alhora** (`jocs-tema`) i es posa a
   `html.clar` en carregar el `records.js`, que el fons no surti fosc un
   moment. Cada joc té els seus colors clars a `body.clar` (i els del llenç, a
@@ -2853,6 +2912,13 @@ comproven el comportament.
   tocant: posar i treure colors, esborrar, la combinació repetida, guanyar
   (les dues taules), perdre (0 per a la lliga), desar i continuar, la
   difícil, la pausa i que hi capiga a 320 px.
+- `node scripts/prova-paraula.mjs` — els colors de La Paraula Amagada (també
+  amb lletres repetides), que la del dia sigui igual per a tothom i no es
+  repeteixi, i que es jugui tocant: lletres, esborrar, la paraula que no
+  existeix i la repetida (no gasten intents), guanyar (les dues taules),
+  perdre (0 a la del dia), desar i continuar, la pràctica, el teclat de
+  l'ordinador (la P s'escriu), l'avís del concurs de Nadal i que hi capiga a
+  320 px. Serveix el repositori per http, com la de L'Estel.
 - `node scripts/prova-escacs.mjs` — les regles dels Escacs (comptant totes
   les partides possibles des de cinc posicions conegudes, l'enroc, al pas,
   coronar, el mat, l'ofegat i les taules), que la màquina vegi el mat i que
@@ -2882,7 +2948,7 @@ comproven el comportament.
   ben fet (43 comarques, veïnes que es corresponen, vegueries), que els daus i
   els reforços vagin com toca, que la batalla del dia sigui igual per a tothom,
   que la màquina no sigui ni regalada ni impossible, i que es jugui tocant.
-- `node scripts/prova-tema.mjs` — que els nou jocs amb fons clar tinguin el
+- `node scripts/prova-tema.mjs` — que els deu jocs amb fons clar tinguin el
   botó ◐ al marcador (i que hi càpiga a 320 px), que en tocar-lo el fons es
   torni clar i la línia d'ajuda es llegeixi, que la tria valgui per a tots i
   es recordi, i que un altre toc el torni fosc.

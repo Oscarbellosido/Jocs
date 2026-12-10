@@ -168,6 +168,8 @@
     text-decoration: none; text-align: left;
   }
   a.nou-joc b { color: #fff; background: #e0302a; border-radius: 3px; padding: 0 5px; margin-right: 0.4rem; }
+  /* durant el concurs de Nadal, un joc nou que no hi compta ho diu */
+  a.nou-joc .fora { display: block; margin-top: 0.2rem; font-weight: normal; color: #ffb3a8; }
   /* NOVA VERSIÓ: el mateix, en verd, quan un joc on ja havies jugat ha canviat
      (la llista és a records.js, NOVETATS). */
   a.btn .nou.nova { background: #1f9d5c; font-size: 0.62rem; letter-spacing: 0.04em; }
@@ -500,6 +502,7 @@
     <a class="btn" href="poble.html"><img src="thumbs/poble.png" alt="EL POBLE DEL DIA" width="240" height="240"><span>EL POBLE DEL DIA</span><em><i class="any">2026</i><b class="rec" data-joc="poble"></b></em></a>
     <a class="btn" href="tresor.html" data-nou="2026-11-05"><img src="thumbs/tresor.png" alt="EL TRESOR DELS TEMPLERS" width="240" height="240"><span>EL TRESOR DELS TEMPLERS</span><em><i class="any">2026</i><b class="rec" data-joc="tresor"></b></em></a>
     <a class="btn" href="estel.html" data-nou="2026-11-19"><img src="thumbs/estel.png" alt="L'ESTEL" width="240" height="240"><span>L'ESTEL</span><em><i class="any">2026</i><b class="rec" data-joc="estel"></b></em></a>
+    <a class="btn" href="paraula.html" data-nou="2026-12-10"><img src="thumbs/paraula.png" alt="LA PARAULA AMAGADA" width="240" height="240"><span>LA PARAULA AMAGADA</span><em><i class="any">2026</i><b class="rec" data-joc="paraula"></b></em></a>
   </div>
 <script src="records.js"></script>
 <script>
@@ -546,7 +549,10 @@ function pintaNous(){
     if(r&&r.textContent!==vol){r.remove();r=null}
     if(vol&&!r){r=document.createElement('i');r.className='nou'+(nou?'':' nova');r.textContent=vol;a.appendChild(r)}
     if(nou){const l=document.createElement('a');l.className='nou-joc';l.href=href;
-      l.innerHTML='<b>JOC NOU!</b>'+nom+' ▸';caixa.appendChild(l)}
+      // durant el concurs de Nadal, que no es pensi ningú que hi compta (ho
+      // va demanar l'usuari): FORA_CONCURS el posa la llista d'ELS JOCS D'AVUI
+      const fora=typeof window.FORA_CONCURS==='function'&&window.FORA_CONCURS(href);
+      l.innerHTML='<b>JOC NOU!</b>'+nom+' ▸'+(fora?'<span class="fora">🎄 no entra al concurs de Nadal</span>':'');caixa.appendChild(l)}
     if(nv)noves.push([Date.parse(nv[0]),href,nom,nv[1]]);
   });
   // Les novetats, de la més nova a la més vella, i com a molt tres a dalt:
@@ -634,6 +640,8 @@ posaLiders();
   ];
   // les que surten a la llista: durant el concurs de Nadal, només les seves
   const DEL_DIA=esNadal?JOCS.filter(j=>NADAL.jocs.includes(j[0])):JOCS;
+  // i els jocs nous que surten durant el concurs diuen que no hi compten
+  if(esNadal){window.FORA_CONCURS=href=>!DEL_DIA.some(j=>j[2]===href);pintaNous()}
   // el rètol LLIGA a la fitxa de cada joc d'aquesta llista: són els que
   // compten per a la lliga de la setmana (el Worker en té la mateixa llista),
   // i durant el concurs, 🎄 NADAL als seus sis

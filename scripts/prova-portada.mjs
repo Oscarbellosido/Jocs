@@ -27,7 +27,7 @@ const ORDRE = [
 // trenquin la linia del temps.
 // No son de saló: van a part perquè no trenquin la línia del temps dels
 // clàssics. Dins de l'apartat, també per ordre d'any.
-const MODERNS = [['escacs', 1475], ['dames', 1547], ['botifarra', 1850], ['penjat', 1894], ['sopa', 1968], ['caixa', 1970], ['xifres', 1972], ['quadres', 1979], ['temple', 1989], ['amunt', 2009], ['boles', 2016], ['sindria', 2021], ['balanca', 2026], ['ram', 2026], ['garbuix', 2026], ['gofra', 2026], ['impremta', 2026], ['rotllana', 2026], ['abecedari', 2026], ['conquesta', 2026], ['colles', 2026], ['trencaclosques', 2026], ['poble', 2026], ['tresor', 2026], ['estel', 2026]];
+const MODERNS = [['escacs', 1475], ['dames', 1547], ['botifarra', 1850], ['penjat', 1894], ['sopa', 1968], ['caixa', 1970], ['xifres', 1972], ['quadres', 1979], ['temple', 1989], ['amunt', 2009], ['boles', 2016], ['sindria', 2021], ['balanca', 2026], ['ram', 2026], ['garbuix', 2026], ['gofra', 2026], ['impremta', 2026], ['rotllana', 2026], ['abecedari', 2026], ['conquesta', 2026], ['colles', 2026], ['trencaclosques', 2026], ['poble', 2026], ['tresor', 2026], ['estel', 2026], ['paraula', 2026]];
 // les partides del dia, que surten a dalt de tot a ELS JOCS D'AVUI
 const DIARIS = ['gofra_dia', 'impremta_dia', 'abecedari_dia', 'colles_dia', 'poble_dia', 'trencaclosques_dia', 'sopa_dia', 'penjat_dia', 'quadres_dia', 'estel_dia'];
 const MIDES = [[320, 568], [360, 640], [390, 844], [412, 915], [768, 1024], [1280, 800]];
@@ -265,7 +265,7 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
     // el compte del primer dia (de la portada), un record d'abans i dos dies de trencaclosques desats
     localStorage.setItem('jocs-jugats', JSON.stringify({ colles: 3, pong: 1 }));
     // els jocs nous, com si ja s'haguessin obert (si no, van al davant: es prova a part)
-    localStorage.setItem('jocs-obertes', JSON.stringify({ 'sopa.html': { n: 0, t: 0 }, 'tresor.html': { n: 0, t: 0 }, 'escacs.html': { n: 0, t: 0 }, 'dames.html': { n: 0, t: 0 }, 'penjat.html': { n: 0, t: 0 }, 'quadres.html': { n: 0, t: 0 }, 'caixa.html': { n: 0, t: 0 }, 'estel.html': { n: 0, t: 0 } }));
+    localStorage.setItem('jocs-obertes', JSON.stringify({ 'sopa.html': { n: 0, t: 0 }, 'tresor.html': { n: 0, t: 0 }, 'escacs.html': { n: 0, t: 0 }, 'dames.html': { n: 0, t: 0 }, 'penjat.html': { n: 0, t: 0 }, 'quadres.html': { n: 0, t: 0 }, 'caixa.html': { n: 0, t: 0 }, 'estel.html': { n: 0, t: 0 }, 'paraula.html': { n: 0, t: 0 } }));
     localStorage.setItem('best_galaga', '3000'); localStorage.setItem('best_breakout', '50');
     localStorage.setItem('trencaclosques-2026-10-30', '{}'); localStorage.setItem('trencaclosques-2026-10-31', '{}');
   });
@@ -371,6 +371,30 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
   be = m.nous === '' && m.avis === '' && !errors.length;
   if (!be) malament++;
   console.log(`${be ? '✓' : '✗'} al cap de tres setmanes, ja no és nou encara que no l'hagis obert` + (errors.length ? ' ' + errors[0] : ''));
+  await ctx.close();
+}
+
+// Un joc nou que surt durant el concurs de Nadal i no hi compta ho diu a
+// l'avís de JOC NOU (La Paraula Amagada, el 10 de desembre del 2026); acabat
+// el concurs, ja no
+{
+  const ctx = await b.newContext({ viewport: { width: 320, height: 568 } });
+  await ctx.route('**/jocs-records*/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on('pageerror', e => errors.push(String(e)));
+  const avis = async dia => {
+    await p.clock.setFixedTime(new Date(dia + 'T12:00:00'));
+    await p.goto('file://' + resolve(ARREL, 'index.html'));
+    await p.evaluate(() => { localStorage.clear(); localStorage.setItem('jocs-primer', String(Date.parse('2026-10-01T00:00:00'))); });
+    await p.reload(); await p.waitForTimeout(250);
+    return p.evaluate(() => { const a = document.querySelector('#novetats a.nou-joc[href="paraula.html"]');
+      return a ? { text: a.textContent, cap: a.scrollWidth <= a.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1 } : null; });
+  };
+  const durant = await avis('2026-12-12'), despres = await avis('2026-12-27');
+  const be = durant && /no entra al concurs de Nadal/.test(durant.text) && durant.cap && despres && !/Nadal/.test(despres.text) && !errors.length;
+  if (!be) malament++;
+  console.log(`${be ? '✓' : '✗'} durant el concurs, el JOC NOU de La Paraula Amagada diu que no entra al concurs de Nadal, i acabat el concurs ja no ho diu (${durant && durant.text} / ${despres && despres.text})` + (errors.length ? ' ' + errors[0] : ''));
   await ctx.close();
 }
 

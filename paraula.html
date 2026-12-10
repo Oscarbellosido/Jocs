@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>La Paraula Amagada</title>
+<style>
+html,body{margin:0;height:100%;background:#12141a;color:#fff;font-family:monospace;overflow:hidden}
+body{display:flex;align-items:flex-start;justify-content:center}
+#wrap{width:min(100vw,480px);height:100%;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#hud{flex:none;width:96%;display:flex;justify-content:space-between;align-items:center;padding:6px 0 4px;font-size:12px;gap:4px}
+#lider{flex:none;font-size:11px;color:#8fc9a0;padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:96%;min-height:14px}
+#barra{flex:none;width:96%;max-width:400px;display:flex;align-items:center;gap:6px;padding:1px 0 4px}
+#tema{flex:1 1 auto;min-width:0;font:bold 13px monospace;letter-spacing:.1em;color:#7fd68f;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#barra button{flex:none;width:auto;height:26px;font-size:11px;padding:0 8px;color:#a8b4c0}
+#barra .buit{flex:none;width:58px}
+#screen{flex:1 1 auto;min-height:0;width:96%;max-width:400px;display:flex;align-items:center;justify-content:center;position:relative}
+#pausa{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(18,20,26,.97);font-size:22px;letter-spacing:.2em;color:#e0e8e0;z-index:3;border-radius:10px}
+#tauler{display:grid;grid-template-rows:repeat(6,1fr);gap:var(--g,5px)}
+.fila{display:grid;grid-template-columns:repeat(5,var(--c,52px));gap:var(--g,5px)}
+.fila.tremola{animation:tremola .4s}
+@keyframes tremola{0%,100%{transform:none}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.casella{width:var(--c,52px);height:var(--c,52px);box-sizing:border-box;border:2px solid #343a44;border-radius:6px;display:flex;align-items:center;justify-content:center;
+  font:bold calc(var(--c,52px)*.52) monospace;text-transform:uppercase;color:#f2f4f6;background:#181b22}
+.casella.ple{border-color:#6a7482;animation:posa .1s}
+@keyframes posa{50%{transform:scale(1.08)}}
+.casella.si{background:#3c9a4c;border-color:#3c9a4c}
+.casella.hi{background:#c9a227;border-color:#c9a227}
+.casella.no{background:#3a3f48;border-color:#3a3f48;color:#c8ccd2}
+.casella.gira{animation:gira .5s ease-in-out}
+@keyframes gira{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+.casella.bota{animation:bota .5s}
+@keyframes bota{30%{transform:translateY(-14px)}60%{transform:translateY(3px)}}
+#teclat{flex:none;width:98%;max-width:480px;display:flex;flex-direction:column;gap:5px;margin-top:6px}
+#teclat div{display:flex;gap:4px;justify-content:center}
+button{font:bold 15px monospace;background:#2a2f38;color:#e8ecf0;border:1px solid #444c58;border-radius:6px;height:46px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:0}
+#teclat button{flex:1 1 0;min-width:0;max-width:42px;height:48px;font-size:16px}
+#teclat button.ample{flex:1.7 1 0;max-width:70px;font-size:11px;color:#b8c4d0;background:#232830}
+#teclat button.si{background:#3c9a4c;border-color:#3c9a4c;color:#fff}
+#teclat button.hi{background:#c9a227;border-color:#c9a227;color:#1a1408}
+#teclat button.no{background:#16181e;border-color:#20242c;color:#4c5360}
+#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:18px;line-height:1.5;display:none;background:rgba(18,22,28,.97);border:1px solid #3c7a4c;border-radius:10px;padding:14px 16px;width:88%;max-width:400px;max-height:90%;overflow:auto;box-sizing:border-box;z-index:5}
+#msg small{display:block;margin-top:6px;font-size:13px}
+#msg .bt{display:block;font:bold 15px monospace;text-decoration:none;border-radius:8px;padding:12px 14px;margin:12px auto 0;max-width:280px}
+#msg .reptes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+#msg .reptes a{font:13px monospace;color:#fff;text-decoration:none;background:#111;border:1px solid #777;border-radius:8px;padding:8px 12px;white-space:nowrap}
+#msg .mostra{display:flex;gap:4px;justify-content:center;margin:8px 0 2px}
+#msg .mostra span{width:30px;height:30px;border-radius:5px;display:flex;align-items:center;justify-content:center;font:bold 16px monospace;color:#fff;background:#3a3f48}
+#msg .mostra span.si{background:#3c9a4c}#msg .mostra span.hi{background:#c9a227}
+#msg .nadal{color:#ffb3a8;font-size:12px}
+#msg .dist{margin:8px auto 0;max-width:260px;font-size:12px;text-align:left}
+#msg .dist div{display:flex;align-items:center;gap:6px;margin:2px 0}
+#msg .dist i{display:block;height:15px;background:#3a3f48;color:#fff;font-style:normal;text-align:right;padding:0 5px;min-width:10px;box-sizing:border-box;border-radius:2px;line-height:15px}
+#msg .dist i.ara{background:#3c9a4c}
+small{flex:none;max-width:94%;font-size:11px;color:#aaa;text-align:center;padding:4px 0 6px}
+#back{background:transparent;border:1px solid #555;color:#aaa;font-size:12px;padding:4px 8px;border-radius:6px;font-family:monospace;cursor:pointer;white-space:nowrap;flex-shrink:0;width:auto;height:auto}
+/* el fons clar (el botó ◐ del marcador) */
+body.clar{background:#f3f4f1;color:#1d2228}
+body.clar #lider{color:#2c6a3a}
+body.clar #tema{color:#2c7a3c}
+body.clar #barra button{background:#fff;color:#4a5562;border-color:#c6ccd4}
+body.clar .casella{background:#fff;border-color:#d0d5dc;color:#1d2228}
+body.clar .casella.ple{border-color:#8a94a2}
+body.clar .casella.si,body.clar .casella.hi,body.clar .casella.no{color:#fff}
+body.clar .casella.no{background:#7a838f;border-color:#7a838f}
+body.clar #teclat button{background:#dfe3e8;border-color:#c6ccd4;color:#1d2228}
+body.clar #teclat button.ample{background:#cfd5dc;color:#2a323c}
+body.clar #teclat button.si{background:#3c9a4c;border-color:#3c9a4c;color:#fff}
+body.clar #teclat button.hi{background:#c9a227;border-color:#c9a227;color:#fff}
+body.clar #teclat button.no{background:#9aa2ad;border-color:#9aa2ad;color:#eef0f2}
+body.clar #pausa{background:rgba(243,244,241,.97);color:#2a323c}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud"><button id="back" onclick="location.href='index.html'">← Tornar</button><span>ENDEVINADES <b id="score">0</b></span><span>INTENT <b id="intent">1/6</b></span><span style="color:#ff0"><b id="best">—</b></span></div>
+  <div id="lider"></div>
+  <div id="barra"><span class="buit"></span><div id="tema">LA PARAULA AMAGADA</div><button id="b-menu">MENÚ</button></div>
+  <div id="screen"><div id="tauler"></div><div id="pausa">PAUSA</div></div>
+  <div id="teclat"></div>
+  <div id="msg"></div>
+  <small><b style="color:#ddd">Endevina la paraula de cinc lletres en sis intents.</b> verd: al seu lloc · groc: hi és, en un altre lloc · gris: no hi és</small>
+</div>
+<script src="records.js"></script>
+<script>
+
+// ===== SO =====
+let AC=null,MG=null;
+function aInit(){
+  if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.5;MG.connect(AC.destination)}catch(e){}
+}
+function tone(f,d,type='sine',vol=.2,slide=0,ret=0){
+  if(!AC)return;const t=AC.currentTime+ret,o=AC.createOscillator(),gn=AC.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.linearRampToValueAtTime(f+slide,t+d);
+  gn.gain.setValueAtTime(vol,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn);gn.connect(MG);o.start(t);o.stop(t+d+.02);
+}
+const so={
+  tecla(){aInit();tone(620,.035,'triangle',.06)},
+  treu(){aInit();tone(320,.04,'triangle',.05)},
+  mal(){aInit();tone(210,.2,'sawtooth',.07,-70)},
+  // cada casella que es gira fa el seu so: més agut si és verda
+  gira(c,ret){aInit();tone(c===2?880:c===1?660:330,.09,'triangle',.08,0,ret)},
+  guanya(){aInit();[523,659,784,1047,1319].forEach((f,i)=>tone(f,.2,'triangle',.16,0,i*.09))},
+  perd(){aInit();[330,294,262,196].forEach((f,i)=>tone(f,.25,'square',.06,0,i*.16))},
+};
+
+// ===== LES PARAULES QUE PODEN SORTIR =====
+// Paraules corrents de cinc lletres: les de la Gofra (que surten del
+// diccionari de Softcatala, vegeu dades/LLICENCIA-paraules.txt, i són entre
+// les 14.000 més dites) que, a més, són una paraula de diccionari tal com és
+// (dades/paraules.txt): sense plurals ni verbs conjugats. Se n'han tret a mà
+// les que es llegeixen com un verb (ESTIC, TORNA...) i unes quantes de
+// lletges per a un joc de cada dia. Sense accents; després dels dos punts,
+// com s'escriu de debò, per ensenyar-la al final.
+// Si se n'hi afegeixen, al final: canviaran les dels dies que vénen, però no
+// les ja jugades (la partida desada porta la paraula escrita).
+const RESP=`
+veure acord estat temps sobre estar haver tenir segur massa saber porta feina germa:germà poder
+terra donar cotxe venir ajuda filla favor aigua petit posar unica:única tipus força marit forma
+parla viure reina rapid:ràpid final poble culpa banda igual resta agent facil:fàcil sopar feliç
+negre ultim:últim canvi festa segon equip preso:presó mirar futur prova broma pagar error honor
+calma oncle falta bonic capaç dolor somni vista plaer metge perdo:perdó beure espai comte caure
+taula voler llarg tarda minut rebut amiga baixa marxa propi rebre parar robar regal jugar pobre
+costa linia:línia dubte arreu tocar hotel llest reial paper dreta obrir caixa lluna causa
+opcio:opció anima:ànima major blanc carta fugir plena entes:entès heroi motiu volta triar color
+bossa forta mitja tanca regne vella moure pedra diari casar pujar bella lider:líder desti:destí
+minim:mínim ferro pista forat crear magia:màgia cuina canço:cançó serie:sèrie valor busca
+mobil:mòbil front legal ferit trist xicot desig estiu seure volar crida deure dinar quiet riure
+clara jutge local acces:accés camio:camió casat total torre arbre accio:acció calor estil
+video:vídeo anell tirar apres:après paret cinta milio:milió negra patir xarxa epoca:època ficar
+doble radio:ràdio presa pilot rebel visio:visió flota antic talla crema pinta jardi:jardí freda
+amant jurat tomba palau ombra angel:àngel premi marca conte humor segle feble cruel plata pluja
+patro:patró famos:famós certa quart colla jurar nuvia:núvia terme fumar dolça lliço:lliçó corda
+abric tribu pecat abast tassa salva caçar fusta noble extra deute virus nacio:nació rossa
+maxim:màxim fosca nebot plaça tasca marge pobra arxiu barri cerca junta dutxa remei dotze buida
+espia titol:títol tenda sucre model pasta vidre venda limit:límit copia:còpia verda regla negar
+moral motor panic:pànic debil:dèbil ferir ocell herba hereu vital panxa vidua:vídua votar cursa
+bruta punta sorra febre pesta salsa crisi girar fidel tabac tunel:túnel frase canto:cantó carro
+criar escut falsa ritme diana flama civil curar placa debat venut franc visca ronda gelat fresc
+fulla armat motel boira dolar:dòlar canal fisic:físic justa medic:mèdic repte digne gossa blava
+sonar padri:padrí setge senat pizza espos:espòs badia menor parer robot lliga coixi:coixí manca
+aliat nuvol:núvol balla barba laser:làser piano tipic:típic barat barra ideal magic:màgic firma
+dansa curta pegat norma rabia:ràbia russa fetge recte etern mogut notar fatal rient resar rumor
+diner barca crani temer:témer pacte greix genet gener curat odiar atzar durar actiu nedar drama
+fusio:fusió cable mafia:màfia eixir humil imant falla actor metro tigre petar volum metal cabra
+clima adult pausa ramat bufet picar colom pesat autor regio:regió pesca letal museu ruina:ruïna
+signe logic:lògic carbo:carbó marro:marró rodar nucli ferma criat estel radar mudar manar
+aeria:aèria mosca delta obeir altar borsa burro gorra gespa besar prima groga ambre novia:nòvia
+cavar exili gabia:gàbia llati:llatí milla farao:faraó farsa solar licor merit:mèrit serum:sèrum
+cicle pesar astut lenta taiga violi:violí tutor farta unida inici treva timid:tímid exces:excés
+apunt multa xofer selva guiar furia:fúria parir pupil rodet ample gerro savia:sàvia organ:òrgan
+sobri sabor metre arrel sobra vocal resum manta falco:falcó legio:legió lotus abril ancia:ancià
+culte bleda urani arros:arròs llamp grega veina:veïna serra comic:còmic ofici arena poema fruit
+borda xocar vater:vàter cosir novio:nòvio ninot solta humit vapor nocio:noció sonda habit:hàbit
+escac recta lleva basic:bàsic danes:danès repos:repòs fixar modul:mòdul avanç jueva llana poeta
+bufar miler temor brusa forca pulmo:pulmó falda marea panta:pantà capsa plana monjo hoste agost
+colze dieta bassa pages:pagès porxo casal palla perla banca index:índex tumor rival madur remot
+pocio:poció guant digna cobra pebre menta alçar basto:bastó onada intim:íntim duana flanc batut
+solid:sòlid valer natiu opera:òpera coure mocio:moció fitxa fonda negat cedir pelar etica:ètica
+besso:bessó tacte gatet penal grava lapse menut lunar mocos:mocós setze oblit aroma atent posta
+previ quilo tinta album:àlbum baixo ocult viola esper regim:règim fluix orina ganxo tapar ganga
+obvia:òbvia roure xifra xampu:xampú renda finca corba luxos:luxós sever allau tropa ampli refer
+mitat venja picor calar ferri alfil secta oliva merce:mercè brisa jeure quota monte batec viuda
+traça alien balco:balcó himne citar music:músic audaç forum:fòrum llast mania anada batre
+habil:hàbil polze clava melic burra llavi alies:àlies fossa lloga micro casta gerra ampla
+cinic:cínic nadar fibra usura filet racio:ració ansia:ànsia fuita zebra bufal:búfal devot mamut
+horda rulot trama blaso:blasó monja vomit:vòmit banjo valid:vàlid sueca cabot mosso salat polar
+cigar botxi:botxí lesio:lesió lloro truja sogre garfi ratxa nervi tronc
+`.trim().split(/\s+/);
+const SOLS=RESP.map(x=>x.split(':')[0]);
+const BE=new Map(RESP.filter(x=>x.includes(':')).map(x=>x.split(':')));
+const nomBe=w=>(BE.get(w)||w).toUpperCase();
+const pla=s=>s.toLowerCase().replace(/l·l/g,'ll').replace(/·/g,'').replace(/[àá]/g,'a').replace(/[èé]/g,'e').replace(/[íïì]/g,'i').replace(/[òó]/g,'o').replace(/[úüù]/g,'u');
+
+// ===== LES REGLES =====
+// ==REGLES==
+// 2: al seu lloc (verd), 1: hi és però en un altre lloc (groc), 0: no hi és
+// (gris). Els grocs es compten: si la paraula només té una A que no s'ha
+// trobat, només una de les A provades surt groga.
+function colors(sol,g){
+  const r=[0,0,0,0,0],queden={};
+  for(let i=0;i<5;i++){if(g[i]===sol[i])r[i]=2;else queden[sol[i]]=(queden[sol[i]]||0)+1}
+  for(let i=0;i<5;i++)if(r[i]!==2&&queden[g[i]]>0){r[i]=1;queden[g[i]]--}
+  return r;
+}
+function hashText(s){
+  let h=1779033703^s.length;
+  for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+  h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);
+  return (h^h>>>16)>>>0;
+}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function barreja(llista,r){const o=llista.slice();for(let i=o.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o}
+// Les paraules surten per tandes barrejades sempre igual: no se'n repeteix
+// cap fins que no han sortit totes, i la primera d'una tanda no és mai
+// l'última de l'anterior.
+function tanda(t){
+  const o=barreja(SOLS,mulberry(hashText('PARAULA-'+t)));
+  if(t>0){const ant=barreja(SOLS,mulberry(hashText('PARAULA-'+(t-1))));if(o[0]===ant[ant.length-1])[o[0],o[1]]=[o[1],o[0]]}
+  return o;
+}
+function paraulaDe(n){const L=SOLS.length;return tanda(Math.floor((n-1)/L))[(n-1)%L]}
+// Punts del dia: 600 al primer intent i 100 menys per cada intent de més
+// (100 al sisè); si no l'endevines, 0
+const puntsDe=(guanyat,intents)=>guanyat?100*(7-intents):0;
+// ==FI REGLES==
+
+// ===== EL DICCIONARI =====
+// Les paraules que es poden provar: totes les formes de cinc lletres de
+// dades/formes.txt (amb plurals i verbs conjugats: tothom prova CASES).
+// undefined: s'està baixant; null: no s'ha pogut, i llavors val qualsevol.
+let DIC;
+fetch('dades/formes.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{
+  const s=new Set(SOLS);
+  for(const l of t.split('\n'))if(l.length===5&&/^[a-zç]{5}$/.test(l))s.add(l);
+  DIC=s;
+}).catch(()=>{DIC=null});
+
+// ===== EL DIA =====
+const JOC='paraula',taulaDia=d=>JOC+'_dia/'+d,MAX=6;
+const formatDia=p=>p?(7-p/100)+'/6':'✗';
+Records.formata(JOC+'_dia',formatDia);
+function diaAvui(){
+  try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date())}
+  catch(e){return new Date().toISOString().slice(0,10)}
+}
+// la primera, la #1, és la del 10 de desembre del 2026
+const numeroDe=d=>Math.round((Date.parse(d+'T12:00:00Z')-Date.parse('2026-12-10T12:00:00Z'))/864e5)+1;
+const nomDia=d=>{const[a,m,dd]=d.split('-');return Number(dd)+'/'+Number(m)+'/'+a};
+// Va sortir durant el concurs de Nadal i no hi compta: l'usuari va voler que
+// es digués (aquí, a la portada i al bot)
+const esNadal=d=>d>='2026-12-01'&&d<='2026-12-24';
+const llegeix=(k,def)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}};
+const desa=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+
+// ===== LA PARTIDA =====
+// P: el que es desa. Porta la paraula escrita: així la partida desada no
+// canvia mai, encara que algun dia s'afegeixin paraules a la llista.
+let P=null,mode='dia',dia='',numero=0,paused=false,ocupat=false;
+const novaP=(m,sol)=>({v:1,mode:m,dia,n:numero,sol,intents:[],ara:'',fi:false,guanyat:false,nou:false});
+const clau=()=>mode==='dia'?'paraula-'+P.dia:'paraula-practica';
+function desaP(){if(P)desa(clau(),P)}
+let stats=llegeix('paraula-stats',{jugades:0,guanyades:0,ratxa:0,millor:0,ultim:'',dist:[0,0,0,0,0,0]});
+function obreDia(){
+  mode='dia';dia=diaAvui();numero=numeroDe(dia);
+  const d=llegeix('paraula-'+dia,null);
+  P=d&&d.v===1&&d.n===numero?d:novaP('dia',paraulaDe(numero));
+  construeix();desaP();hideMsg();pintaLider();
+  if(P.fi)finalPartida();
+}
+function obrePractica(nova){
+  mode='practica';dia=diaAvui();numero=numeroDe(dia);
+  const d=llegeix('paraula-practica',null);
+  if(!nova&&d&&d.v===1&&!d.fi)P=d;
+  else{
+    // una altra, que no sigui la d'avui
+    const avui=paraulaDe(numero);let w;do w=SOLS[Math.floor(Math.random()*SOLS.length)];while(w===avui);
+    P=novaP('practica',w);
+  }
+  construeix();desaP();hideMsg();pintaLider();
+}
+const jugant=()=>P&&!P.fi&&!paused&&!ocupat&&$('msg').style.display!=='block';
+
+function lletra(l){
+  if(!jugant()||P.ara.length>=5)return;
+  P.ara+=l;so.tecla();desaP();pintaFila(true);
+}
+function esborra(){
+  if(!jugant()||!P.ara.length)return;
+  P.ara=P.ara.slice(0,-1);so.treu();desaP();pintaFila();
+}
+function tremola(){
+  const f=document.querySelectorAll('#tauler .fila')[P.intents.length];
+  if(f){f.classList.remove('tremola');void f.offsetWidth;f.classList.add('tremola')}
+}
+function envia(){
+  if(!jugant())return;
+  const g=P.ara;
+  if(g.length<5){avisa(5-g.length===1?'Falta 1 lletra':'Falten '+(5-g.length)+' lletres');tremola();so.mal();return}
+  if(DIC===undefined){avisa('Un moment, que s\'acaba de carregar el diccionari…');return}
+  if(P.intents.includes(g)){avisa('Aquesta ja l\'has provada');tremola();so.mal();return}
+  // una paraula que no existeix no gasta cap intent
+  if(DIC&&!DIC.has(g)){avisa(g.toUpperCase()+' no és al diccionari');tremola();so.mal();return}
+  P.intents.push(g);P.ara='';
+  if(g===P.sol)P.guanyat=true;
+  if(P.guanyat||P.intents.length>=MAX)P.fi=true;
+  desaP();
+  // les caselles es giren d'una en una i surten els colors
+  ocupat=true;
+  const r=P.intents.length-1,c=colors(P.sol,g),cel=[...document.querySelectorAll('#tauler .fila')[r].children];
+  cel.forEach((el,i)=>{
+    setTimeout(()=>{el.classList.add('gira');so.gira(c[i],0)},i*260);
+    setTimeout(()=>{el.classList.remove('ple');el.classList.add(['no','hi','si'][c[i]])},i*260+250);
+    setTimeout(()=>el.classList.remove('gira'),i*260+520);
+  });
+  setTimeout(()=>{
+    ocupat=false;pinta();
+    if(P.fi)acaba();
+    else avisa(c.every(x=>x===0)?'Cap d\'aquestes lletres no hi és':'Et queden '+(MAX-P.intents.length)+(MAX-P.intents.length===1?' intent':' intents'));
+  },5*260+300);
+}
+
+// ===== EL TAULER =====
+const $=id=>document.getElementById(id);
+function construeix(){
+  if(!P)return;
+  const t=$('tauler');t.innerHTML='';
+  for(let r=0;r<MAX;r++){
+    const f=document.createElement('div');f.className='fila';
+    for(let i=0;i<5;i++){const c=document.createElement('div');c.className='casella';f.appendChild(c)}
+    t.appendChild(f);
+  }
+  $('tema').textContent=mode==='dia'?'LA PARAULA AMAGADA · #'+P.n:'LA PARAULA AMAGADA · PRÀCTICA';
+  mida();pinta();
+}
+// Les caselles, tan grosses com hi càpiguen
+function mida(){
+  const s=$('screen').getBoundingClientRect(),g=s.width<330?4:5;
+  const c=Math.max(24,Math.floor(Math.min((s.width-4*g-4)/5,(s.height-5*g-4)/6,64)));
+  $('tauler').style.setProperty('--c',c+'px');$('tauler').style.setProperty('--g',g+'px');
+}
+addEventListener('resize',mida);
+function pinta(){pintaFila();pintaTeclat();updateHUD()}
+function pintaFila(posa){
+  const files=[...document.querySelectorAll('#tauler .fila')];
+  files.forEach((f,r)=>{
+    const g=r<P.intents.length?P.intents[r]:(!P.fi&&r===P.intents.length)?P.ara:'';
+    const c=r<P.intents.length?colors(P.sol,g):null;
+    [...f.children].forEach((el,i)=>{
+      const l=g[i]||'';
+      if(el.textContent!==l)el.textContent=l;
+      el.className='casella'+(c?' '+['no','hi','si'][c[i]]:l?' ple':'');
+      if(posa&&!c&&l&&i===g.length-1){el.style.animation='none';void el.offsetWidth;el.style.animation=''}
+    });
+  });
+  updateHUD();
+}
+// el teclat, amb el millor color que ha tingut cada lletra
+const FILES_TECLAT=['qwertyuiop','asdfghjklç','<zxcvbnm>'];
+FILES_TECLAT.forEach(fl=>{
+  const d=document.createElement('div');
+  for(const l of fl){
+    const b=document.createElement('button');
+    if(l==='<'){b.className='ample';b.id='b-envia';b.textContent='ENVIA'}
+    else if(l==='>'){b.className='ample';b.id='b-esborra';b.textContent='⌫';b.style.fontSize='18px';b.setAttribute('aria-label','Esborra')}
+    else{b.dataset.l=l;b.textContent=l.toUpperCase()}
+    d.appendChild(b);
+  }
+  $('teclat').appendChild(d);
+});
+function pintaTeclat(){
+  const millor={};
+  for(const g of P.intents){const c=colors(P.sol,g);for(let i=0;i<5;i++)millor[g[i]]=Math.max(millor[g[i]]??-1,c[i])}
+  document.querySelectorAll('#teclat button[data-l]').forEach(b=>{
+    const m=millor[b.dataset.l];b.className=m===undefined?'':['no','hi','si'][m];
+  });
+}
+$('teclat').addEventListener('pointerdown',ev=>{
+  const b=ev.target.closest('button');if(!b)return;ev.preventDefault();aInit();
+  if(paused){posaPausa(false);return}
+  if(b.dataset.l)lletra(b.dataset.l);
+  else if(b.id==='b-envia')envia();
+  else if(b.id==='b-esborra')esborra();
+});
+$('b-menu').addEventListener('pointerdown',ev=>{ev.preventDefault();aInit();if(paused)posaPausa(false);if(!ocupat)menu()});
+let avisT=null;
+function avisa(t){$('lider').textContent=t;$('lider').style.color='#ffd27a';clearTimeout(avisT);avisT=setTimeout(()=>{$('lider').style.color='';pintaLider()},3500)}
+
+// ===== EL MENU =====
+const mostra=(w,cs)=>'<div class="mostra">'+[...w].map((l,i)=>'<span class="'+(cs?['','hi','si'][cs[i]]:'')+'">'+l.toUpperCase()+'</span>').join('')+'</div>';
+function menu(){
+  desaP();
+  dia=diaAvui();numero=numeroDe(dia);
+  const d=llegeix('paraula-'+dia,null),pr=llegeix('paraula-practica',null);
+  const bt=(id,t,c,sub)=>'<a href="#" class="bt" id="'+id+'" style="'+c+'">'+t+'</a>'+(sub?'<small style="color:#a8b4c0;margin-top:2px">'+sub+'</small>':'');
+  const gris='color:#e8ecf0;background:#232a33;border:1px solid #435060';
+  msg('<div style="color:#7fd68f;letter-spacing:.1em">LA PARAULA AMAGADA</div>'+
+    (esNadal(dia)?'<small class="nadal">🎄 És un joc nou i no compta per al concurs de Nadal</small>':'')+
+    '<small>Cada dia hi ha una paraula amagada de cinc lletres, la mateixa per a tothom. Tens sis intents per endevinar-la.</small>'+
+    '<small style="color:#c8d0d8">Escriu una paraula i prem ENVIA. Les lletres es pinten:</small>'+
+    mostra('serra',[2,0,1,0,0])+
+    '<small style="color:#c8d0d8"><b style="color:#5fd06f">verd</b>: al seu lloc · <b style="color:#e8c03a">groc</b>: hi és, però en un altre lloc · <b style="color:#aab">gris</b>: no hi és. Sense accents: la A val per la À.</small>'+
+    (d&&d.fi?bt('m-dia',d.guanyat?'☀ LA D\'AVUI: EN '+d.intents.length+' DE 6':'☀ LA D\'AVUI: NO L\'HAS TROBADA','color:#cfe0a8;background:#1c2414;border:1px solid #4a6a30','#'+numero+' · demà n\'hi haurà una altra')
+      :bt('m-dia',d&&d.intents&&d.intents.length?'☀ CONTINUA LA D\'AVUI':'☀ LA PARAULA D\'AVUI ▸','color:#0e1a10;background:#5fc06f','#'+numero+' · '+nomDia(dia)+' · igual per a tothom'))+
+    (pr&&!pr.fi&&pr.intents&&pr.intents.length?bt('m-cont','CONTINUA LA PRÀCTICA',gris,pr.intents.length+(pr.intents.length===1?' intent':' intents')):'')+
+    bt('m-prac','PRÀCTICA: UNA ALTRA PARAULA',gris,'no compta per a res')+
+    '<small style="color:#7a8694;margin-top:12px">La d\'avui va a la taula: 600 punts si l\'endevines al primer intent, i 100 menys per cada intent de més.</small>');
+  enllac('m-dia',obreDia);enllac('m-cont',()=>obrePractica(false));enllac('m-prac',()=>obrePractica(true));
+}
+function enllac(id,fn){const a=document.getElementById(id);if(a)a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();aInit();fn()})}
+
+// ===== EL FINAL =====
+function acaba(){
+  if(mode==='dia'){
+    P.nou=true;
+    if(stats.ultim!==P.dia){
+      const ahir=new Date(Date.parse(P.dia+'T12:00:00Z')-864e5).toISOString().slice(0,10);
+      stats.jugades++;
+      if(P.guanyat){stats.guanyades++;stats.dist[P.intents.length-1]++}
+      stats.ratxa=P.guanyat?(stats.ultim===ahir&&stats.ratxa>0?stats.ratxa+1:1):0;
+      stats.millor=Math.max(stats.millor,stats.ratxa);stats.ultim=P.dia;desa('paraula-stats',stats);
+    }
+  }
+  desaP();updateHUD();
+  if(P.guanyat){
+    so.guanya();
+    const f=document.querySelectorAll('#tauler .fila')[P.intents.length-1];
+    if(f)[...f.children].forEach((el,i)=>setTimeout(()=>el.classList.add('bota'),i*90));
+  }else so.perd();
+  setTimeout(finalPartida,P.guanyat?1300:1500);
+}
+function textCompartir(){
+  const fil=P.intents.map(g=>colors(P.sol,g).map(c=>['⬜','🟨','🟩'][c]).join('')).join('\n');
+  return 'La Paraula Amagada'+(mode==='dia'?' #'+P.n:' (pràctica)')+' · '+(P.guanyat?P.intents.length:'X')+'/6\n'+fil;
+}
+function distribucio(){
+  const mx=Math.max(1,...stats.dist);
+  return '<div class="dist">'+stats.dist.map((v,i)=>'<div><span>'+(i+1)+'</span><i class="'+(P.guanyat&&P.intents.length===i+1?'ara':'')+'" style="width:'+Math.max(8,Math.round(v/mx*100))+'%">'+v+'</i></div>').join('')+'</div>';
+}
+let enFinal=false;
+async function finalPartida(){
+  if(enFinal)return;enFinal=true;
+  try{
+    if(!P||!P.fi)return;
+    const pt=puntsDe(P.guanyat,P.intents.length),dia2=P.dia;
+    let t='<div style="color:'+(P.guanyat?'#9dff8a':'#ffb3a8')+'">'+(P.guanyat?(P.intents.length===1?'A LA PRIMERA!':P.intents.length===6?'PELS PÈLS!':'L\'HAS TROBADA!'):'NO L\'HAS TROBADA')+'</div>'+
+      mostra(nomBe(P.sol),[2,2,2,2,2])+
+      '<small style="color:#c8d0d8">'+(P.guanyat?'en '+P.intents.length+(P.intents.length===1?' intent':' intents')+' de 6':'era <b style="color:#fff">'+nomBe(P.sol)+'</b>')+(mode==='dia'?' · <b style="color:#fff">'+pt+' punts</b>':'')+'</small>';
+    if(mode==='dia'){
+      t+='<small style="color:#aaa">ratxa: '+stats.ratxa+' · la millor: '+stats.millor+' · endevinades: '+stats.guanyades+' de '+stats.jugades+'</small>'+distribucio();
+      const tx=textCompartir(),enl=location.href.split('#')[0];
+      t+='<div class="reptes"><a target="_blank" rel="noopener" href="https://t.me/share/url?url='+encodeURIComponent(enl)+'&text='+encodeURIComponent(tx)+'">ENVIA A TELEGRAM</a>'+
+        '<a target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(tx+'\n'+enl)+'">A WHATSAPP</a></div>'+
+        '<div id="taula" style="margin:8px 0;color:#888;font-size:12px">…</div>';
+      if(esNadal(dia2))t+='<small class="nadal">🎄 Aquest joc no compta per al concurs de Nadal</small>';
+    }else t+='<small style="color:#a8b4c0">les de pràctica no compten per a cap taula</small>';
+    t+='<a href="#" class="bt" id="f-prac" style="color:#e8ecf0;background:#232a33;border:1px solid #435060">PRÀCTICA: UNA ALTRA PARAULA</a>'+
+      '<a href="#" id="f-veure" style="display:block;margin-top:12px;font:12px monospace;color:#8fc9a0">mira el tauler</a>'+
+      '<a href="#" id="f-menu" style="display:block;margin-top:10px;font:12px monospace;color:#8fc9a0">torna al menú del joc</a>';
+    msg(t+Records.peuFinal(mode==='dia'?'demà n\'hi haurà una altra':'o toca per tancar'));potTancar=true;
+    enllac('f-prac',()=>obrePractica(true));enllac('f-menu',menu);enllac('f-veure',hideMsg);
+    if(mode==='dia'){
+      // Les dues taules: la d'avui (els punts; només compta la primera de
+      // cada inicials) i les paraules endevinades de sempre (cadascú un cop)
+      let r={html:'',posicio:0};
+      const nova=P.nou;
+      if(nova){r=await Records.fiPartida(taulaDia(dia2),pt);P.nou=false;desaP()}
+      else r.html=Records.taulaHTML(await Records.llista(taulaDia(dia2)),null,taulaDia(dia2));
+      if(nova&&P.guanyat&&stats.guanyades>0&&Records.nom())await Records.envia(JOC,stats.guanyades);
+      const sempre=Records.taulaHTML(await Records.llista(JOC));
+      const titol=t2=>'<div style="color:#7fd68f;font-size:13px;margin-top:8px">'+t2+'</div>';
+      const el=document.getElementById('taula');
+      if(el)el.innerHTML=titol('☀ LA D\'AVUI')+r.html+
+        (r.posicio===1?'<div style="color:#ff0;font-size:13px">ARA MATEIX GUANYES LA D\'AVUI!<br><span style="color:#aaa">demà al matí el bot ho dirà al grup</span></div>':
+         r.posicio?'<div style="color:#ff0;font-size:13px">Ets el número '+r.posicio+' d\'avui!</div>':'')+
+        titol('★ PARAULES ENDEVINADES')+sempre;
+      Records.pintaMillor(JOC,$('best'),stats.guanyades);
+      refrescaLiders();
+    }
+  }finally{enFinal=false}
+}
+let potTancar=false;
+function msg(t){potTancar=false;const m=$('msg');m.innerHTML=t;m.style.display='block'}
+function hideMsg(){$('msg').style.display='none'}
+function updateHUD(){
+  $('score').textContent=stats.guanyades;
+  $('intent').textContent=P?Math.min(P.intents.length+(P.fi?0:1),MAX)+'/'+MAX:'1/6';
+  Records.desaLocal(JOC,stats.guanyades);
+  Records.marcador(JOC,$('best'),stats.guanyades);
+}
+let liderDia=null,liderSempre=null;
+function pintaLider(){
+  $('lider').textContent=mode==='practica'?'PRÀCTICA · no compta per a cap taula':
+    '☀ #'+numero+' AVUI: '+(liderDia?liderDia.n+' '+formatDia(liderDia.p):'ningú')+'  ·  DE SEMPRE: '+(liderSempre?liderSempre.n+' '+liderSempre.p:'ningú');
+}
+async function refrescaLiders(){
+  try{liderDia=await Records.lider(taulaDia(diaAvui()));liderSempre=await Records.lider(JOC)}catch(e){}
+  pintaLider();
+}
+
+function posaPausa(v){paused=v;$('pausa').style.display=v?'flex':'none';if(paused)desaP()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)desaP()});
+addEventListener('pagehide',desaP);
+document.addEventListener('contextmenu',e=>e.preventDefault());
+// A l'ordinador s'escriu amb el teclat. La P del teclat s'escriu: només fa
+// pausa la P de mentida del botó del marcador (com a L'Abecedari).
+document.addEventListener('keydown',e=>{
+  aInit();
+  if((e.code==='KeyP'&&!e.isTrusted)||e.key==='Escape'){posaPausa(!paused);return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(paused){posaPausa(false);return}
+  const l=pla(e.key||'');
+  if(/^[a-zç]$/.test(l)){e.preventDefault();lletra(l)}
+  else if(e.key==='Enter'){e.preventDefault();envia()}
+  else if(e.key==='Backspace'){e.preventDefault();esborra()}
+});
+$('pausa').addEventListener('pointerdown',ev=>{ev.preventDefault();posaPausa(false)});
+$('msg').addEventListener('click',e=>{if(!e.target.closest('a')&&potTancar)hideMsg()});
+
+// de fons, la d'avui mentre surt el menú
+{
+  dia=diaAvui();numero=numeroDe(dia);
+  const d=llegeix('paraula-'+dia,null);
+  P=d&&d.v===1&&d.n===numero?d:novaP('dia',paraulaDe(numero));
+  construeix();
+}
+Records.tema();
+Records.pintaMillor(JOC,$('best'),stats.guanyades);
+refrescaLiders();
+menu();
+
+// En entrar al joc, els rècords uns segons, com les màquines de debò.
+Records.pantallaInicial(JOC,()=>paused=true,()=>{paused=false},
+  [['☀ LA D\'AVUI',taulaDia(diaAvui())],['★ PARAULES ENDEVINADES',JOC]]);
+</script>
+</body>
+</html>
