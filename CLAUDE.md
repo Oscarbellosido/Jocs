@@ -1315,6 +1315,14 @@ Coses que no s'han de desfer sense entendre-les:
   `dades/formes.txt`** (unes 12.600, amb plurals i verbs: tothom prova
   CASES). Es baixa en obrir el joc; si no s'ha pogut, val qualsevol paraula,
   que sense connexió es pugui jugar igual.
+- **Si prems ENVIA mentre el diccionari encara baixa, s'espera** («Comprovant
+  la paraula…», `esperaDic`) i l'envia sol quan arriba; si en 4 segons no ha
+  arribat (`ESPERA_DIC`), l'accepta sense mirar-la. El primer dia l'usuari va
+  escriure SERRA, va prémer ENVIA i no va passar res: el joc ho deia només
+  uns segons a la ratlla petita de dalt i no l'enviava mai. Per això també
+  **els avisos importants surten grossos a sobre del tauler** (`#avis`), i el
+  diccionari es mira primer a la memòria de l'app (`caches.match`), que és de
+  seguida.
 - **Surten per tandes barrejades** (`tanda`, llavor `PARAULA-<tanda>`): no
   se'n repeteix cap fins que no han sortit totes (gairebé dos anys), i la
   primera d'una tanda no és mai l'última de l'anterior. **Si se n'afegeixen,

@@ -15,6 +15,9 @@ body{display:flex;align-items:flex-start;justify-content:center}
 #barra button{flex:none;width:auto;height:26px;font-size:11px;padding:0 8px;color:#a8b4c0}
 #barra .buit{flex:none;width:58px}
 #screen{flex:1 1 auto;min-height:0;width:96%;max-width:400px;display:flex;align-items:center;justify-content:center;position:relative}
+#avis{position:absolute;top:8px;left:50%;transform:translateX(-50%);max-width:92%;box-sizing:border-box;background:#eef1f4;color:#12141a;font:bold 14px monospace;padding:9px 14px;border-radius:8px;
+  box-shadow:0 3px 12px rgba(0,0,0,.6);text-align:center;z-index:2;pointer-events:none;opacity:0;transition:opacity .15s}
+#avis.si{opacity:1}
 #pausa{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(18,20,26,.97);font-size:22px;letter-spacing:.2em;color:#e0e8e0;z-index:3;border-radius:10px}
 #tauler{display:grid;grid-template-rows:repeat(6,1fr);gap:var(--g,5px)}
 .fila{display:grid;grid-template-columns:repeat(5,var(--c,52px));gap:var(--g,5px)}
@@ -76,7 +79,7 @@ body.clar #pausa{background:rgba(243,244,241,.97);color:#2a323c}
   <div id="hud"><button id="back" onclick="location.href='index.html'">← Tornar</button><span>ENDEVINADES <b id="score">0</b></span><span>INTENT <b id="intent">1/6</b></span><span style="color:#ff0"><b id="best">—</b></span></div>
   <div id="lider"></div>
   <div id="barra"><span class="buit"></span><div id="tema">LA PARAULA AMAGADA</div><button id="b-menu">MENÚ</button></div>
-  <div id="screen"><div id="tauler"></div><div id="pausa">PAUSA</div></div>
+  <div id="screen"><div id="tauler"></div><div id="avis"></div><div id="pausa">PAUSA</div></div>
   <div id="teclat"></div>
   <div id="msg"></div>
   <small><b style="color:#ddd">Endevina la paraula de cinc lletres en sis intents.</b> verd: al seu lloc · groc: hi és, en un altre lloc · gris: no hi és</small>
@@ -210,12 +213,19 @@ const puntsDe=(guanyat,intents)=>guanyat?100*(7-intents):0;
 // Les paraules que es poden provar: totes les formes de cinc lletres de
 // dades/formes.txt (amb plurals i verbs conjugats: tothom prova CASES).
 // undefined: s'està baixant; null: no s'ha pogut, i llavors val qualsevol.
+// Primer es mira si ja és desat al mòbil (ho fa el sw.js), que és de seguida:
+// baixant-lo de nou, al mòbil tardava uns segons, i qui premia ENVIA abans
+// es quedava sense que passés res (ho va veure l'usuari el primer dia).
 let DIC;
-fetch('dades/formes.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{
+function fesDic(t){
   const s=new Set(SOLS);
   for(const l of t.split('\n'))if(l.length===5&&/^[a-zç]{5}$/.test(l))s.add(l);
-  DIC=s;
-}).catch(()=>{DIC=null});
+  return s;
+}
+const dicPromesa=(async()=>{
+  try{if(window.caches){const r=await caches.match('dades/formes.txt');if(r){DIC=fesDic(await r.text());return}}}catch(e){}
+  try{const r=await fetch('dades/formes.txt');if(!r.ok)throw 0;DIC=fesDic(await r.text())}catch(e){DIC=null}
+})();
 
 // ===== EL DIA =====
 const JOC='paraula',taulaDia=d=>JOC+'_dia/'+d,MAX=6;
@@ -237,7 +247,7 @@ const desa=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}cat
 // ===== LA PARTIDA =====
 // P: el que es desa. Porta la paraula escrita: així la partida desada no
 // canvia mai, encara que algun dia s'afegeixin paraules a la llista.
-let P=null,mode='dia',dia='',numero=0,paused=false,ocupat=false;
+let P=null,mode='dia',dia='',numero=0,paused=false,ocupat=false,esperaDic=false;
 const novaP=(m,sol)=>({v:1,mode:m,dia,n:numero,sol,intents:[],ara:'',fi:false,guanyat:false,nou:false});
 const clau=()=>mode==='dia'?'paraula-'+P.dia:'paraula-practica';
 function desaP(){if(P)desa(clau(),P)}
@@ -260,7 +270,7 @@ function obrePractica(nova){
   }
   construeix();desaP();hideMsg();pintaLider();
 }
-const jugant=()=>P&&!P.fi&&!paused&&!ocupat&&$('msg').style.display!=='block';
+const jugant=()=>P&&!P.fi&&!paused&&!ocupat&&!esperaDic&&$('msg').style.display!=='block';
 
 function lletra(l){
   if(!jugant()||P.ara.length>=5)return;
@@ -274,14 +284,24 @@ function tremola(){
   const f=document.querySelectorAll('#tauler .fila')[P.intents.length];
   if(f){f.classList.remove('tremola');void f.offsetWidth;f.classList.add('tremola')}
 }
-function envia(){
+// si el diccionari encara no ha arribat, s'espera i la paraula s'envia sola;
+// si en quatre segons no ha arribat, s'accepta sense mirar-la
+const ESPERA_DIC=4000;
+function envia(senseDic){
   if(!jugant())return;
   const g=P.ara;
-  if(g.length<5){avisa(5-g.length===1?'Falta 1 lletra':'Falten '+(5-g.length)+' lletres');tremola();so.mal();return}
-  if(DIC===undefined){avisa('Un moment, que s\'acaba de carregar el diccionari…');return}
-  if(P.intents.includes(g)){avisa('Aquesta ja l\'has provada');tremola();so.mal();return}
+  if(g.length<5){avisa(5-g.length===1?'Falta 1 lletra':'Falten '+(5-g.length)+' lletres',true);tremola();so.mal();return}
+  if(P.intents.includes(g)){avisa('Aquesta ja l\'has provada',true);tremola();so.mal();return}
+  if(DIC===undefined&&!senseDic){
+    esperaDic=true;avisa('Comprovant la paraula…',true,ESPERA_DIC+500);
+    let fet=false;
+    const segueix=sense=>{if(fet)return;fet=true;esperaDic=false;amagaAvis();envia(sense)};
+    const t=setTimeout(()=>segueix(true),ESPERA_DIC);
+    dicPromesa.then(()=>{clearTimeout(t);segueix(false)});
+    return;
+  }
   // una paraula que no existeix no gasta cap intent
-  if(DIC&&!DIC.has(g)){avisa(g.toUpperCase()+' no és al diccionari');tremola();so.mal();return}
+  if(DIC&&!DIC.has(g)){avisa(g.toUpperCase()+' no és al diccionari',true);tremola();so.mal();return}
   P.intents.push(g);P.ara='';
   if(g===P.sol)P.guanyat=true;
   if(P.guanyat||P.intents.length>=MAX)P.fi=true;
@@ -364,8 +384,14 @@ $('teclat').addEventListener('pointerdown',ev=>{
   else if(b.id==='b-esborra')esborra();
 });
 $('b-menu').addEventListener('pointerdown',ev=>{ev.preventDefault();aInit();if(paused)posaPausa(false);if(!ocupat)menu()});
-let avisT=null;
-function avisa(t){$('lider').textContent=t;$('lider').style.color='#ffd27a';clearTimeout(avisT);avisT=setTimeout(()=>{$('lider').style.color='';pintaLider()},3500)}
+// Els avisos: a la ratlla de dalt i, els importants, grossos a sobre del
+// tauler, que a la ratlla petita no es veien
+let avisT=null,grosT=null;
+function avisa(t,gros,ms){
+  $('lider').textContent=t;$('lider').style.color='#ffd27a';clearTimeout(avisT);avisT=setTimeout(()=>{$('lider').style.color='';pintaLider()},3500);
+  if(gros){const a=$('avis');a.textContent=t;a.classList.add('si');clearTimeout(grosT);grosT=setTimeout(amagaAvis,ms||2200)}
+}
+function amagaAvis(){clearTimeout(grosT);$('avis').classList.remove('si')}
 
 // ===== EL MENU =====
 const mostra=(w,cs)=>'<div class="mostra">'+[...w].map((l,i)=>'<span class="'+(cs?['','hi','si'][cs[i]]:'')+'">'+l.toUpperCase()+'</span>').join('')+'</div>';

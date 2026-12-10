@@ -117,7 +117,7 @@ let ctxDia;
   // inventada
   await escriu(p, 'zxzxz'); await envia(p);
   s = await estat(p);
-  diu(!s.intents.length && /no és al diccionari/.test(s.lider) && s.ara === 'zxzxz', `una paraula que no existeix no gasta cap intent («${s.lider}»)`);
+  diu(!s.intents.length && /no és al diccionari/.test(s.lider) && s.ara === 'zxzxz' && await p.evaluate(() => document.getElementById('avis').classList.contains('si')), `una paraula que no existeix no gasta cap intent, i ho diu gros a sobre del tauler («${s.lider}»)`);
   for (let i = 0; i < 5; i++) await p.click('#b-esborra');
   // una de bona que no és
   const w1 = await llunyana(p, sol, 0);
@@ -203,6 +203,32 @@ let ctxDia;
   const pz = await p.evaluate(() => paused && document.getElementById('pausa').style.display === 'flex');
   await p.keyboard.press('Escape');
   diu(pz && !(await p.evaluate(() => paused)), 'Escape fa pausa i la torna a treure');
+  await ctx.close();
+}
+
+// ===== EL DICCIONARI QUE TARDA =====
+// L'usuari va escriure SERRA i ENVIA el primer dia i no va passar res: el
+// diccionari encara baixava, i el joc només ho deia uns segons a la ratlla
+// de dalt. Ara s'espera i l'envia sol, i si no arriba en 4 s, l'accepta.
+for (const [retard, quan] of [[1500, 'quan arriba'], [15000, 'als 4 segons, sense esperar-lo més']]) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true });
+  await ctx.route('**/jocs-records*/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }));
+  await ctx.route('**/dades/formes.txt', async r => { await new Promise(x => setTimeout(x, retard)); try { await r.continue(); } catch (e) {} });
+  const p = await ctx.newPage();
+  p.on('pageerror', e => errors.push(String(e)));
+  await p.clock.setFixedTime(new Date('2026-12-13T10:00:00+01:00'));
+  await p.goto(URL_JOC);
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('jugador', 'TST'); document.querySelectorAll('body > div[style*="position: fixed"]').forEach(d => { if (d.id !== 'msg') d.remove(); }); paused = false; });
+  await p.click('#m-dia');
+  const sol = await p.evaluate(() => P.sol), w = await llunyana(p, sol, 0);
+  await escriu(p, w); await p.click('#b-envia'); await p.waitForTimeout(200);
+  const abans = await p.evaluate(() => ({ dic: DIC === undefined, avis: document.getElementById('avis').classList.contains('si') && document.getElementById('avis').textContent }));
+  await escriu(p, 'a');   // mentre comprova, no es pot escriure
+  await p.waitForFunction(() => P.intents.length === 1, null, { timeout: 8000 }).catch(() => {});
+  await p.waitForFunction(() => !ocupat, null, { timeout: 5000 }).catch(() => {});
+  const despres = await p.evaluate(() => ({ intents: P.intents.slice(), ara: P.ara }));
+  diu(abans.dic && /Comprovant/.test(abans.avis) && despres.intents.join() === w && despres.ara === '',
+    `prement ENVIA mentre el diccionari encara baixa, diu «${abans.avis}» a sobre del tauler i l'envia sol ${quan}`);
   await ctx.close();
 }
 
