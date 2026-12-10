@@ -42,6 +42,11 @@ button{font:bold 15px monospace;background:#2a2f38;color:#e8ecf0;border:1px soli
 #teclat button.si{background:#3c9a4c;border-color:#3c9a4c;color:#fff}
 #teclat button.hi{background:#c9a227;border-color:#c9a227;color:#1a1408}
 #teclat button.no{background:#16181e;border-color:#20242c;color:#4c5360}
+/* ENVIA en verd, i quan ja hi ha les cinc lletres s'encén i batega: gris com
+   les altres tecles, l'usuari no el veia i es pensava que el joc no anava */
+#teclat #b-envia{background:#24502c;border-color:#3c9a4c;color:#d8f5dc;font-size:12px;font-weight:bold}
+#teclat #b-envia.llest{background:#3c9a4c;color:#fff;animation:llest 1.1s ease-in-out infinite}
+@keyframes llest{50%{box-shadow:0 0 0 3px rgba(95,208,111,.55)}}
 #msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:18px;line-height:1.5;display:none;background:rgba(18,22,28,.97);border:1px solid #3c7a4c;border-radius:10px;padding:14px 16px;width:88%;max-width:400px;max-height:90%;overflow:auto;box-sizing:border-box;z-index:5}
 #msg small{display:block;margin-top:6px;font-size:13px}
 #msg .bt{display:block;font:bold 15px monospace;text-decoration:none;border-radius:8px;padding:12px 14px;margin:12px auto 0;max-width:280px}
@@ -70,6 +75,8 @@ body.clar #teclat button{background:#dfe3e8;border-color:#c6ccd4;color:#1d2228}
 body.clar #teclat button.ample{background:#cfd5dc;color:#2a323c}
 body.clar #teclat button.si{background:#3c9a4c;border-color:#3c9a4c;color:#fff}
 body.clar #teclat button.hi{background:#c9a227;border-color:#c9a227;color:#fff}
+body.clar #teclat #b-envia{background:#cfeccf;border-color:#6fb07a;color:#1d6a28}
+body.clar #teclat #b-envia.llest{background:#3c9a4c;color:#fff}
 body.clar #teclat button.no{background:#9aa2ad;border-color:#9aa2ad;color:#eef0f2}
 body.clar #pausa{background:rgba(243,244,241,.97);color:#2a323c}
 </style>
@@ -82,8 +89,17 @@ body.clar #pausa{background:rgba(243,244,241,.97);color:#2a323c}
   <div id="screen"><div id="tauler"></div><div id="avis"></div><div id="pausa">PAUSA</div></div>
   <div id="teclat"></div>
   <div id="msg"></div>
-  <small><b style="color:#ddd">Endevina la paraula de cinc lletres en sis intents.</b> verd: al seu lloc · groc: hi és, en un altre lloc · gris: no hi és</small>
+  <small><b style="color:#ddd">Endevina la paraula de cinc lletres en sis intents.</b> escriu-la i prem ENVIA · verd: al seu lloc · groc: en un altre lloc · gris: no hi és</small>
 </div>
+<script>
+// Si salta un error, que es vegi a la pantalla (amb el número de versió), que
+// des d'aquí no es pot veure el mòbil de qui juga. L'usuari va prémer ENVIA
+// al navegador de dins de Telegram i no passava res, i al nostre sí.
+const VERSIO_JOC=3;
+function ensenyaError(t){try{const a=document.getElementById('avis');if(!a)return;a.textContent='Error (v'+VERSIO_JOC+'): '+t;a.style.background='#ffd0c8';a.classList.add('si')}catch(e){}}
+addEventListener('error',e=>ensenyaError((e.message||'')+' '+(e.lineno?'línia '+e.lineno:'')));
+addEventListener('unhandledrejection',e=>ensenyaError(String(e.reason&&e.reason.message||e.reason)));
+</script>
 <script src="records.js"></script>
 <script>
 
@@ -270,6 +286,8 @@ function obrePractica(nova){
   }
   construeix();desaP();hideMsg();pintaLider();
 }
+// per què ara no es pot jugar (ho diu ENVIA, que no es quedi mai mut)
+const perQueNo=()=>!P?'Encara no hi ha partida':P.fi?'Aquesta ja és acabada':esperaDic?'Comprovant la paraula…':ocupat?'Un moment…':paused?'És en pausa':'Torna al menú i obre la partida';
 const jugant=()=>P&&!P.fi&&!paused&&!ocupat&&!esperaDic&&$('msg').style.display!=='block';
 
 function lletra(l){
@@ -354,6 +372,7 @@ function pintaFila(posa){
       if(posa&&!c&&l&&i===g.length-1){el.style.animation='none';void el.offsetWidth;el.style.animation=''}
     });
   });
+  const be=$('b-envia');if(be)be.classList.toggle('llest',!P.fi&&P.ara.length===5);
   updateHUD();
 }
 // el teclat, amb el millor color que ha tingut cada lletra
@@ -380,7 +399,7 @@ $('teclat').addEventListener('pointerdown',ev=>{
   const b=ev.target.closest('button');if(!b)return;ev.preventDefault();aInit();
   if(paused){posaPausa(false);return}
   if(b.dataset.l)lletra(b.dataset.l);
-  else if(b.id==='b-envia')envia();
+  else if(b.id==='b-envia'){if(jugant())envia();else avisa(perQueNo(),true)}
   else if(b.id==='b-esborra')esborra();
 });
 $('b-menu').addEventListener('pointerdown',ev=>{ev.preventDefault();aInit();if(paused)posaPausa(false);if(!ocupat)menu()});
@@ -411,7 +430,8 @@ function menu(){
       :bt('m-dia',d&&d.intents&&d.intents.length?'☀ CONTINUA LA D\'AVUI':'☀ LA PARAULA D\'AVUI ▸','color:#0e1a10;background:#5fc06f','#'+numero+' · '+nomDia(dia)+' · igual per a tothom'))+
     (pr&&!pr.fi&&pr.intents&&pr.intents.length?bt('m-cont','CONTINUA LA PRÀCTICA',gris,pr.intents.length+(pr.intents.length===1?' intent':' intents')):'')+
     bt('m-prac','PRÀCTICA: UNA ALTRA PARAULA',gris,'no compta per a res')+
-    '<small style="color:#7a8694;margin-top:12px">La d\'avui va a la taula: 600 punts si l\'endevines al primer intent, i 100 menys per cada intent de més.</small>');
+    '<small style="color:#7a8694;margin-top:12px">La d\'avui va a la taula: 600 punts si l\'endevines al primer intent, i 100 menys per cada intent de més.</small>'+
+    '<small style="color:#56606c;margin-top:8px">versió '+VERSIO_JOC+' · diccionari: '+(DIC instanceof Set?'a punt':DIC===null?'no s\'ha pogut baixar':'baixant…')+'</small>');
   enllac('m-dia',obreDia);enllac('m-cont',()=>obrePractica(false));enllac('m-prac',()=>obrePractica(true));
 }
 function enllac(id,fn){const a=document.getElementById(id);if(a)a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();aInit();fn()})}

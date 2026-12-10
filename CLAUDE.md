@@ -1315,6 +1315,12 @@ Coses que no s'han de desfer sense entendre-les:
   `dades/formes.txt`** (unes 12.600, amb plurals i verbs: tothom prova
   CASES). Es baixa en obrir el joc; si no s'ha pogut, val qualsevol paraula,
   que sense connexió es pugui jugar igual.
+- **ENVIA va en verd i, amb les cinc lletres escrites, s'encén i batega**
+  (`.llest`). Gris com les altres tecles, l'usuari no el va veure i es
+  pensava que el joc no feia res. La línia d'ajuda també diu «escriu-la i
+  prem ENVIA». Si ENVIA no pot fer res, diu per què (`perQueNo`), i si salta
+  un error de JavaScript surt a la pantalla amb la versió (`VERSIO_JOC`, que
+  també diu el menú amb l'estat del diccionari).
 - **Si prems ENVIA mentre el diccionari encara baixa, s'espera** («Comprovant
   la paraula…», `esperaDic`) i l'envia sol quan arriba; si en 4 segons no ha
   arribat (`ESPERA_DIC`), l'accepta sense mirar-la. El primer dia l'usuari va

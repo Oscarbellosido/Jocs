@@ -121,7 +121,12 @@ let ctxDia;
   for (let i = 0; i < 5; i++) await p.click('#b-esborra');
   // una de bona que no és
   const w1 = await llunyana(p, sol, 0);
-  await escriu(p, w1); await envia(p); await espera(p);
+  await escriu(p, w1.slice(0, 4));
+  const apagat = await p.evaluate(() => document.getElementById('b-envia').classList.contains('llest'));
+  await escriu(p, w1.slice(4));
+  const ences = await p.evaluate(() => document.getElementById('b-envia').classList.contains('llest'));
+  diu(!apagat && ences, 'ENVIA s\'encén i batega quan ja hi ha les cinc lletres (l\'usuari no el veia)');
+  await envia(p); await espera(p);
   s = await estat(p);
   const r = await p.evaluate(w => {
     const f = document.querySelectorAll('#tauler .fila')[0], c = colors(P.sol, w);
