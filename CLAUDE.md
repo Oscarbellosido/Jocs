@@ -1308,12 +1308,18 @@ paletes, com els Escacs porten l'any del primer llibre.
 - **Campanes en lloc de música**, com les màquines electromecàniques.
 - **És una màquina de Catalunya**, com les d'abans, que cadascuna tenia el seu
   tema (l'usuari ho va demanar l'endemà de fer-la). Només és el dibuix
-  (`pintaFons`, `rosa` i els bolets a `dibuixa`): el cel de nit que es fa posta
-  darrere de **Montserrat** i de la **Sagrada Família**, un **castell** amb la
-  pinya i l'enxaneta fent l'aleta a l'esquerra, el rètol amb una senyera que fa
-  ona, els **bolets i els triangles de goma grocs amb les quatre barres**, les
-  quatre barres a baix de tot, **roses de Sant Jordi** als carrils de dalt
-  (s'encenen vermelles) i el forat, que és **LA COVA** (la de Montserrat). Res
+  (`pintaFons`, `rosa` i els bolets a `dibuixa`). A dalt, **una postal de
+  Barcelona a la posta** amb la Sagrada Família i el Tibidabo, que va fer
+  l'usuari amb una app d'IA (`POSTAL`, dins del joc en WebP de 736 × 521, 64
+  KB, retallada del tros del mig d'una imatge apaïsada, sense el gratacel ni
+  l'hotel amb el logotip); s'enfosqueix a dalt perquè es vegin les roses i es
+  fon per sota amb el tauler. Primer era dibuixada (Montserrat i la Sagrada
+  Família a contrallum) i l'usuari va preferir la seva imatge. A més, un
+  **castell** amb la pinya i l'enxaneta fent l'aleta a l'esquerra, el rètol
+  amb una senyera que fa ona, els **bolets i els triangles de goma grocs amb
+  les quatre barres**, les quatre barres a baix de tot, **roses de Sant
+  Jordi** als carrils de dalt (s'encenen vermelles) i el forat, que és **LA
+  COVA**. Res
   de l'estelada ni de cap altre símbol de partit: la senyera i prou. Les peces,
   les mides i els punts són els mateixos, i la prova del jugador automàtic hi
   va igual.
