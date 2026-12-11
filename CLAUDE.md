@@ -1308,14 +1308,17 @@ paletes, com els Escacs porten l'any del primer llibre.
 - **Campanes en lloc de música**, com les màquines electromecàniques.
 - **És una màquina de Catalunya**, com les d'abans, que cadascuna tenia el seu
   tema (l'usuari ho va demanar l'endemà de fer-la). Només és el dibuix
-  (`pintaFons`, `rosa` i els bolets a `dibuixa`). A dalt, **una postal de
-  Barcelona a la posta** amb la Sagrada Família i el Tibidabo, que va fer
-  l'usuari amb una app d'IA (`POSTAL`, dins del joc en WebP de 736 × 521, 64
-  KB, retallada del tros del mig d'una imatge apaïsada, sense el gratacel ni
-  l'hotel amb el logotip); s'enfosqueix a dalt perquè es vegin les roses i es
-  fon per sota amb el tauler. Primer era dibuixada (Montserrat i la Sagrada
-  Família a contrallum) i l'usuari va preferir la seva imatge. A més, un
-  **castell** amb la pinya i l'enxaneta fent l'aleta a l'esquerra, el rètol
+  (`pintaFons`, `rosa` i els bolets a `dibuixa`). **De fons, tota la taula
+  és una postal de Barcelona a la posta**: la Sagrada Família a dalt, el
+  Tibidabo a la dreta i el mar sota les paletes. La va fer l'usuari amb
+  ChatGPT, vertical perquè hi cabés sencera (`POSTAL`, dins del joc en WebP de
+  600 × 1108, 135 KB). Va enfosquida a franges (`gd`): més a dalt, que es
+  vegin les roses, i al mig, on hi ha el rètol i els llums; la bola de metall
+  s'hi ha de veure, i si es canvia la imatge s'ha de tornar a mirar. Abans
+  hi va haver Montserrat i la Sagrada Família dibuixats, i després una imatge apaïsada a la
+  meitat de dalt: l'usuari va preferir la vertical. A més, un **castell** amb
+  la pinya i l'enxaneta fent l'aleta a l'esquerra, el rètol (més avall, que
+  no tapi la façana)
   amb una senyera que fa ona, els **bolets i els triangles de goma grocs amb
   les quatre barres**, les quatre barres a baix de tot, **roses de Sant
   Jordi** als carrils de dalt (s'encenen vermelles) i el forat, que és **LA
