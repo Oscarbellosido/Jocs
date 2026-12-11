@@ -1312,7 +1312,13 @@ paletes, com els Escacs porten l'any del primer llibre.
   és una postal de Barcelona a la posta**: la Sagrada Família a dalt, el
   Tibidabo a la dreta i el mar sota les paletes. La va fer l'usuari amb
   ChatGPT, vertical perquè hi cabés sencera (`POSTAL`, dins del joc en WebP de
-  600 × 1108, 135 KB). Va enfosquida a franges (`gd`): més a dalt, que es
+  600 × 1108, 125 KB). Es veu sencera d'alt a baix i només se'n retalla una
+  mica pels costats: la taula és més estreta (368 × 680, 1 per 1,85) que la
+  imatge (2 per 3). Primer la vaig ampliar i només se'n veia la Sagrada
+  Família, i l'usuari la va voler veure tota. **Per demanar-ne una altra a la
+  IA**: vertical 9:16 (1080 × 1920), sense text, logotips ni signatura, amb
+  el que importa al mig, que les cantonades de dalt queden sota l'arc i el
+  rètol EL MILIÓ tapa una franja a mitja alçada. Va enfosquida a franges (`gd`): més a dalt, que es
   vegin les roses, i al mig, on hi ha el rètol i els llums; la bola de metall
   s'hi ha de veure, i si es canvia la imatge s'ha de tornar a mirar. Abans
   hi va haver Montserrat i la Sagrada Família dibuixats, i després una imatge apaïsada a la
