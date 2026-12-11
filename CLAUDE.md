@@ -199,7 +199,8 @@ veien (ho va dir l'usuari). I el bot de Telegram ho diu al grup
 (`anunciaNous`, a sota). La prova de la portada ho mira amb el rellotge del navegador avançat.
 
 **Els jocs que canvien també s'avisen: NOVA VERSIÓ.** L'usuari va demanar
-que, quan s'arregla o es millora un joc, surti un avís. Cada canvi que es nota
+que, quan es millora un joc, surti un avís. **Els arreglos d'errors no hi
+van**: l'usuari ho va dir després, quan hi van sortir els del Milió. Cada canvi que es nota
 s'apunta a `NOVETATS`, al `records.js` (el fitxer, l'hora de Greenwich en què es
 va pujar i què ha canviat en poques paraules: «peces amb relleu»). Si no l'has
 obert des d'aquella hora (`jocs-obertes`, que té l'hora de l'última vegada), la fitxa porta un rètol **verd**
@@ -3142,9 +3143,14 @@ comproven el comportament.
 
 - **Cada canvi de fitxers: pujar la versió de la cache a `sw.js`** (`jocs-vN`).
   Si no, l'app instal·lada pot seguir servint la versió antiga.
-- **Cada canvi que es nota en un joc: apuntar-lo a `NOVETATS`** (`records.js`)
-  amb l'hora de pujar-lo i què ha canviat, perquè surti NOVA VERSIÓ. Els
-  arreglos que no es veuen (proves, notes) no.
+- **Cada millora que es nota en un joc: apuntar-la a `NOVETATS`** (`records.js`)
+  amb l'hora de pujar-la i què ha canviat, perquè surti NOVA VERSIÓ: un
+  dibuix nou, una regla nova, una cosa nova per fer. **Els arreglos d'errors
+  no** (una bola que es perdia sola, un botó que no es veia, una paraula que
+  faltava al diccionari), ni els que no es veuen (proves, notes). L'usuari
+  ho va dir el 2026-12-11: els arreglos no cal que surtin a la portada com a
+  NOVA VERSIÓ. Aquell dia es van treure els del Milió, La Paraula Amagada i
+  L'Estel.
 - **Cada joc nou**: afegir-lo a `index.html` (a l'apartat que li toqui), a
   `sw.js` (el fitxer i la miniatura), a la descripció del `manifest.json`, a les
   llistes `JOCS` i `FITXA` de `worker/records.js`, a la taula d'aquí dalt i a la
