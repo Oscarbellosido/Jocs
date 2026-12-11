@@ -225,7 +225,7 @@ function cop(s,h){
       s.actiu=false;so.diana();punts(PT.diana,2);J.bonus++;
       if(DIANES.every(d=>!d.actiu)){
         J.bancs++;punts(PT.milio*J.mult,2);J.bonus+=3;
-        if(J.bancs%2===0&&!J.extraEncesa){J.extraEncesa=true;rotul('MILIO!',1.8,'BOLA EXTRA AL FORAT')}
+        if(J.bancs%2===0&&!J.extraEncesa){J.extraEncesa=true;rotul('MILIO!',1.8,'BOLA EXTRA A LA COVA')}
         else rotul('MILIO!',1.5,xifra(PT.milio*J.mult));
         despres(1,aixecaDianes);
       }
@@ -313,32 +313,98 @@ const xifra=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 const fons=document.createElement('canvas');fons.width=cv.width;fons.height=cv.height;
 function pintaFons(){
   const g=fons.getContext('2d');g.setTransform(K,0,0,K,0,0);
+  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
   // la fusta del moble i el tauler
   g.fillStyle='#2a160a';g.fillRect(0,0,W,H);
   g.save();g.beginPath();g.moveTo(20,H);g.lineTo(20,170);for(const [x,y] of ARC)g.lineTo(x,y);g.lineTo(388,H);g.closePath();g.clip();
-  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#1b1550');gr.addColorStop(.55,'#2b1460');gr.addColorStop(1,'#140c30');
+  // La taula és de Catalunya: a dalt, el cel de nit que es fa posta darrere
+  // de Montserrat i de la Sagrada Família; al mig, un castell; a baix, les
+  // quatre barres. Només és el dibuix: les peces i els punts són els mateixos.
+  const gr=g.createLinearGradient(0,40,0,H);
+  gr.addColorStop(0,'#0b1240');gr.addColorStop(.17,'#2a1c62');gr.addColorStop(.27,'#8c3a4e');gr.addColorStop(.36,'#e8823a');
+  gr.addColorStop(.43,'#2a1648');gr.addColorStop(.75,'#1f1240');gr.addColorStop(1,'#120a26');
   g.fillStyle=gr;g.fillRect(0,0,W,H);
-  // els raigs de sol que surten del mig, com als dibuixos dels setanta
-  g.save();g.translate(188,430);
-  for(let i=0;i<24;i++){g.rotate(Math.PI/12);g.fillStyle=i%2?'rgba(255,140,40,.10)':'rgba(255,210,80,.06)';g.beginPath();g.moveTo(0,0);g.lineTo(-30,-460);g.lineTo(30,-460);g.closePath();g.fill()}
-  g.restore();
-  // estrelletes
-  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
-  for(let i=0;i<70;i++){g.fillStyle='rgba(255,255,255,'+(.15+rnd()*.35)+')';g.fillRect(20+rnd()*340,60+rnd()*620,1.6,1.6)}
-  // el rètol del mig
-  g.save();g.translate(188,430);g.rotate(-.08);
-  g.font='italic 900 44px Georgia, serif';g.textAlign='center';g.textBaseline='middle';
-  g.lineWidth=7;g.strokeStyle='#7a1d0e';g.strokeText('EL MILIÓ',0,0);
-  const gt=g.createLinearGradient(0,-22,0,22);gt.addColorStop(0,'#fff2a8');gt.addColorStop(.5,'#ffb347');gt.addColorStop(1,'#e8601c');
-  g.fillStyle=gt;g.fillText('EL MILIÓ',0,0);
-  g.font='bold 13px Georgia, serif';g.fillStyle='#ffd9a0';g.fillText('★ 1.000.000 ★',0,32);
-  g.restore();
-  // el carril del llançador, més fosc
-  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(356,170,32,H);
-  // el forat
+  // estrelles, i la lluna
+  for(let i=0;i<55;i++){const y=50+rnd()*140;g.fillStyle='rgba(255,255,255,'+(.2+rnd()*.5)*(1-(y-50)/170)+')';g.fillRect(24+rnd()*330,y,1.6,1.6)}
+  g.fillStyle='#fff6d8';g.shadowColor='#fff6d8';g.shadowBlur=14;g.beginPath();g.arc(318,128,11,0,7);g.fill();g.shadowBlur=0;
+  g.fillStyle='#2a1c62';g.beginPath();g.arc(323,124,9,0,7);g.fill();
+  // el sol que es pon, darrere de la muntanya
+  const gs=g.createRadialGradient(150,262,4,150,262,90);gs.addColorStop(0,'rgba(255,230,140,.95)');gs.addColorStop(.25,'rgba(255,170,70,.55)');gs.addColorStop(1,'rgba(255,120,40,0)');
+  g.fillStyle=gs;g.fillRect(40,170,230,140);
+  // Montserrat: les agulles arrodonides, de la paret a la meitat de la taula
+  const agulles=[];for(let x=14;x<262;x+=7+rnd()*7){const c=Math.min(1,(x-14)/60,(262-x)/70);agulles.push([x,5+rnd()*5,300-(30+c*(40+rnd()*45))])}
+  g.fillStyle='rgba(150,80,110,.55)';
+  for(let x=18;x<262;x+=9+rnd()*6){const w=6+rnd()*5,top=300-(60+rnd()*40)*Math.min(1,(x-14)/50,(262-x)/60);g.beginPath();g.moveTo(x-w,312);g.lineTo(x-w,top+w);g.arc(x,top+w,w,Math.PI,0);g.lineTo(x+w,312);g.closePath();g.fill()}
+  for(const pass of [0,1])for(const [x,w,top] of agulles){
+    g.fillStyle=pass?'#4a2a4e':'#e8945a';
+    const dx=pass?1.6:0,dy=pass?2.4:0;
+    g.beginPath();g.moveTo(x-w+dx,312);g.lineTo(x-w+dx,top+w+dy);g.arc(x+dx,top+w+dy,w,Math.PI,0);g.lineTo(x+w+dx,312);g.closePath();g.fill();
+  }
+  g.fillStyle='rgba(20,8,30,.35)';for(const [x,w,top] of agulles)if(rnd()<.6){g.fillRect(x-w*.3,top+w*1.6,1.4,14+rnd()*20)}
+  // la Sagrada Família, a contrallum, a la dreta
+  const torres=[[272,236,6],[286,206,6.5],[300,190,7],[316,182,8],[332,196,6.5],[346,222,6]];
+  g.fillStyle='#24122e';
+  g.fillRect(262,262,94,50);
+  for(const [x,top,w] of torres){
+    g.beginPath();g.moveTo(x-w,312);g.lineTo(x-w,top+30);g.quadraticCurveTo(x-w,top+6,x,top);g.quadraticCurveTo(x+w,top+6,x+w,top+30);g.lineTo(x+w,312);g.closePath();g.fill();
+    g.beginPath();g.arc(x,top-3,2.6,0,7);g.fill();
+  }
+  g.fillStyle='rgba(255,190,90,.55)';
+  for(const [x,top,w] of torres)for(let y=top+18;y<300;y+=9)g.fillRect(x-.8,y,1.6,3.2);
+  g.fillStyle='#24122e';g.fillRect(316-.8,166,1.6,14);g.fillRect(312,171,8,1.6);
+  // la plana, de nit, sota les muntanyes
+  const gp=g.createLinearGradient(0,300,0,340);gp.addColorStop(0,'#3a1e48');gp.addColorStop(1,'rgba(42,22,72,0)');
+  g.fillStyle=gp;g.fillRect(20,300,340,40);
+  // la cova de Montserrat, on hi ha el forat
+  g.fillStyle='#5a4050';g.beginPath();g.ellipse(FORAT.x,FORAT.y-2,22,20,0,0,7);g.fill();
+  g.fillStyle='#7a5a68';g.beginPath();g.ellipse(FORAT.x-3,FORAT.y-6,18,15,0,0,7);g.fill();
   g.fillStyle='#090512';g.beginPath();g.arc(FORAT.x,FORAT.y,12,0,7);g.fill();
   g.strokeStyle='#c9a227';g.lineWidth=2.5;g.beginPath();g.arc(FORAT.x,FORAT.y,14,0,7);g.stroke();
-  g.font='bold 8px monospace';g.textAlign='center';g.fillStyle='#ffd9a0';g.fillText('FORAT',FORAT.x,FORAT.y-20);
+  g.font='bold 8px monospace';g.textAlign='center';g.fillStyle='#ffe6b0';g.fillText('LA COVA',FORAT.x+4,FORAT.y-25);
+  // el rètol de dalt, sobre les roses dels carrils
+  g.font='bold 8px monospace';g.textAlign='center';g.fillStyle='#ffd9a0';g.fillText('— SANT JORDI —',205,74);
+  // el castell, a l'esquerra: la pinya, baixos, segons, dosos i l'enxaneta
+  const pinya=[];for(let i=0;i<34;i++)pinya.push([28+rnd()*96,484+rnd()*14]);
+  pinya.sort((a,b)=>a[1]-b[1]);
+  for(const [x,y] of pinya){g.fillStyle='#8e2420';g.fillRect(x-4.5,y+2,9,12);g.fillStyle='#b07a5a';g.beginPath();g.arc(x,y,3.4,0,7);g.fill()}
+  const casteller=(x,y,petit)=>{
+    const k=petit?.8:1;
+    g.fillStyle='#f4f1e6';g.fillRect(x-3.6*k,y-8*k,3*k,8*k);g.fillRect(x+.6*k,y-8*k,3*k,8*k);   // els pantalons blancs
+    g.fillStyle='#111';g.fillRect(x-4.2*k,y-10.5*k,8.4*k,2.6*k);                                 // la faixa
+    g.fillStyle='#c9302c';g.fillRect(x-4.4*k,y-17*k,8.8*k,6.6*k);                                // la camisa
+    g.fillStyle='#e8b48a';g.beginPath();g.arc(x,y-19.5*k,2.8*k,0,7);g.fill();                    // el cap
+  };
+  const nivells=[[[56,72,88],486],[[56,72,88],468],[[64,80],450],[[72],433]];
+  for(const [xs,y] of nivells){
+    for(const x of xs)casteller(x,y,xs.length===1);
+    if(xs.length>1){g.strokeStyle='#c9302c';g.lineWidth=2.4;g.beginPath();g.moveTo(xs[0]-3,y-16);g.lineTo(xs[xs.length-1]+3,y-16);g.stroke()}
+  }
+  // l'enxaneta fa l'aleta
+  g.strokeStyle='#e8b48a';g.lineWidth=1.8;g.beginPath();g.moveTo(75,429);g.lineTo(81,417);g.stroke();
+  g.fillStyle='#c9302c';g.beginPath();g.moveTo(68.5,416);g.lineTo(73,407);g.lineTo(75.5,416);g.closePath();g.fill();
+  // el rètol del mig, amb una senyera a sota
+  g.save();g.translate(214,422);g.rotate(-.08);
+  g.font='italic 900 40px Georgia, serif';g.textAlign='center';g.textBaseline='middle';
+  g.lineWidth=7;g.strokeStyle='#7a1d0e';g.strokeText('EL MILIÓ',0,0);
+  const gt=g.createLinearGradient(0,-20,0,20);gt.addColorStop(0,'#fff2a8');gt.addColorStop(.5,'#ffb347');gt.addColorStop(1,'#e8601c');
+  g.fillStyle=gt;g.fillText('EL MILIÓ',0,0);
+  // la banderola: groga amb quatre barres vermelles, que fa ona
+  const bw=150,bh=18,by=30;
+  g.save();g.beginPath();
+  for(let i=0;i<=20;i++){const x=-bw/2+bw*i/20;g.lineTo(x,by-bh/2+Math.sin(i/20*Math.PI*2)*3)}
+  for(let i=20;i>=0;i--){const x=-bw/2+bw*i/20;g.lineTo(x,by+bh/2+Math.sin(i/20*Math.PI*2)*3)}
+  g.closePath();g.fillStyle='#f6c82c';g.fill();g.clip();
+  g.fillStyle='#d42a22';for(let i=0;i<4;i++){const y0=by-bh/2+bh*(2*i+1)/9;for(let j=0;j<20;j++){const x=-bw/2+bw*j/20;g.fillRect(x,y0+Math.sin((j+.5)/20*Math.PI*2)*3,bw/20+.5,bh/9)}}
+  g.restore();
+  g.font='bold 11px Georgia, serif';g.fillStyle='#ffe6b0';g.fillText('★ CATALUNYA ★',0,by+22);
+  g.restore();
+  // a baix, sota les paletes, les quatre barres
+  g.save();g.globalAlpha=.75;g.fillStyle='#f6c82c';g.fillRect(20,664,340,H-664);
+  g.fillStyle='#d42a22';for(let i=0;i<4;i++)g.fillRect(20+340*(2*i+1)/9,664,340/9,H-664);
+  g.restore();
+  const ga=g.createLinearGradient(0,640,0,676);ga.addColorStop(0,'#1f1240');ga.addColorStop(1,'rgba(31,18,64,0)');g.fillStyle=ga;g.fillRect(20,640,340,36);
+  // el carril del llançador, més fosc
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(356,170,32,H);
   // les lletres de les dianes
   g.font='bold 10px monospace';g.textAlign='right';g.textBaseline='middle';
   'MILIO'.split('').forEach((l,i)=>{g.fillStyle='#ffd9a0';g.fillText(l,326,349+i*22)});
@@ -351,10 +417,13 @@ function pintaFons(){
     g.strokeStyle='#5b5f6a';g.lineWidth=amp+2;g.beginPath();g.moveTo(s.ax,s.ay);g.lineTo(s.bx,s.by);g.stroke();
     g.strokeStyle='#cfd4dc';g.lineWidth=Math.max(1.5,amp-1.5);g.beginPath();g.moveTo(s.ax,s.ay);g.lineTo(s.bx,s.by);g.stroke();
   }
-  // els triangles de goma: plàstic de color i goma blanca a la cara
+  // els triangles de goma: grocs amb les barres vermelles, i la goma blanca a la cara
   for(const [A,B,C] of SLING){
-    g.fillStyle='#c2361f';g.beginPath();g.moveTo(...A);g.lineTo(...B);g.lineTo(...C);g.closePath();g.fill();
-    g.fillStyle='#ffd34a';g.beginPath();g.moveTo(A[0]+(C[0]>A[0]?6:-6),A[1]+22);g.lineTo(B[0]+(C[0]>A[0]?5:-5),B[1]-4);g.lineTo(B[0]+(C[0]-B[0])*.6,B[1]+(C[1]-B[1])*.6-6);g.closePath();g.fill();
+    g.save();g.beginPath();g.moveTo(...A);g.lineTo(...B);g.lineTo(...C);g.closePath();g.fillStyle='#f6c82c';g.fill();g.clip();
+    const x0=Math.min(A[0],C[0]),w=Math.abs(C[0]-A[0]);g.fillStyle='#d42a22';
+    for(let i=0;i<4;i++)g.fillRect(x0+w*(2*i+1)/9,A[1],w/9,C[1]-A[1]);
+    g.restore();
+    g.strokeStyle='#8a1c14';g.lineWidth=1.5;g.beginPath();g.moveTo(...A);g.lineTo(...B);g.lineTo(...C);g.stroke();
     g.strokeStyle='#f4f1e6';g.lineWidth=5;g.beginPath();g.moveTo(...A);g.lineTo(...C);g.stroke();
   }
   // les estaques de goma
@@ -371,12 +440,23 @@ function llum(x,y,r,encesa,col,text){
   ctx.strokeStyle=encesa?'#fff':'rgba(255,255,255,.25)';ctx.lineWidth=1;ctx.stroke();
   if(text){ctx.fillStyle=encesa?'#1a0e06':'rgba(255,255,255,.45)';ctx.font='bold '+(r>9?10:8)+'px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y+.5)}
 }
+// les roses de Sant Jordi dels carrils de dalt: apagades, només el contorn
+function rosa(x,y,encesa){
+  ctx.fillStyle=encesa?'#3fa34d':'rgba(255,255,255,.1)';
+  ctx.beginPath();ctx.ellipse(x-6,y+6,5,2.4,-.6,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(x+6,y+6,5,2.4,.6,0,7);ctx.fill();
+  if(encesa){ctx.shadowColor='#ff3a4a';ctx.shadowBlur=14}
+  const pe=encesa?'#d81e34':'rgba(255,255,255,.12)';
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2-Math.PI/2;ctx.fillStyle=pe;ctx.beginPath();ctx.arc(x+Math.cos(a)*4,y+Math.sin(a)*4,4,0,7);ctx.fill()}
+  ctx.shadowBlur=0;
+  ctx.fillStyle=encesa?'#8e0f22':'rgba(255,255,255,.2)';ctx.beginPath();ctx.arc(x,y,3.4,0,7);ctx.fill();
+  ctx.strokeStyle=encesa?'#ff8a96':'rgba(255,255,255,.3)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,2,0,4.5);ctx.stroke();
+}
 function dibuixa(){
   ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(fons,0,0);
   ctx.setTransform(K,0,0,K,0,0);
   const t=J.t,pampa=Math.floor(t*4)%2===0;
   // els llums dels carrils de dalt
-  CARRILS.forEach((x,i)=>llum(x,100,8,J.carrils[i],'#ffd34a','★'));
+  CARRILS.forEach((x,i)=>rosa(x,98,J.carrils[i]));
   // el multiplicador del bonus
   for(let i=1;i<=5;i++)llum(128+(i-1)*30,538,10,J.mult>=i,'#ff8a3a',i+'×');
   ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillStyle='#ffd9a0';ctx.fillText('BONUS '+xifra(J.bonus*PT.bonus),188,560);
@@ -391,10 +471,15 @@ function dibuixa(){
     const fl=t-b.llum<.12;
     ctx.fillStyle='#7a1d0e';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();
     ctx.fillStyle=fl?'#fff7c0':'#f4f1e6';ctx.beginPath();ctx.arc(b.x,b.y,b.r-4,0,7);ctx.fill();
-    const gc=ctx.createRadialGradient(b.x-4,b.y-5,2,b.x,b.y,b.r-6);gc.addColorStop(0,fl?'#fff':'#ffcf5a');gc.addColorStop(1,fl?'#ffd34a':'#d9541e');
-    ctx.fillStyle=gc;ctx.beginPath();ctx.arc(b.x,b.y,b.r-7,0,7);ctx.fill();
+    // el capçal, groc amb les quatre barres, i els punts en un cercle blanc al mig
+    ctx.save();ctx.beginPath();ctx.arc(b.x,b.y,b.r-7,0,7);ctx.clip();
+    ctx.fillStyle=fl?'#fff3a0':'#f6c82c';ctx.fillRect(b.x-b.r,b.y-b.r,2*b.r,2*b.r);
+    ctx.fillStyle=fl?'#ff6a50':'#d42a22';const bw=2*(b.r-7)/9;for(let i=0;i<4;i++)ctx.fillRect(b.x-(b.r-7)+bw*(2*i+1),b.y-b.r,bw,2*b.r);
+    const gc=ctx.createRadialGradient(b.x-5,b.y-6,1,b.x,b.y,b.r-7);gc.addColorStop(0,'rgba(255,255,255,.55)');gc.addColorStop(.5,'rgba(255,255,255,0)');gc.addColorStop(1,'rgba(0,0,0,.3)');
+    ctx.fillStyle=gc;ctx.fillRect(b.x-b.r,b.y-b.r,2*b.r,2*b.r);ctx.restore();
     if(fl){ctx.shadowColor='#ffd34a';ctx.shadowBlur=20;ctx.strokeStyle='#ffd34a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.stroke();ctx.shadowBlur=0}
-    ctx.fillStyle='#1a0e06';ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(xifra(PT.bolet),b.x,b.y+.5);
+    ctx.fillStyle='#f4f1e6';ctx.beginPath();ctx.arc(b.x,b.y,10,0,7);ctx.fill();
+    ctx.fillStyle='#7a1d0e';ctx.font='bold 6px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(xifra(PT.bolet),b.x,b.y+.5);
   }
   // les gomes que s'il·luminen en saltar
   for(const s of segs)if(s.tipus==='goma'&&t-(s.llum||-9)<.1){ctx.strokeStyle='#ffd34a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(s.ax,s.ay);ctx.lineTo(s.bx,s.by);ctx.stroke()}

@@ -1306,6 +1306,17 @@ paletes, com els Escacs porten l'any del primer llibre.
   treure. Tres boles; en perdre'n una es compta **el bonus** a campanades.
 - **Cada milió, una bola extra** (les d'abans donaven una partida gratis).
 - **Campanes en lloc de música**, com les màquines electromecàniques.
+- **És una màquina de Catalunya**, com les d'abans, que cadascuna tenia el seu
+  tema (l'usuari ho va demanar l'endemà de fer-la). Només és el dibuix
+  (`pintaFons`, `rosa` i els bolets a `dibuixa`): el cel de nit que es fa posta
+  darrere de **Montserrat** i de la **Sagrada Família**, un **castell** amb la
+  pinya i l'enxaneta fent l'aleta a l'esquerra, el rètol amb una senyera que fa
+  ona, els **bolets i els triangles de goma grocs amb les quatre barres**, les
+  quatre barres a baix de tot, **roses de Sant Jordi** als carrils de dalt
+  (s'encenen vermelles) i el forat, que és **LA COVA** (la de Montserrat). Res
+  de l'estelada ni de cap altre símbol de partit: la senyera i prou. Les peces,
+  les mides i els punts són els mateixos, i la prova del jugador automàtic hi
+  va igual.
 - Els punts de cada cosa són a `PT`. Calibrats amb un jugador automàtic que no
   apunta: unes 490.000 de mitjana i el milió en 4 partides de 24.
 
