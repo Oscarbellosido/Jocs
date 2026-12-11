@@ -1357,7 +1357,15 @@ Coses que no s'han de desfer sense entendre-les:
 - **Hi ha una guia a dalt a l'esquerra** que torna cap al mig la bola que
   baixa arran de la paret: sense ella, cada tret fort se n'anava pel carril
   de fora. I **la guia de sota les dianes** porta la bola cap a la paleta,
-  amb una paret darrere les dianes.
+  amb una paret darrere les dianes. **S'acaba a 330,474, abans del pal del
+  passadís de fora**: acabava a 314,490, més a l'esquerra que el pal, i el
+  tapava; per la dreta la bola no s'hi colava mai, i per l'esquerra sí (ho
+  va veure l'usuari). Deixant caure boles des de sobre de cada passadís,
+  ara se'n colen un 13% per la dreta (abans un 6%; per l'esquerra, un 45%,
+  que allà no hi ha dianes al damunt). Escurçant-la més, o sense guia, la
+  bola que rebota a les dianes arriba massa de pressa a la paleta dreta i
+  el jugador automàtic perd les boles pel mig: les partides passaven de 93
+  segons a 55, o a 28 sense guia.
 - **La porta de sobre el carril del llançador** només fa de paret quan la bola
   baixa i és a sobre (`porta`): deixa sortir, però no tornar a entrar.
 - Si la bola es queda quieta 3 segons lluny de les paletes, una empenta

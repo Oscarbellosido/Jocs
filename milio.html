@@ -107,7 +107,11 @@ const DIANES=[];
 for(let i=0;i<5;i++){const y=340+i*22;DIANES.push(paret(338,y,338,y+18,{r:3,e:.3,tipus:'diana',i,dreta:true}))}
 // la de sota porta la bola cap al carril de dins (cap a la paleta), i darrere
 // les dianes hi ha una paret, que quan són tombades la bola no s'hi fiqui
-paret(356,300,338,334,{r:2});paret(348,334,348,450,{r:2});paret(356,448,314,490,{r:2});
+paret(356,300,338,334,{r:2});paret(348,334,348,450,{r:2});
+// la de sota s'acaba abans del pal del passadís de fora, que per la dreta també
+// s'hi pugui colar la bola: acabava més a l'esquerra i el tapava (ho va veure
+// l'usuari). Escurçant-la més, la bola arribava massa de pressa a la paleta
+paret(356,448,330,474,{r:2});
 // a dalt a l'esquerra, una guia que torna cap al mig la bola que baixa
 // arran de la paret: sense ella, cada tret fort se n'anava pel carril de fora
 paret(20,212,66,258,{r:3,e:.35});
