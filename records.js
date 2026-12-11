@@ -42,7 +42,7 @@ const Records = (() => {
     'abecedari.html':     ['2026-12-01T20:10Z', 'la roda d\'avui ja no es pot aturar: el rellotge corre sempre'],
     'paraula.html':       ['2026-12-10T13:10Z', 'el botó ENVIA es veu i s\'encén quan tens les cinc lletres'],
     'estel.html':         ['2026-12-10T20:30Z', 'valen també això, aquí, sempre...; i les trobades de sota del quadre es veuen'],
-    'milio.html':         ['2026-12-11T08:12Z', 'ara és una màquina de Catalunya: la Sagrada Família a la posta, un castell, la senyera i roses de Sant Jordi'],
+    'milio.html':         ['2026-12-11T08:17Z', 'ara és una màquina de Catalunya: Barcelona a la posta, la senyera i roses de Sant Jordi'],
   };
   const DIES_NOVETAT = 14;
   // ---- qui hi entra per primer cop ----

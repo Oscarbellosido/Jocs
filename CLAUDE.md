@@ -1322,13 +1322,10 @@ paletes, com els Escacs porten l'any del primer llibre.
   vegin les roses, i al mig, on hi ha el rètol i els llums; la bola de metall
   s'hi ha de veure, i si es canvia la imatge s'ha de tornar a mirar. Abans
   hi va haver Montserrat i la Sagrada Família dibuixats, i després una imatge apaïsada a la
-  meitat de dalt: l'usuari va preferir la vertical. A més, a l'esquerra, un
-  **castell** que l'usuari va fer amb Gemini (`CASTELL`, WebP amb
-  transparència de 240 × 294, 22 KB, amb una ombra perquè es destaqui de la
-  postal): se li va treure el fons blanc (també els forats tancats entre les
-  cames del tronc, que són blanc pur, sense tocar els pantalons, que tenen
-  ombres) i la signatura de baix. Abans era un castell dibuixat amb codi. El
-  rètol (més avall, que no tapi la façana)
+  meitat de dalt: l'usuari va preferir la vertical. **No hi ha castell**: n'hi
+  va haver un de dibuixat amb codi i després un que l'usuari va fer amb
+  Gemini, i no li van acabar d'agradar. El rètol (més avall, que no tapi la
+  façana)
   amb una senyera que fa ona, els **bolets i els triangles de goma grocs amb
   les quatre barres**, les quatre barres a baix de tot, **roses de Sant
   Jordi** als carrils de dalt (s'encenen vermelles) i el forat, que és **LA
