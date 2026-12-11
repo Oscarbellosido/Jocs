@@ -42,7 +42,7 @@ const Records = (() => {
     'abecedari.html':     ['2026-12-01T20:10Z', 'la roda d\'avui ja no es pot aturar: el rellotge corre sempre'],
     'paraula.html':       ['2026-12-10T13:10Z', 'el botó ENVIA es veu i s\'encén quan tens les cinc lletres'],
     'estel.html':         ['2026-12-10T20:30Z', 'valen també això, aquí, sempre...; i les trobades de sota del quadre es veuen'],
-    'milio.html':         ['2026-12-11T09:05Z', 'màquina de Catalunya, i ara la bola també es pot colar pel passadís de la dreta'],
+    'milio.html':         ['2026-12-11T10:53Z', 'els trets forts ja no es perden de seguida per l\'esquerra, i la bola també es pot colar per la dreta'],
   };
   const DIES_NOVETAT = 14;
   // ---- qui hi entra per primer cop ----

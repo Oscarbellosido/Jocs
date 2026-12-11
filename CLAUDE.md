@@ -1333,8 +1333,12 @@ paletes, com els Escacs porten l'any del primer llibre.
   de l'estelada ni de cap altre símbol de partit: la senyera i prou. Les peces,
   les mides i els punts són els mateixos, i la prova del jugador automàtic hi
   va igual.
-- Els punts de cada cosa són a `PT`. Calibrats amb un jugador automàtic que no
-  apunta: unes 490.000 de mitjana i el milió en 4 partides de 24.
+- Els punts de cada cosa són a `PT` (el bolet 5.000, la goma 1.000, cada
+  diana 15.000, MILIO 150.000, la cova 40.000, el bonus 15.000...).
+  Calibrats amb un jugador automàtic que no apunta: unes 660.000 de mitjana i
+  el milió en 3 partides de 24. Abans eren uns dos terços d'això, i amb el
+  bucle de la cova en feia unes 490.000. La prova llegeix els punts de `PT`:
+  si es tornen a calibrar, no cal tocar-la.
 
 Coses que no s'han de desfer sense entendre-les:
 
@@ -1356,7 +1360,15 @@ Coses que no s'han de desfer sense entendre-les:
   sempre a mitja alçada.
 - **Hi ha una guia a dalt a l'esquerra** que torna cap al mig la bola que
   baixa arran de la paret: sense ella, cada tret fort se n'anava pel carril
-  de fora. I **la guia de sota les dianes** porta la bola cap a la paleta,
+  de fora. **Va de 20,212 a 80,250, poc inclinada.** Primer anava fins a
+  66,258, més dreta, i l'usuari va veure que, tirant una mica fort, la bola
+  feia la volta per dalt, baixava per aquesta guia, topava amb el bolet de
+  l'esquerra i queia directa al passadís de fora: 20 trets de 71 (del 56% al
+  90% de la molla). Ara cap, i la prova ho mira. La guia vella també feia
+  **un bucle amb LA COVA**: la cova treu la bola cap amunt a la dreta, el
+  bolet la tornava a tirar a dins, i així unes quantes vegades (324 cops en
+  72 partides del jugador automàtic, a 25.000 punts cada un). Sense el bucle
+  les partides són més curtes, i per això es van pujar els punts (`PT`). I **la guia de sota les dianes** porta la bola cap a la paleta,
   amb una paret darrere les dianes. **S'acaba a 330,474, abans del pal del
   passadís de fora**: acabava a 314,490, més a l'esquerra que el pal, i el
   tapava; per la dreta la bola no s'hi colava mai, i per l'esquerra sí (ho

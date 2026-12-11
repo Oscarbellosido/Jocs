@@ -134,12 +134,21 @@ const EINES = () => {
     paused = true; const o = {};
     // tots els trets surten del carril, del més fluix al més fort
     o.trets = [0, .1, .3, .5, .7, .9, 1].map(c => { nova(); carrega = c; llanca(); let surt = false; sim(2.5, () => { if (bola.x < 340) surt = true; return surt; }); return surt; });
+    // cap tret no es perd de seguida pels passadissos dels costats: amb la guia
+    // de dalt a l'esquerra massa inclinada, els trets forts feien la volta, tocaven
+    // el bolet i queien directes al passadís de l'esquerra (ho va veure l'usuari)
+    o.perdutsTret = [];
+    for (let k = 0; k <= 70; k++) {
+      const c = .3 + k * .01; nova(); carrega = c; llanca(); let sortit = false;
+      sim(4, () => { if (bola.x < 350) sortit = true;
+        if (sortit && bola.estat === 'joc' && bola.y > 560) { if (bola.x < 52 || (bola.x > 324 && bola.x < 356)) o.perdutsTret.push(Math.round(c * 100)); return true; } });
+    }
     // la bola s'atura a sobre de la paleta aixecada, i una paletada la fa sortir disparada
     nova(); bola.estat = 'joc'; bola.x = 150; bola.y = 560; PALES[0].premuda = true; sim(1.2);
     o.bressol = { v: Math.hypot(bola.vx, bola.vy), y: bola.y, estat: bola.estat };
     nova(); bola.estat = 'joc'; bola.x = 158; bola.y = 600; sim(.4); PALES[0].premuda = true; let vmax = 0, vy = 0;
     sim(.08, () => { const v = Math.hypot(bola.vx, bola.vy); if (v > vmax) { vmax = v; vy = bola.vy; } });
-    o.cop = { vmax, vy };
+    o.cop = { vmax, vy }; o.PT = Object.assign({}, PT);
     // la bola no travessa la paleta caient de molt amunt i molt de pressa
     nova(); bola.estat = 'joc'; bola.x = 160; bola.y = 500; bola.vy = 2300; PALES[0].premuda = true; let sota = false;
     sim(.4, () => { if (bola.y > 680 && bola.x > 130 && bola.x < 175) sota = true; });
@@ -172,7 +181,7 @@ const EINES = () => {
     // perdre la bola: el bonus, i la següent
     bola.estat = 'joc'; bola.x = 188; bola.y = 700; bola.vx = 0; bola.vy = 500; const p0 = J.punts, b0 = J.bonus;
     sim(.1); o.perduda = bola.estat; sim(2.5);
-    o.bonus = { guanyat: J.punts - p0, esperat: b0 * 10000 * 2, bola: J.bola, estat: bola.estat, mult: J.mult, bonusAra: J.bonus };
+    o.bonus = { guanyat: J.punts - p0, esperat: b0 * PT.bonus * 2, bola: J.bola, estat: bola.estat, mult: J.mult, bonusAra: J.bonus };
     // el milió: bola extra, i la perduda es torna a tirar
     nova(); J.bola = 3; punts(999000); punts(2000);
     o.milio = { extres: J.extres, milions: J.milions, rotul: J.rotul && J.rotul.t };
@@ -181,16 +190,19 @@ const EINES = () => {
     return o;
   });
   diu(r.trets.every(x => x), 'tots els trets surten del carril, del més fluix al més fort');
+  diu(r.perdutsTret.length <= 2, `de 71 trets, del 30% al 100% de la molla, ${r.perdutsTret.length} es perden de seguida per un passadís dels costats${r.perdutsTret.length ? ' (' + r.perdutsTret.join('%, ') + '%)' : ''}`);
   diu(r.bressol.v < 5 && r.bressol.estat === 'joc', `la bola s'atura a sobre de la paleta aixecada (${r.bressol.v.toFixed(1)} px/s)`);
   diu(r.cop.vmax > 1500 && r.cop.vy < -1000, `una paletada la fa sortir disparada amunt (${Math.round(r.cop.vmax)} px/s)`);
   diu(r.noTravessa, 'la bola no travessa la paleta encara que hi caigui a tota velocitat');
-  diu(r.bolet.punts >= 3000 && r.bolet.v >= 700, `el bolet fa saltar la bola (${Math.round(r.bolet.v)} px/s) i dona 3.000 (en rebotar, ${r.bolet.punts} en total)`);
-  diu(r.goma.punts === 500 && r.goma.vx > 300, `la goma de sobre la paleta la fa rebotar (${Math.round(r.goma.vx)} px/s) i dona 500`);
-  diu(r.quatre.dretes === 1 && r.quatre.punts === 40000, 'cada diana es tomba i dona 10.000');
-  diu(r.cinc.dretes === 0 && r.cinc.bancs === 1 && r.cinc.punts === 50000 + 200000 && r.cinc.rotul === 'MILIO!', 'les cinc fan MILIO: 100.000 pel multiplicador (×2: 200.000)');
+  // els punts de cada cosa es llegeixen del joc (PT), que es poden tornar a calibrar
+  const PT = r.PT, cat = n => n.toLocaleString('ca');
+  diu(r.bolet.punts >= PT.bolet && r.bolet.v >= 700, `el bolet fa saltar la bola (${Math.round(r.bolet.v)} px/s) i dona ${cat(PT.bolet)} (en rebotar, ${r.bolet.punts} en total)`);
+  diu(r.goma.punts === PT.goma && r.goma.vx > 300, `la goma de sobre la paleta la fa rebotar (${Math.round(r.goma.vx)} px/s) i dona ${cat(PT.goma)}`);
+  diu(r.quatre.dretes === 1 && r.quatre.punts === 4 * PT.diana, `cada diana es tomba i dona ${cat(PT.diana)}`);
+  diu(r.cinc.dretes === 0 && r.cinc.bancs === 1 && r.cinc.punts === 5 * PT.diana + 2 * PT.milio && r.cinc.rotul === 'MILIO!', `les cinc fan MILIO: ${cat(PT.milio)} pel multiplicador (×2: ${cat(2 * PT.milio)})`);
   diu(r.aixecades === 5, 'al cap d\'un segon les dianes tornen a estar dretes');
   diu(r.extraEncesa, 'la segona vegada encén la bola extra al forat');
-  diu(r.forat.estat === 'forat' && r.forat.extres === 1 && !r.forat.extraEncesa && r.forat.punts === 50000, 'el forat xucla la bola, dona 25.000 pel multiplicador i la bola extra');
+  diu(r.forat.estat === 'forat' && r.forat.extres === 1 && !r.forat.extraEncesa && r.forat.punts === 2 * PT.forat, `el forat xucla la bola, dona ${cat(PT.forat)} pel multiplicador i la bola extra`);
   diu(r.foratSurt.estat === 'joc' && r.foratSurt.vx > 0, 'i al cap d\'un moment la torna a treure cap al mig');
   diu(r.carrils.mult === 2 && r.carrils.bonus === 3, `els tres carrils de dalt pugen el multiplicador del bonus (×${r.carrils.mult})`);
   diu(r.perduda === 'perduda' && r.bonus.guanyat === r.bonus.esperat && r.bonus.bola === 2 && r.bonus.estat === 'carril' && r.bonus.mult === 1 && r.bonus.bonusAra === 0,

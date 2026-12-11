@@ -114,7 +114,10 @@ paret(356,300,338,334,{r:2});paret(348,334,348,450,{r:2});
 paret(356,448,330,474,{r:2});
 // a dalt a l'esquerra, una guia que torna cap al mig la bola que baixa
 // arran de la paret: sense ella, cada tret fort se n'anava pel carril de fora
-paret(20,212,66,258,{r:3,e:.35});
+// Va de 20,212 a 80,250, poc inclinada: anava fins a 66,258 i els trets forts,
+// que fan la volta i baixen per aquí, rebotaven contra el bolet de l'esquerra i
+// queien directes al passadís de fora (ho va veure l'usuari: 20 trets de 71)
+paret(20,212,80,250,{r:3,e:.35});
 // el forat de l'esquerra, que xucla la bola i la torna a treure
 const FORAT={x:58,y:300};
 // les paletes: gira al voltant del pern, i el gruix va de 10 a la base a 6 a la punta
@@ -171,7 +174,7 @@ const BOLES=3,MILIO=1e6;
 // Els punts de cada cosa. Calibrats amb un jugador automàtic que no apunta
 // (scripts/prova-milio.mjs): a 1.000 el bolet i 2.500 la diana, fent-ho bé
 // no s'arribava mai al milió.
-const PT={bolet:3000,goma:500,carril:10000,carrilRepetit:1000,carrils:50000,diana:10000,milio:100000,forat:25000,bonus:10000};
+const PT={bolet:5000,goma:1000,carril:15000,carrilRepetit:1000,carrils:75000,diana:15000,milio:150000,forat:40000,bonus:15000};
 let J,bola,paused=false,llancant=false,carrega=0,aturada=0;
 const timers=[];
 function despres(s,fn){timers.push({t:J.t+s,fn})}
