@@ -605,6 +605,9 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
       bombetes: document.querySelectorAll('.garlanda .b').length,
       barret: !!document.querySelector('h1 .nadal-j svg'),
       neu: !!document.getElementById('neu'),
+      mode: (document.getElementById('neu') || {}).dataset?.mode || null,
+      tio: !!document.getElementById('tio'),
+      caganer: (document.querySelector('.caganer') || {}).dataset?.lloc || null,
       titol: document.querySelector('h1').textContent.replace(/\s+/g, ' ').trim(),
       dins: (() => { const g = document.querySelector('.garlanda'); if (!g) return true; const c = g.getBoundingClientRect(); return c.top >= 0 && c.left >= 0 && c.right <= innerWidth; })(),
       scroll: document.documentElement.scrollWidth > innerWidth + 1,
@@ -623,10 +626,91 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
   be = r.deco && !r.neu && r.bombetes === 12;
   if (!be) malament++;
   console.log(`${be ? '✓' : '✗'} si el mòbil té les animacions desactivades, no neva (la garlanda hi és, quieta)`);
+  // cada setmana, una decoració diferent (l'usuari ho va demanar)
+  const modes = { '2026-12-03': 'neu', '2026-12-10': 'estels', '2026-12-17': 'llums', '2026-12-23': 'munt', '2027-01-03': 'munt' };
+  const vistos = [];
+  for (const [d, vol] of Object.entries(modes)) {
+    const x = await mira(d);
+    vistos.push(d + ' ' + x.mode);
+    if (x.mode !== vol || x.scroll || !x.toca || x.errors.length || x.tio !== (d < '2026-12-25') || !x.caganer) { malament++; console.log('✗', d, JSON.stringify(x)); }
+  }
+  console.log(`${vistos.every((v, i) => v.endsWith(Object.values(modes)[i])) ? '✓' : '✗'} cada setmana una decoració: ${vistos.join(', ')}; el tió fins al 24 i el caganer cada dia, sense sortir de la pantalla`);
   const dies = { '2026-11-30': false, '2026-12-01': true, '2027-01-06': true, '2027-01-07': false };
   const fets = [];
   for (const [d, vol] of Object.entries(dies)) { const x = await mira(d); fets.push(d + ' ' + (x.deco ? 'sí' : 'no')); if (x.deco !== vol) malament++; }
   console.log(`${fets.every((f, i) => f.endsWith(Object.values(dies)[i] ? 'sí' : 'no')) ? '✓' : '✗'} la decoració va de l'1 de desembre al 6 de gener (${fets.join(', ')})`);
+}
+
+// EL TIÓ: es pica quatre vegades (un vers a cada cop) i caga, una vegada al
+// dia; el 24 caga el nom de qui va primer del concurs. I EL CAGANER AMAGAT:
+// cada dia en un altre lloc (mai el d'ahir), sense tapar cap botó, i tocant-lo
+// ho diu i ho apunta.
+{
+  const obre = async (dia, ctx0) => {
+    const ctx = ctx0 || await b.newContext({ viewport: { width: 320, height: 640 } });
+    await ctx.route('**/jocs-records*/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+      body: /\/lliga(\?|$)/.test(r.request().url()) ? JSON.stringify({ mode: 'nadal', nadal: { des: '2026-12-01', fins: '2026-12-24', dies: 24, dia: 24 }, avui: {}, fets: [],
+        classificacio: [{ n: 'ANA', p: 99 }, { n: 'BOB', p: 50 }], palmares: [] }) : '{}' }));
+    const p = await ctx.newPage();
+    const errors = []; p.on('pageerror', e => errors.push(String(e)));
+    await p.clock.setFixedTime(new Date(dia + 'T12:00:00'));
+    await p.goto('file://' + resolve(ARREL, 'index.html')); await p.waitForTimeout(600);
+    return { ctx, p, errors };
+  };
+  let { ctx, p, errors } = await obre('2026-12-10');
+  const msgs = [];
+  for (let i = 0; i < 4; i++) { await p.click('.tio-b'); msgs.push(await p.textContent('#tio-msg')); }
+  await p.waitForTimeout(200);
+  const pluja = await p.locator('.llamina').count();
+  await p.reload(); await p.waitForTimeout(400);
+  const despres = await p.textContent('#tio-msg');
+  await p.click('.tio-b'); const encara = await p.textContent('#tio-msg');
+  let be = /Caga tió/.test(msgs[0]) && /arengades/.test(msgs[1]) && !/Ha cagat/.test(msgs[2]) && /Ha cagat .+!/.test(msgs[3]) && pluja > 0 &&
+    /ja ha cagat/.test(despres) && /Torna demà/.test(encara) && !errors.length;
+  if (!be) malament++;
+  console.log(`${be ? '✓' : '✗'} el tió: quatre cops amb la cançó, caga (${msgs[3].replace(/.*Ha cagat /, '')}), plouen llaminadures, i tornant-hi diu que ja ha cagat` + (errors.length ? ' ' + errors[0] : ''));
+  // el caganer
+  const c = await p.evaluate(() => {
+    const el = document.querySelector('.caganer'); el.scrollIntoView({ block: 'center' });
+    const r = el.getBoundingClientRect();
+    const xoca = [...document.querySelectorAll('a.btn, button, a.tg, summary, input')].filter(o => o.offsetParent && !el.contains(o)).some(o => {
+      const q = o.getBoundingClientRect(); return q.width && r.left < q.right - 1 && r.right > q.left + 1 && r.top < q.bottom - 1 && r.bottom > q.top + 1; });
+    const sota = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { lloc: el.dataset.lloc, xoca, toca: el.contains(sota), dins: r.left >= 0 && r.right <= innerWidth };
+  });
+  await p.click('.caganer'); await p.waitForTimeout(100);
+  const av = await p.textContent('#nadal-avis');
+  await p.click('.caganer'); const av2 = await p.textContent('#nadal-avis');
+  const desat = await p.evaluate(() => localStorage.getItem('jocs-caganer'));
+  const seguits = await p.evaluate(() => { const l = []; for (let i = 0; i < 37; i++) l.push(CAGANER_LLOC(new Date(Date.parse('2026-12-01T12:00:00Z') + i * 864e5).toISOString().slice(0, 10))); return l; });
+  const repeteix = seguits.some((l, i) => i && l === seguits[i - 1]), diferents = new Set(seguits).size;
+  be = !c.xoca && c.toca && c.dins && /Has trobat el caganer/.test(av) && /Ja l'havies trobat/.test(av2) && /2026-12-10/.test(desat) && !repeteix && diferents >= 5 && !errors.length;
+  if (!be) malament++;
+  console.log(`${be ? '✓' : '✗'} el caganer (avui a «${c.lloc}»): no tapa cap botó, es pot tocar, ho diu i ho apunta; de l'1 de desembre a Reis passa per ${diferents} llocs i mai el d'ahir` + (c.xoca ? ' (TAPA UN BOTÓ)' : ''));
+  // tots els llocs on pot anar: que no tapin res a cap mida
+  for (const w of [320, 390, 760]) {
+    const fets = [];
+    for (const d of ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']) {
+      const q = await b.newContext({ viewport: { width: w, height: 700 } });
+      const o = await obre(d, q);
+      const r = await o.p.evaluate(() => { const el = document.querySelector('.caganer'); el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect();
+        const xoca = [...document.querySelectorAll('a.btn, button, a.tg, summary, input')].filter(x => x.offsetParent && !el.contains(x)).some(x => { const q = x.getBoundingClientRect();
+          return q.width && r.left < q.right - 1 && r.right > q.left + 1 && r.top < q.bottom - 1 && r.bottom > q.top + 1; });
+        return { lloc: el.dataset.lloc, ok: !xoca && el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) && document.documentElement.scrollWidth <= innerWidth + 1 }; });
+      fets.push(r.lloc + (r.ok ? '' : ' ✗'));
+      if (!r.ok || o.errors.length) malament++;
+      await q.close();
+    }
+    console.log(`${fets.some(f => f.endsWith('✗')) ? '✗' : '✓'} a ${w}px, el caganer no tapa res a cap lloc (${fets.join(', ')})`);
+  }
+  await ctx.close();
+  ({ ctx, p, errors } = await obre('2026-12-24'));
+  for (let i = 0; i < 4; i++) await p.click('.tio-b');
+  const nit = await p.textContent('#tio-msg');
+  be = /ANA va primer del concurs/.test(nit) && !errors.length;
+  if (!be) malament++;
+  console.log(`${be ? '✓' : '✗'} el 24 de desembre el tió caga el nom de qui va primer del concurs (${nit.replace(/.*Ha cagat /, '')})`);
+  await ctx.close();
 }
 
 // D'on surten els punts d'algú: tocant un nom de la classificació surt el

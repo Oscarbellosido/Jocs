@@ -366,7 +366,42 @@
     background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 32%22%3E%3Cpath d=%22M20 14C10 4 2 10 4 18c6 2 12 0 16-4z%22 fill=%22%233fa34d%22/%3E%3Cpath d=%22M20 14C30 4 38 10 36 18c-6 2-12 0-16-4z%22 fill=%22%232e8b3e%22/%3E%3Cpath d=%22M20 15l-7-10 7 4 7-4z%22 fill=%22%23d62828%22/%3E%3Ccircle cx=%2216.5%22 cy=%2218%22 r=%223%22 fill=%22%23f6f6f6%22/%3E%3Ccircle cx=%2223.5%22 cy=%2218%22 r=%223%22 fill=%22%23f6f6f6%22/%3E%3Ccircle cx=%2220%22 cy=%2222.5%22 r=%223%22 fill=%22%23ececec%22/%3E%3C/svg%3E") no-repeat center / contain; }
   html.nadal-deco .avui .lliga.nadal::before { content: ""; position: absolute; left: 50%; top: -10px; width: 18px; height: 18px; transform: translateX(-50%);
     background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 20 20%22%3E%3Cpath d=%22M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.5 4.6 17.5l1.2-6L1.3 7.3l6.1-.7z%22 fill=%22%23ffd34d%22 stroke=%22%23c8961c%22 stroke-width=%22.8%22/%3E%3C/svg%3E") no-repeat center / contain; }
-  @media (prefers-reduced-motion: reduce) { .garlanda .b { animation: none; } }
+  /* Del 22 de desembre a Reis la neu s'amuntega a baix de la pantalla: que
+     les últimes fitxes es puguin pujar per sobre del munt. */
+  html.deco-munt body { padding-bottom: calc(2.6rem + env(safe-area-inset-bottom)); }
+  /* EL TIÓ (de l'1 al 24 de desembre), a sota d'ELS JOCS D'AVUI: es pica
+     amb el dit, un vers de la cançó a cada cop, i al quart caga. */
+  .tio { width: 100%; max-width: 430px; padding: 0 0.8rem; display: flex; align-items: center; gap: 0.6rem; position: relative; }
+  .tio-b { flex: none; width: 86px; height: 54px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .tio-b svg { width: 100%; height: 100%; display: block; overflow: visible; transform-origin: 50% 100%; }
+  .tio-t { flex: 1 1 auto; min-width: 0; padding-right: 1.6rem; font: normal 0.68rem/1.45 monospace; color: #c8d2dc; }
+  .tio-t > b { display: block; color: #ff9aa0; letter-spacing: 0.12em; font-weight: normal; }
+  .tio-t .vers { color: #ffd27a; font-style: italic; }
+  .tio-t b.r { color: #7dff9b; font-weight: normal; }
+  .salta svg { animation: salta 0.45s ease-out; }
+  @keyframes salta { 0% { transform: none; } 30% { transform: translateY(-9px) rotate(-6deg); } 60% { transform: rotate(3deg); }
+    80% { transform: translateY(-3px); } 100% { transform: none; } }
+  .llamina { position: fixed; z-index: 5; pointer-events: none; font-size: 18px; line-height: 1; }
+  /* EL CAGANER AMAGAT: cada dia en un altre lloc, als espais buits */
+  .amb-caganer { position: relative; }
+  .caganer { position: absolute; z-index: 2; width: 26px; height: 30px; padding: 4px 6px; cursor: pointer; line-height: 0; }
+  .caganer svg { width: 100%; height: 100%; display: block; transform-origin: 50% 100%; }
+  .c-titol { right: -30px; bottom: 2px; }
+  .c-garlanda { left: 18%; top: -38px; }
+  /* als títols dels apartats, a l'espai de sobre (que s'eixampla aquell dia):
+     al costat no hi cap, que a 320 px el títol ja fa dues ratlles */
+  h2.seccio.amb-caganer { margin-top: 1.9rem; }
+  .c-classics { right: 0.9rem; top: -30px; }
+  .c-moderns { left: 0.9rem; top: -30px; }
+  .c-tio { right: 0.6rem; bottom: -4px; }
+  .amagatall { width: 100%; max-width: 430px; height: 26px; }
+  .c-final { right: 1.4rem; top: 0; }
+  #nadal-avis { position: fixed; left: 50%; bottom: calc(1.4rem + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 6;
+    width: max-content; max-width: min(92vw, 360px); padding: 0.55rem 0.8rem; background: #12301c; border: 1px solid #7dff9b;
+    border-radius: 10px; color: #e8ffe8; font: normal 0.72rem/1.4 monospace; text-align: center; pointer-events: none;
+    opacity: 0; transition: opacity 0.3s; }
+  #nadal-avis.vist { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .garlanda .b, .salta svg { animation: none; } }
 </style>
 </head>
 <body>
@@ -396,31 +431,197 @@
   }
   h1.insertAdjacentHTML('afterbegin','<span class="garlanda" aria-hidden="true"><svg viewBox="0 0 300 30" preserveAspectRatio="none">'+
     '<path d="M0 6Q37.5 26 75 6T150 6T225 6T300 6" fill="none" stroke="#2f6b3a" stroke-width="1.6"/>'+bom+'</svg></span>');
-  // la neu: poca, lenta i per sobre de tot, però sense tapar res (no es pot tocar)
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  // CADA SETMANA, UNA DECORACIÓ DIFERENT (l'usuari ho va demanar, que el
+  // concurs dura tot desembre): de l'1 al 7 neva, del 8 al 14 hi ha estels
+  // fugaços, del 15 al 21 un fil de llums a les vores de la pantalla, i del 22
+  // fins a Reis la neu s'amuntega a baix. Tot va en un llenç (#neu) per sobre
+  // de la pàgina que no es pot tocar.
+  const MODE=mes===1?'munt':dia<=7?'neu':dia<=14?'estels':dia<=21?'llums':'munt';
+  document.documentElement.classList.add('deco-'+MODE);
+  const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const llegeix=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+  const desa=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+  const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+  const reb=(el,cl)=>{el.classList.remove(cl);void el.offsetWidth;el.classList.add(cl)};   // torna a fer l'animació
+  let tAvis=0;
+  const avis=t=>{let a=document.getElementById('nadal-avis');
+    if(!a){a=document.createElement('div');a.id='nadal-avis';a.setAttribute('role','status');document.body.appendChild(a)}
+    a.innerHTML=t;a.classList.add('vist');clearTimeout(tAvis);tAvis=setTimeout(()=>a.classList.remove('vist'),4500)};
+  const ambTio=(m,dd)=>m===12&&dd<=24;
+
+  // ---- EL TIÓ (de l'1 al 24 de desembre) ----
+  // Es pica amb el dit cantant-li la cançó, un vers a cada cop, i al quart
+  // caga: plouen llaminadures i diu què ha cagat (el mateix per a tothom
+  // aquell dia). Una vegada al dia (jocs-tio). El 24, caga el nom de qui va
+  // primer del concurs de Nadal (window.LIDER_NADAL, el posa la lliga).
+  const VERSOS=['Caga tió, ametlles i torró!','No caguis arengades,','que són massa salades:','caga torrons, que són més bons!'];
+  const REGALS=['un torró dur','un torró tou','un torró de xocolata','un torró de crema cremada','unes neules','una bossa d\'avellanes',
+    'ametlles garapinyades','un pa de pessic','uns polvorons','una mandarina','uns carquinyolis','uns panellets que sobraven de Tots Sants',
+    'un caramel de menta','un tros de carbó dolç (per haver dit una solució al xat?)','unes figues seques','un torró de coco','unes castanyes',
+    'un tortell petitó','unes galetes de mantega','un mitjó ple de cacauets','una xocolata desfeta','un torró de iogurt','un barret de paper','una baldufa'];
+  const TIO='<svg viewBox="0 0 92 58" aria-hidden="true">'+
+    '<path d="M60 40l-3 14M72 40l3 14" stroke="#6b4423" stroke-width="3.2" stroke-linecap="round"/>'+
+    '<rect x="6" y="17" width="70" height="27" rx="13.5" fill="#8b5a2b"/>'+
+    '<path d="M14 26h18M22 33h22M12 38h12" stroke="#5e3b1a" stroke-width="1.6" stroke-linecap="round"/>'+
+    '<path d="M6 24Q8 12 24 12h32q6 0 6 10v22H6z" fill="#c8383f"/>'+
+    '<path d="M18 12.5V44M30 12V44M42 12V44M54 12V44M6 22h56M6 33h56" stroke="#f2e6c8" stroke-width="1.6" opacity=".75"/>'+
+    '<path d="M6 44h56" stroke="#f2e6c8" stroke-width="2.4" stroke-dasharray="2 2"/>'+
+    '<ellipse cx="76" cy="30.5" rx="11" ry="13.5" fill="#e9c69c" stroke="#8b5a2b" stroke-width="2.2"/>'+
+    '<ellipse cx="76" cy="31" rx="6" ry="7.5" fill="none" stroke="#c9a273" stroke-width=".8"/>'+
+    '<circle cx="72.5" cy="27.5" r="1.7" fill="#2a1a0c"/><circle cx="80" cy="27.5" r="1.7" fill="#2a1a0c"/>'+
+    '<circle cx="70" cy="33" r="2" fill="#f29a8c" opacity=".7"/><circle cx="83" cy="33" r="2" fill="#f29a8c" opacity=".7"/>'+
+    '<path d="M72 34q4.2 4 8.6 0" stroke="#2a1a0c" stroke-width="1.5" fill="none" stroke-linecap="round"/>'+
+    '<path d="M65 22Q69 9 82 13q5 2 4 8z" fill="#d62828"/><path d="M67 15Q62 7 56 10" stroke="#d62828" stroke-width="4.5" fill="none" stroke-linecap="round"/>'+
+    '<path d="M65.5 21.5q10-4 20.5-.5" stroke="#8e1414" stroke-width="1.6" fill="none"/></svg>';
+  function tio(){
+    if(!ambTio(mes,dia))return;
+    const av=document.getElementById('avui');if(!av)return;
+    const el=document.createElement('div');el.className='tio';el.id='tio';
+    el.innerHTML='<button type="button" class="tio-b" aria-label="Pica el tió">'+TIO+'</button><div class="tio-t"><b>🪵 EL TIÓ</b><span id="tio-msg"></span></div>';
+    av.after(el);
+    const b=el.querySelector('.tio-b'),msg=el.querySelector('#tio-msg');
+    let st=llegeix('jocs-tio');
+    if(!st||st.d!==d)st={d,cops:0,regal:null,n:(st&&st.n)||0};
+    const cagat=()=>'Avui ja ha cagat <b class="r">'+st.regal+'</b>. Torna demà, que l\'ha de digerir!';
+    msg.innerHTML=st.regal?cagat():st.cops?'Segueix picant!':'Pica\'l amb el dit i canta-li la cançó! I cada dia hi ha un caganer amagat a la portada: el trobaràs?';
+    b.addEventListener('click',()=>{
+      if(!quiet)reb(b,'salta');
+      if(st.regal){msg.innerHTML=cagat();return}
+      const v='<span class="vers">«'+VERSOS[st.cops]+'»</span>';st.cops++;
+      if(st.cops<VERSOS.length){msg.innerHTML=v+' Pica més fort!';desa('jocs-tio',st);return}
+      const lider=window.LIDER_NADAL;
+      st.regal=dia===24&&lider?'un paperet que diu «'+String(lider).replace(/[^A-Z0-9ÀÈÉÍÒÓÚÇÏÜ]/gi,'')+' va primer del concurs!», i una caixa de torrons':REGALS[hash('TIO-'+d)%REGALS.length];
+      st.n++;desa('jocs-tio',st);
+      msg.innerHTML=v+' <b class="r">Ha cagat '+st.regal+'!</b> 🎁'+(st.n>1?' (Ja l\'has fet cagar '+st.n+' dies.)':'');
+      pluja(b);
+    });
+  }
+  function pluja(b){
+    if(quiet||!b.animate)return;
+    const r=b.getBoundingClientRect(),COSES=['🍬','🍫','🍭','🥜','🎁','🍊','🌰'];
+    for(let i=0;i<16;i++){
+      const s=document.createElement('span');s.className='llamina';s.setAttribute('aria-hidden','true');
+      s.textContent=COSES[i%COSES.length];s.style.left=(r.left+r.width*0.15)+'px';s.style.top=(r.top+r.height*0.45)+'px';
+      document.body.appendChild(s);
+      const dx=(Math.random()*2-1)*110,up=-50-Math.random()*70,gir=(Math.random()*2-1)*360;
+      const a=s.animate([{transform:'translate(0,0)',opacity:1},{transform:'translate('+dx*0.45+'px,'+up+'px) rotate('+gir/2+'deg)',opacity:1,offset:0.3},
+        {transform:'translate('+dx+'px,220px) rotate('+gir+'deg)',opacity:0}],{duration:1500+Math.random()*700,easing:'ease-in',delay:i*35,fill:'backwards'});
+      a.onfinish=()=>s.remove();
+    }
+  }
+
+  // ---- EL CAGANER AMAGAT (de l'1 de desembre a Reis) ----
+  // Cada dia s'amaga en un altre lloc de la portada (mai el mateix que ahir),
+  // igual per a tothom. Tocant-lo, ho diu i compta quants dies l'has trobat
+  // (jocs-caganer). No tapa res: va als espais buits de vora els títols.
+  const CAGANER='<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M1.5 23.5q0-2.2 2.2-2.2q0-1.6 1.6-1.6t1.6 1.6q2.2 0 2.2 2.2z" fill="#6b3f1d"/>'+
+    '<path d="M6.5 15.5h8l1.8 5h-2.8l-1-2.4h-3.6l-.9 2.4H5z" fill="#2b2b2b"/><path d="M4.6 20.5h2.6v2H4.4zM13.4 20.5h3v2h-3z" fill="#1a1a1a"/>'+
+    '<rect x="6.5" y="9.5" width="8" height="7" rx="2.2" fill="#f4f4f4"/><rect x="6.5" y="13.6" width="8" height="2.2" fill="#c8383f"/>'+
+    '<path d="M8 11.5l-2.4 4M13 11.5l2.4 4" stroke="#f4f4f4" stroke-width="1.8" stroke-linecap="round"/>'+
+    '<circle cx="10.5" cy="6.8" r="3.2" fill="#f1c9a0"/><circle cx="11.6" cy="6.5" r=".5" fill="#2a1a0c"/>'+
+    '<path d="M7.2 5.4Q8.6 1 13.6 2.4q1.4.6 .6 3.2z" fill="#d62828"/><path d="M13.4 2.6q3.6-.4 3.4 3.6" stroke="#d62828" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
+  const llocsDe=dd=>{const m=+dd.slice(5,7),dx=+dd.slice(8,10);return['titol','garlanda','classics','moderns','final'].concat(ambTio(m,dx)?['tio']:[])};
+  const llocDe=dd=>{
+    // dia per dia des de l'1 de desembre, que no repeteixi el d'ahir
+    const any=+dd.slice(0,4)-(+dd.slice(5,7)===1?1:0);let t=Date.parse(any+'-12-01T12:00:00Z'),fi=Date.parse(dd+'T12:00:00Z'),ant=null,l=null;
+    for(;t<=fi;t+=864e5){const di=new Date(t).toISOString().slice(0,10),ll=llocsDe(di);l=ll[hash('CAGANER-'+di)%ll.length];if(l===ant)l=ll[(ll.indexOf(l)+1)%ll.length];ant=l}
+    return l;
+  };
+  window.CAGANER_LLOC=llocDe;
+  function caganer(){
+    const lloc=llocDe(d);
+    const c=document.createElement('span');c.className='caganer c-'+lloc;c.dataset.lloc=lloc;
+    c.setAttribute('role','button');c.tabIndex=0;c.setAttribute('aria-label','Un caganer');c.innerHTML=CAGANER;
+    let on;
+    if(lloc==='titol'||lloc==='garlanda')on=document.querySelector('h1');
+    else if(lloc==='classics'||lloc==='moderns')on=document.querySelectorAll('h2.seccio')[lloc==='classics'?0:1];
+    else if(lloc==='tio')on=document.getElementById('tio');
+    if(!on){on=document.createElement('div');on.className='amagatall';document.body.appendChild(on)}
+    on.classList.add('amb-caganer');on.appendChild(c);
+    const troba=e=>{
+      e.preventDefault();e.stopPropagation();
+      if(!quiet)reb(c,'salta');
+      let f=llegeix('jocs-caganer');if(!Array.isArray(f))f=[];
+      const ja=f.includes(d);if(!ja){f.push(d);desa('jocs-caganer',f.slice(-60))}
+      const n=f.filter(x=>x.slice(0,4)===d.slice(0,4)||x.slice(5,7)==='01').length;
+      avis(ja?'💩 Ja l\'havies trobat avui! Demà s\'amagarà en un altre lloc.'
+        :'💩 <b>Has trobat el caganer!</b><br>'+(n>1?'Ja l\'has trobat '+n+' dies aquest Nadal. ':'')+'Demà s\'amagarà en un altre lloc.');
+    };
+    c.addEventListener('click',troba);
+    c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')troba(e)});
+  }
+
   addEventListener('DOMContentLoaded',()=>{
-    const c=document.createElement('canvas');c.id='neu';c.setAttribute('aria-hidden','true');
+    tio();caganer();
+    if(!quiet)cel();
+  });
+
+  // ---- EL CEL: neu, estels fugaços, llums o neu que s'amuntega ----
+  function cel(){
+    const c=document.createElement('canvas');c.id='neu';c.dataset.mode=MODE;c.setAttribute('aria-hidden','true');
     c.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3';
     document.body.appendChild(c);
-    const x=c.getContext('2d');let W=0,H=0,flocs=[];
+    const x=c.getContext('2d');let W=0,H=0,flocs=[],estels=[],munt=[],propera=0;
+    const QUANTS={neu:1,munt:1.2,estels:0,llums:0}[MODE],PAS_M=3,MAX_M=26;
     const nou=(dalt)=>{const r=0.8+Math.random()*1.9;return{x:Math.random()*W,y:dalt?-5:Math.random()*H,r,v:10+r*11,f:Math.random()*6.3,a:0.35+Math.random()*0.5}};
     const mida=()=>{const dp=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;c.width=W*dp;c.height=H*dp;x.setTransform(dp,0,0,dp,0,0);
-      const n=Math.round(Math.min(70,Math.max(24,W*H/9000)));while(flocs.length<n)flocs.push(nou(false));flocs.length=n};
+      const n=Math.round(Math.min(70,Math.max(24,W*H/9000))*QUANTS);while(flocs.length<n)flocs.push(nou(false));flocs.length=n;
+      if(MODE==='munt'){const nc=Math.ceil(W/PAS_M)+2;while(munt.length<nc)munt.push(6+Math.sin(munt.length*0.31)*2+Math.random());munt.length=nc}};
     mida();addEventListener('resize',mida);
-    let abans=0;
+    // les bombetes es pinten un sol cop (amb la resplendor) i després només s'enganxen
+    const COLS=['#ff4d4d','#ffd34d','#4dff88','#4db8ff','#ff8af0'];
+    const bombes=MODE!=='llums'?[]:COLS.map(col=>{const s=document.createElement('canvas');s.width=s.height=28;const g=s.getContext('2d');
+      const rg=g.createRadialGradient(14,14,0,14,14,14);rg.addColorStop(0,col+'aa');rg.addColorStop(1,col+'00');g.fillStyle=rg;g.fillRect(0,0,28,28);
+      g.fillStyle='#2a4a30';g.fillRect(12.4,5,3.2,3.4);g.fillStyle=col;g.beginPath();g.ellipse(14,14,3.6,5,0,0,6.283);g.fill();
+      g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.ellipse(12.8,12,1,1.8,0,0,6.283);g.fill();return s});
+    let abans=0,t=0;
     const pas=ara=>{
       requestAnimationFrame(pas);
       if(document.hidden||ara-abans<33)return;            // uns 30 fotogrames per segon n'hi ha prou
-      const dt=Math.min(0.1,(ara-abans)/1000);abans=ara;
+      const dt=Math.min(0.1,(ara-abans)/1000);abans=ara;t+=dt;
       x.clearRect(0,0,W,H);
       for(const k of flocs){
         k.y+=k.v*dt;k.f+=dt*0.9;const px=k.x+Math.sin(k.f)*8;
-        if(k.y>H+5)Object.assign(k,nou(true));
+        if(MODE==='munt'){
+          const i=Math.max(0,Math.min(munt.length-1,Math.round(px/PAS_M)));
+          if(k.y>=H-munt[i]){                             // s'hi queda: el munt creix una mica
+            for(let j=-3;j<=3;j++){const q=i+j;if(q>=0&&q<munt.length)munt[q]=Math.min(MAX_M,munt[q]+2.4*(1-Math.abs(j)/4)*k.r/1.7)}
+            Object.assign(k,nou(true));continue;
+          }
+        }else if(k.y>H+5)Object.assign(k,nou(true));
         x.globalAlpha=k.a;x.beginPath();x.arc(px,k.y,k.r,0,6.283);x.fillStyle='#fff';x.fill();
+      }
+      if(MODE==='munt'){
+        for(let i=1;i<munt.length-1;i++)munt[i]+=((munt[i-1]+munt[i+1])/2-munt[i])*0.04;   // la neu s'assenta
+        x.globalAlpha=0.95;const g=x.createLinearGradient(0,H-MAX_M,0,H);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#cfdcef');x.fillStyle=g;
+        x.beginPath();x.moveTo(0,H);for(let i=0;i<munt.length;i++)x.lineTo(i*PAS_M,H-munt[i]);x.lineTo(W,H);x.closePath();x.fill();
+      }
+      if(MODE==='estels'){
+        if(ara>propera){propera=ara+1300+Math.random()*2600;const dir=Math.random()<0.5?-1:1,ang=(18+Math.random()*22)*Math.PI/180,v=480+Math.random()*380;
+          estels.push({x:dir>0?Math.random()*W*0.6:W*0.4+Math.random()*W*0.6,y:Math.random()*H*0.45,vx:dir*Math.cos(ang)*v,vy:Math.sin(ang)*v,t:0,vida:0.6+Math.random()*0.5})}
+        estels=estels.filter(e=>(e.t+=dt)<e.vida);
+        for(const e of estels){
+          e.x+=e.vx*dt;e.y+=e.vy*dt;const a=Math.sin(Math.PI*e.t/e.vida),cx=e.x-e.vx*0.16,cy=e.y-e.vy*0.16;
+          const g=x.createLinearGradient(cx,cy,e.x,e.y);g.addColorStop(0,'rgba(255,240,200,0)');g.addColorStop(1,'rgba(255,248,225,'+a+')');
+          x.globalAlpha=1;x.strokeStyle=g;x.lineWidth=2;x.lineCap='round';x.beginPath();x.moveTo(cx,cy);x.lineTo(e.x,e.y);x.stroke();
+          x.globalAlpha=a;x.fillStyle='#fff';x.beginPath();x.arc(e.x,e.y,1.9,0,6.283);x.fill();
+          x.globalAlpha=a*0.35;x.beginPath();x.arc(e.x,e.y,5,0,6.283);x.fill();
+        }
+      }
+      if(MODE==='llums'){
+        x.globalAlpha=1;x.strokeStyle='#2f6b3a';x.lineWidth=1.4;
+        for(const s of[0,1]){
+          const fx=y=>s?W-6-2.5*Math.sin(y/23):6+2.5*Math.sin(y/23);
+          x.beginPath();for(let y=0;y<=H;y+=6)x.lineTo(fx(y),y);x.stroke();
+          for(let y=22,i=s*2;y<H;y+=40,i++){
+            x.globalAlpha=0.3+0.7*Math.max(0,Math.sin(t*2.4-i*1.1));
+            x.drawImage(bombes[i%bombes.length],fx(y)-14,y-10);
+          }
+        }
       }
     };
     requestAnimationFrame(pas);
-  });
+  }
 })();
 </script>
   <a class="tg" id="tg" href="https://t.me/jocs_carles_bot" target="_blank" rel="noopener" hidden>🏆 RÈCORDS AL MOMENT A TELEGRAM</a>
@@ -686,6 +887,8 @@ posaLiders();
       if(el&&g&&g.n)el.textContent=g.n+(g.e>0?' +'+g.e:'')+' '+(fmt?fmt(g.p):xifra(g.p));
     }
     const box=document.getElementById('lliga'),c=l.classificacio;
+    // el tió de la portada, el 24 de desembre, caga el nom de qui va primer
+    window.LIDER_NADAL=l.mode==='nadal'&&c&&c.length?c[0].n:null;
     const ordinal=n=>n+(n===1?'r':n===2?'n':n===3?'r':n===4?'t':'è');
     const jo=cru('jugador')||'';
     const pos=jo?c.findIndex(e=>e.n===jo):-1;

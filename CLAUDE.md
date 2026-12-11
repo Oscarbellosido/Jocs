@@ -184,6 +184,31 @@ no neva** i les llums no fan pampallugues. Els jocs no es toquen. La prova de
 la portada ho mira (dates, que no surti de la pantalla, que els botons es
 puguin tocar amb la neu al damunt).
 
+L'usuari va demanar que canviés, que el concurs dura tot desembre, i va triar
+tres coses:
+
+- **Cada setmana, un cel diferent** (`MODE`, i `html.deco-<mode>`): de l'1 al
+  7, la neu; del 8 al 14, **estels fugaços** que travessen la pantalla de tant
+  en tant; del 15 al 21, **un fil de llums de colors a les dues vores** de la
+  pantalla, que s'encenen en cadena; i del 22 fins a Reis, **neu que
+  s'amuntega a baix** (com a molt 26 px; per això aquells dies la pàgina té
+  més marge a sota, que les últimes fitxes quedin per sobre del munt). Tot va
+  al mateix llenç `#neu` (`data-mode` diu quin), que no es pot tocar.
+- **El tió** (`#tio`, de l'1 al 24, a sota d'ELS JOCS D'AVUI): **es pica amb
+  el dit**, i a cada cop diu un vers de la cançó («Caga tió, ametlles i
+  torró!»...); **al quart, caga**: salta, plouen llaminadures i diu què ha
+  cagat (`REGALS`, el mateix per a tothom aquell dia). Una vegada al dia
+  (`jocs-tio`); després diu que torna demà. **El 24 caga un paperet amb el
+  nom de qui va primer del concurs** (`window.LIDER_NADAL`, que posa la
+  classificació quan arriba del Worker).
+- **El caganer amagat** (`.caganer`, de l'1 de desembre a Reis): cada dia en
+  un altre lloc de la portada, **igual per a tothom i mai el mateix que
+  ahir** (`llocDe`, que ho calcula dia per dia des de l'1): al costat del
+  títol, assegut a la garlanda, a sobre de cada apartat (aquell dia hi ha més
+  espai), al costat del tió o a baix de tot. Tocant-lo, ho diu (`#nadal-avis`)
+  i apunta el dia (`jocs-caganer`). **No pot tapar cap botó**: la prova els
+  mira tots a tres mides.
+
 **Els jocs nous s'avisen.** L'usuari va demanar que, quan surti un joc nou,
 s'avisi d'alguna manera. La fitxa porta `data-nou="<data>"` (el dia que es
 va posar) i, mentre no l'hagis obert en aquest mòbil i no faci tres setmanes
