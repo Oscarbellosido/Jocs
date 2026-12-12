@@ -206,7 +206,8 @@ tres coses:
   ahir** (`llocDe`, que ho calcula dia per dia des de l'1): al costat del
   títol, assegut a la garlanda, a sobre de cada apartat (aquell dia hi ha més
   espai), al costat del tió o a baix de tot. Tocant-lo, ho diu (`#nadal-avis`)
-  i apunta el dia (`jocs-caganer`). **No pot tapar cap botó**: la prova els
+  i apunta el dia (`jocs-caganer`). Al principi feia 14 px d'ample i l'usuari
+  no el veia bé: ara en fa 26 (34 amb el marge per tocar-lo). **No pot tapar cap botó**: la prova els
   mira tots a tres mides.
 
 **Els jocs nous s'avisen.** L'usuari va demanar que, quan surti un joc nou,
