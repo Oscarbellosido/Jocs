@@ -1332,6 +1332,14 @@ paletes, com els Escacs porten l'any del primer llibre.
   al forat) i **el forat** de l'esquerra, que xucla la bola i la torna a
   treure. Tres boles; en perdre'n una es compta **el bonus** a campanades.
 - **Cada milió, una bola extra** (les d'abans donaven una partida gratis).
+- **A dalt, el caixó amb els punts en gros** (`#caixo`), com el vidre de
+  les màquines d'abans: set **rodets** de números (`rodets`, `giraA`) que
+  giren sempre cap endavant (del 9 passen pel 0 de sota), amb els zeros de
+  davant apagats, i a sota els llums de BOLA 1 2 3, BOLA EXTRA i BONUS ×N.
+  L'usuari ho va demanar. Fa l'ample de la taula (`ampleCaixo`) i es
+  repinta a cada fotograma només si ha canviat alguna cosa (`pintaCaixo`).
+  Per això el marcador de dalt ja no diu PUNTS. A les pantalles de menys
+  de 620 px d'alt, els llums no hi surten i els rodets són més petits.
 - **Campanes en lloc de música**, com les màquines electromecàniques.
 - **És una màquina de Catalunya**, com les d'abans, que cadascuna tenia el seu
   tema (l'usuari ho va demanar l'endemà de fer-la). Només és el dibuix

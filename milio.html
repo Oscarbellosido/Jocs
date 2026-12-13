@@ -25,11 +25,29 @@ button{font:bold 14px monospace;background:#232a33;color:#e8ecf0;border:1px soli
 #msg .bt{display:block;font:bold 15px monospace;text-decoration:none;border-radius:8px;padding:12px 14px;margin:12px auto 0;max-width:280px;color:#1a0e06;background:#ffb347}
 small{flex:none;max-width:94%;font-size:11px;color:#aaa;text-align:center;padding:4px 0 6px}
 #back{background:transparent;border:1px solid #555;color:#aaa;font-size:12px;padding:4px 8px;border-radius:6px;font-family:monospace;cursor:pointer;white-space:nowrap;flex-shrink:0;width:auto;height:auto}
+/* EL CAIXÓ DE DALT: com a les màquines d'abans, els punts en gros amb rodets
+   de números que giren (l'usuari ho va demanar). Fa l'ample de la taula. */
+#caixo{flex:none;box-sizing:border-box;width:96%;max-width:480px;margin:2px 0 4px;padding:4px;border-radius:8px 8px 3px 3px;
+  background:linear-gradient(#5a3418,#3a1f0e);box-shadow:inset 0 1px 0 #8a5a30,0 0 0 2px #23140a}
+#caixo .vidre{border-radius:5px;padding:5px 6px 4px;background:radial-gradient(ellipse at 50% 0,#3a1238 0,#160a1e 70%);
+  border:1px solid #c9952e;display:flex;flex-direction:column;align-items:center;gap:3px}
+#rodets{display:flex;gap:3px;align-items:center}
+#rodets .r{width:21px;height:31px;overflow:hidden;border-radius:3px;position:relative;
+  background:linear-gradient(#a9a294,#f3ecdc 30%,#f3ecdc 70%,#a9a294);box-shadow:inset 0 0 0 1px #6b5a3a}
+#rodets .r i{position:absolute;left:0;top:0;width:100%;display:flex;flex-direction:column;font:bold 24px/31px Georgia,serif;color:#1a1208;text-align:center;font-style:normal}
+#rodets .r i b{height:31px;font-weight:bold}
+#rodets .r.mort i{color:#8a8274}
+#rodets .sep{width:4px;height:4px;border-radius:50%;background:#c9952e;align-self:flex-end;margin-bottom:3px}
+#caixo .llums{display:flex;justify-content:space-between;width:100%;font:bold 9px monospace;letter-spacing:.08em;color:#5a4a5a}
+#caixo .llums .bo{color:#8a7a8a}
+#caixo .llums span.on{color:#ffcf4a;text-shadow:0 0 5px #ff9a2a}
+@media (max-height:620px){#caixo .llums{display:none}#rodets .r{width:18px;height:26px}#rodets .r i{font-size:20px;line-height:26px}#rodets .r i b{height:26px}}
 </style>
 </head>
 <body>
 <div id="wrap">
-  <div id="hud"><button id="back" onclick="location.href='index.html'">← Tornar</button><span>PUNTS <b id="score">0</b></span><span>BOLA <b id="bola">1/3</b></span><span style="color:#ff0"><b id="best">—</b></span></div>
+  <div id="hud"><button id="back" onclick="location.href='index.html'">← Tornar</button><span>BOLA <b id="bola">1/3</b></span><span style="color:#ff0"><b id="best">—</b></span></div>
+  <div id="caixo"><div class="vidre"><div id="rodets" role="img" aria-label="Punts: 0"></div><div class="llums"><span class="bo">BOLA <span id="ll-b1">1</span> <span id="ll-b2">2</span> <span id="ll-b3">3</span></span><span id="ll-extra">BOLA EXTRA</span><span id="ll-mult">BONUS ×1</span></div></div></div>
   <div id="screen"><canvas id="game" width="800" height="1440"></canvas></div>
   <div id="controls"><button class="pala" id="b-esq">◀ PALETA</button><button id="b-llanca">LLANÇA</button><button class="pala" id="b-dre">PALETA ▶</button></div>
   <div id="msg"></div>
@@ -497,7 +515,7 @@ let ultim=performance.now();
 function bucle(ara){
   let dt=Math.min(.05,(ara-ultim)/1000);ultim=ara;
   if(!paused&&!J.fi){const n=Math.ceil(dt/PAS_MAX);for(let i=0;i<n;i++)pas(dt/n)}
-  dibuixa();
+  dibuixa();pintaCaixo();
   requestAnimationFrame(bucle);
 }
 
@@ -562,8 +580,48 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!J.fi)posa
 const JOC='milio';
 let bestScore=Records.local(JOC);
 Records.pintaMillor(JOC,document.getElementById('best'));
+// Els rodets: set rodets (fins a 9.999.999) amb els números del 0 al 9 i un
+// altre 0 a sota, perquè del 9 al 0 giri cap endavant com els de debò. Els
+// zeros de davant del número queden apagats.
+const RODETS=7,rodets=[];
+(function(){
+  const el=document.getElementById('rodets');
+  for(let i=0;i<RODETS;i++){
+    if(i===1||i===4)el.insertAdjacentHTML('beforeend','<span class="sep"></span>');
+    const r=document.createElement('span');r.className='r';
+    r.innerHTML='<i>'+[0,1,2,3,4,5,6,7,8,9,0].map(n=>'<b>'+n+'</b>').join('')+'</i>';
+    el.appendChild(r);rodets.push({r,i:r.firstChild,d:0});
+  }
+})();
+function giraA(o,d){
+  const alt=o.r.clientHeight||31;
+  if(d===o.d)return;
+  if(d>o.d){o.i.style.transition='transform .22s ease-out';o.i.style.transform='translateY('+(-d*alt)+'px)'}
+  else{       // passa pel 0 de sota i torna a començar
+    o.i.style.transition='transform .18s ease-in';o.i.style.transform='translateY('+(-10*alt)+'px)';
+    const fet=o.d=d;
+    setTimeout(()=>{if(o.d!==fet)return;o.i.style.transition='none';o.i.style.transform='translateY(0)';void o.i.offsetWidth;
+      if(fet){o.i.style.transition='transform .2s ease-out';o.i.style.transform='translateY('+(-fet*alt)+'px)'}},190);
+    return;
+  }
+  o.d=d;
+}
+let caixoVist='';
+function pintaCaixo(){
+  const n=Math.min(9999999,J.punts),xs=String(n).padStart(RODETS,'0'),davant=RODETS-String(n).length;
+  const clau=xs+'|'+J.bola+'|'+J.extres+'|'+J.mult+'|'+J.extraEncesa+'|'+(rodets[0]&&rodets[0].r.clientHeight);
+  if(clau===caixoVist)return;caixoVist=clau;
+  rodets.forEach((o,k)=>{giraA(o,+xs[k]);o.r.classList.toggle('mort',k<davant&&k<RODETS-1)});
+  document.getElementById('rodets').setAttribute('aria-label','Punts: '+xifra(J.punts));
+  const b=Math.min(J.bola,BOLES);
+  for(let i=1;i<=3;i++)document.getElementById('ll-b'+i).classList.toggle('on',b===i);
+  document.getElementById('ll-extra').classList.toggle('on',!!(J.extres||J.extraEncesa));
+  const m=document.getElementById('ll-mult');m.textContent='BONUS ×'+J.mult;m.classList.toggle('on',J.mult>1);
+}
+// el caixó fa l'ample de la taula, com a les màquines
+function ampleCaixo(){const c=document.getElementById('game');if(c.clientWidth)document.getElementById('caixo').style.width=Math.max(200,c.clientWidth+12)+'px'}
+addEventListener('resize',()=>{ampleCaixo();caixoVist=''});
 function updateHUD(){
-  document.getElementById('score').textContent=xifra(J.punts);
   document.getElementById('bola').textContent=Math.min(J.bola,BOLES)+'/'+BOLES+(J.extres?' +'+J.extres:'');
   if(J.punts>bestScore){bestScore=J.punts;Records.desaLocal(JOC,J.punts)}
   Records.marcador(JOC,document.getElementById('best'),J.punts);
@@ -583,7 +641,7 @@ async function finalPartida(){
 }
 
 nova();
-requestAnimationFrame(bucle);
+requestAnimationFrame(bucle);ampleCaixo();setTimeout(ampleCaixo,300);
 // En entrar al joc, els rècords uns segons, com les màquines de debò.
 Records.pantallaInicial(JOC,()=>paused=true,()=>paused=false);
 </script>

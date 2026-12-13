@@ -40,7 +40,7 @@ const Records = (() => {
     'gofra.html':         ['2026-11-18T12:50Z', 'si l\'acabes sense cobertura, s\'envia sola a la taula quan en tornes a tenir'],
     'tresor.html':        ['2026-11-07T22:10Z', 'setze proves en lloc de deu, més difícils i amb només dues pistes'],
     'abecedari.html':     ['2026-12-01T20:10Z', 'la roda d\'avui ja no es pot aturar: el rellotge corre sempre'],
-    'milio.html':         ['2026-12-11T08:17Z', 'ara és una màquina de Catalunya: Barcelona a la posta, la senyera i roses de Sant Jordi'],
+    'milio.html':         ['2026-12-13T10:28Z', 'marcador de rodets a dalt, com les màquines d\'abans'],
   };
   const DIES_NOVETAT = 14;
   // ---- qui hi entra per primer cop ----
