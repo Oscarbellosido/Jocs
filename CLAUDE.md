@@ -1336,6 +1336,12 @@ paletes, com els Escacs porten l'any del primer llibre.
   les màquines d'abans: set **rodets** de números (`rodets`, `giraA`) que
   giren sempre cap endavant (del 9 passen pel 0 de sota), amb els zeros de
   davant apagats, i a sota els llums de BOLA 1 2 3, BOLA EXTRA i BONUS ×N.
+  **N'hi ha set, i quan els punts passen de 9.999.999 se n'hi afegeix un
+  altre** (`fesRodets`): al principi eren set fixos i l'usuari va arribar als
+  deu milions i el marcador es quedava a 9.999.999. Els rodets es fan més
+  prims com més n'hi ha i com més estreta és la taula (`midaRodets`), i la
+  prova ho mira fins a 123.456.000 a 320 px. El sostre del Worker és de 50
+  milions.
   L'usuari ho va demanar. Fa l'ample de la taula (`ampleCaixo`) i es
   repinta a cada fotograma només si ha canviat alguna cosa (`pintaCaixo`).
   Per això el marcador de dalt ja no diu PUNTS. A les pantalles de menys

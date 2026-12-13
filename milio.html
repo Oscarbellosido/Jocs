@@ -32,16 +32,17 @@ small{flex:none;max-width:94%;font-size:11px;color:#aaa;text-align:center;paddin
 #caixo .vidre{border-radius:5px;padding:5px 6px 4px;background:radial-gradient(ellipse at 50% 0,#3a1238 0,#160a1e 70%);
   border:1px solid #c9952e;display:flex;flex-direction:column;align-items:center;gap:3px}
 #rodets{display:flex;gap:3px;align-items:center}
-#rodets .r{width:21px;height:31px;overflow:hidden;border-radius:3px;position:relative;
+#rodets{--rw:21px;--rh:31px;--rf:24px}
+#rodets .r{width:var(--rw);height:var(--rh);overflow:hidden;border-radius:3px;position:relative;
   background:linear-gradient(#a9a294,#f3ecdc 30%,#f3ecdc 70%,#a9a294);box-shadow:inset 0 0 0 1px #6b5a3a}
-#rodets .r i{position:absolute;left:0;top:0;width:100%;display:flex;flex-direction:column;font:bold 24px/31px Georgia,serif;color:#1a1208;text-align:center;font-style:normal}
-#rodets .r i b{height:31px;font-weight:bold}
+#rodets .r i{position:absolute;left:0;top:0;width:100%;display:flex;flex-direction:column;font:bold var(--rf)/var(--rh) Georgia,serif;color:#1a1208;text-align:center;font-style:normal}
+#rodets .r i b{height:var(--rh);font-weight:bold}
 #rodets .r.mort i{color:#8a8274}
 #rodets .sep{width:4px;height:4px;border-radius:50%;background:#c9952e;align-self:flex-end;margin-bottom:3px}
 #caixo .llums{display:flex;justify-content:space-between;width:100%;font:bold 9px monospace;letter-spacing:.08em;color:#5a4a5a}
 #caixo .llums .bo{color:#8a7a8a}
 #caixo .llums span.on{color:#ffcf4a;text-shadow:0 0 5px #ff9a2a}
-@media (max-height:620px){#caixo .llums{display:none}#rodets .r{width:18px;height:26px}#rodets .r i{font-size:20px;line-height:26px}#rodets .r i b{height:26px}}
+@media (max-height:620px){#caixo .llums{display:none}}
 </style>
 </head>
 <body>
@@ -580,38 +581,51 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!J.fi)posa
 const JOC='milio';
 let bestScore=Records.local(JOC);
 Records.pintaMillor(JOC,document.getElementById('best'));
-// Els rodets: set rodets (fins a 9.999.999) amb els números del 0 al 9 i un
-// altre 0 a sota, perquè del 9 al 0 giri cap endavant com els de debò. Els
-// zeros de davant del número queden apagats.
-const RODETS=7,rodets=[];
-(function(){
-  const el=document.getElementById('rodets');
-  for(let i=0;i<RODETS;i++){
-    if(i===1||i===4)el.insertAdjacentHTML('beforeend','<span class="sep"></span>');
+// Els rodets: com a mínim set, i si els punts passen de 9.999.999 se n'hi
+// afegeix un altre (l'usuari va arribar als deu milions i es quedava a
+// 9.999.999). Cada rodet té els números del 0 al 9 i un altre 0 a sota,
+// perquè del 9 al 0 giri cap endavant com els de debò. Els zeros de davant
+// del número queden apagats. Es mouen en tant per cent de la tira (11
+// números), i així no importa la mida que facin.
+const RODETS_MIN=7;let rodets=[];
+function fesRodets(n){
+  const el=document.getElementById('rodets');el.innerHTML='';rodets=[];
+  for(let i=0;i<n;i++){
+    if(i>0&&(n-i)%3===0)el.insertAdjacentHTML('beforeend','<span class="sep"></span>');
     const r=document.createElement('span');r.className='r';
     r.innerHTML='<i>'+[0,1,2,3,4,5,6,7,8,9,0].map(n=>'<b>'+n+'</b>').join('')+'</i>';
     el.appendChild(r);rodets.push({r,i:r.firstChild,d:0});
   }
-})();
-function giraA(o,d){
-  const alt=o.r.clientHeight||31;
-  if(d===o.d)return;
-  if(d>o.d){o.i.style.transition='transform .22s ease-out';o.i.style.transform='translateY('+(-d*alt)+'px)'}
-  else{       // passa pel 0 de sota i torna a començar
-    o.i.style.transition='transform .18s ease-in';o.i.style.transform='translateY('+(-10*alt)+'px)';
-    const fet=o.d=d;
-    setTimeout(()=>{if(o.d!==fet)return;o.i.style.transition='none';o.i.style.transform='translateY(0)';void o.i.offsetWidth;
-      if(fet){o.i.style.transition='transform .2s ease-out';o.i.style.transform='translateY('+(-fet*alt)+'px)'}},190);
-    return;
-  }
-  o.d=d;
+  midaRodets();
 }
+// que hi càpiguen: com més rodets i més estreta la taula, més prims
+function midaRodets(){
+  const el=document.getElementById('rodets'),v=el.parentNode,n=rodets.length,seps=Math.floor((n-1)/3);
+  const lloc=(v.clientWidth||300)-14-(n-1+seps)*3-seps*4;
+  const baix=innerHeight<=620;
+  const w=Math.max(13,Math.min(baix?18:21,Math.floor(lloc/n)));
+  el.style.setProperty('--rw',w+'px');el.style.setProperty('--rh',Math.round(w*1.48)+'px');el.style.setProperty('--rf',Math.round(w*1.15)+'px');
+}
+const posa=(o,d,t)=>{o.i.style.transition=t||'none';o.i.style.transform='translateY('+(-d*100/11)+'%)'};
+function giraA(o,d){
+  if(d===o.d)return;
+  if(d>o.d){posa(o,d,'transform .22s ease-out');o.d=d;return}
+  // passa pel 0 de sota i torna a començar
+  posa(o,10,'transform .18s ease-in');
+  const fet=o.d=d;
+  setTimeout(()=>{if(o.d!==fet)return;posa(o,0);void o.i.offsetWidth;if(fet)posa(o,fet,'transform .2s ease-out')},190);
+}
+fesRodets(RODETS_MIN);
 let caixoVist='';
 function pintaCaixo(){
-  const n=Math.min(9999999,J.punts),xs=String(n).padStart(RODETS,'0'),davant=RODETS-String(n).length;
-  const clau=xs+'|'+J.bola+'|'+J.extres+'|'+J.mult+'|'+J.extraEncesa+'|'+(rodets[0]&&rodets[0].r.clientHeight);
+  const n=Math.max(0,J.punts),xifres=String(n).length,quants=Math.max(RODETS_MIN,xifres);
+  if(quants!==rodets.length){       // un rodet més: es fa de nou, amb els números ja posats
+    fesRodets(quants);const xs0=String(n).padStart(quants,'0');rodets.forEach((o,k)=>{o.d=+xs0[k];posa(o,o.d)});
+  }
+  const xs=String(n).padStart(quants,'0'),davant=quants-xifres;
+  const clau=xs+'|'+J.bola+'|'+J.extres+'|'+J.mult+'|'+J.extraEncesa;
   if(clau===caixoVist)return;caixoVist=clau;
-  rodets.forEach((o,k)=>{giraA(o,+xs[k]);o.r.classList.toggle('mort',k<davant&&k<RODETS-1)});
+  rodets.forEach((o,k)=>{giraA(o,+xs[k]);o.r.classList.toggle('mort',k<davant&&k<quants-1)});
   document.getElementById('rodets').setAttribute('aria-label','Punts: '+xifra(J.punts));
   const b=Math.min(J.bola,BOLES);
   for(let i=1;i<=3;i++)document.getElementById('ll-b'+i).classList.toggle('on',b===i);
@@ -619,8 +633,8 @@ function pintaCaixo(){
   const m=document.getElementById('ll-mult');m.textContent='BONUS ×'+J.mult;m.classList.toggle('on',J.mult>1);
 }
 // el caixó fa l'ample de la taula, com a les màquines
-function ampleCaixo(){const c=document.getElementById('game');if(c.clientWidth)document.getElementById('caixo').style.width=Math.max(200,c.clientWidth+12)+'px'}
-addEventListener('resize',()=>{ampleCaixo();caixoVist=''});
+function ampleCaixo(){const c=document.getElementById('game');if(c.clientWidth)document.getElementById('caixo').style.width=Math.max(200,c.clientWidth+12)+'px';midaRodets()}
+addEventListener('resize',()=>{ampleCaixo();midaRodets()});
 function updateHUD(){
   document.getElementById('bola').textContent=Math.min(J.bola,BOLES)+'/'+BOLES+(J.extres?' +'+J.extres:'');
   if(J.punts>bestScore){bestScore=J.punts;Records.desaLocal(JOC,J.punts)}

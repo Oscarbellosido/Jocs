@@ -275,6 +275,26 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) {
   await ctx.close();
 }
 
+// el caixó de dalt: els rodets diuen els punts, i passant dels deu milions
+// se n'hi afegeix un (l'usuari hi va arribar i es quedava a 9.999.999)
+for (const [w, h] of [[320, 568], [390, 844]]) {
+  const { ctx, p } = await obre({ w, h });
+  const llegeix = () => p.evaluate(() => {
+    const v = document.querySelector('#caixo .vidre').getBoundingClientRect(), rs = [...document.querySelectorAll('#rodets .r')];
+    const xs = rs.map(x => { const q = x.getBoundingClientRect(), i = x.firstChild.getBoundingClientRect(); return Math.round((q.top - i.top) / q.height) % 10; }).join('');
+    return { xs, n: rs.length, dins: rs[0].getBoundingClientRect().left >= v.left && rs[rs.length - 1].getBoundingClientRect().right <= v.right };
+  });
+  const r = [];
+  for (const punts of [1234000, 9999000, 10012000, 123456000]) {
+    await p.evaluate(n => { J.punts = n; updateHUD(); }, punts);
+    await p.waitForTimeout(700);
+    const x = await llegeix();
+    r.push({ punts, ...x, be: +x.xs === punts && x.n === Math.max(7, String(punts).length) && x.dins });
+  }
+  diu(r.every(x => x.be), `a ${w} px, els rodets de dalt diuen els punts i, passant dels deu milions, n'hi ha un més i hi caben (${r.map(x => x.xs).join(', ')})`);
+  await ctx.close();
+}
+
 diu(errors.length === 0, errors.length ? 'error de JavaScript: ' + errors[0] : 'cap error de JavaScript');
 console.log(malament ? `\n${malament} coses malament` : '\nLa Màquina del Milió, bé');
 await b.close();
