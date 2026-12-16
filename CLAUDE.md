@@ -2839,8 +2839,10 @@ per veure-les (a la mateixa clau de qui hi ha jugat, `jugat:<joc>_dia:<data>`,
 mòbil o la mateixa wifi, i el missatge ho diu. Per això **mai no ho diu al
 grup**: al grup, `/trampes` només contesta que és en privat, i en privat
 només ho veu **el primer que ho demana** (`telegram:vigilant`), que ha de ser
-l'usuari. No surt a la llista d'ordres ni a l'ajuda. `/trampes ahir`, les
-d'ahir. Només hi ha dades des que es va enganxar el Worker amb això.
+l'usuari. No surt a la llista d'ordres ni a l'ajuda. `/trampes_ahir` (o
+`/trampes ahir`), les d'ahir. Tot junt amb la ratlla baixa perquè a Telegram
+es pugui tocar: el missatge deia «/trampes ahir» i, tocant-lo, només
+s'enviava «/trampes» i tornaven a sortir les d'avui (ho va veure l'usuari). Només hi ha dades des que es va enganxar el Worker amb això.
 
 **Les medalles de sempre** (el palmarès): cada dilluns, la setmana passada es
 tanca i el seu podi s'apunta per sempre a `lliga:palmares` (copa al primer,

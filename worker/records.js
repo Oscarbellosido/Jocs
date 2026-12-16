@@ -885,14 +885,17 @@ async function ordre(env, msg) {
     }
     return respon(await textXat(env));
   }
-  if (o === 'trampes') {
+  // /trampes_ahir: tot junt, que Telegram deixi tocar-lo sencer. Escrivint
+  // «/trampes ahir», tocar-lo només enviava «/trampes» i sortien les d'avui
+  // (ho va veure l'usuari).
+  if (o === 'trampes' || o === 'trampes_ahir') {
     // nomes en privat, i nomes a qui porta el concurs: el primer que ho demana
     if (msg.chat.type !== 'private') return respon('Això només ho explico en privat. 🤫');
     const vigilant = await env.RECORDS.get('telegram:vigilant');
     if (vigilant && vigilant !== String(xat)) return respon('Això només ho pot veure qui porta el concurs.');
     if (!vigilant) await env.RECORDS.put('telegram:vigilant', String(xat));
     return respon((vigilant ? '' : 'A partir d\'ara, això només t\'ho diré a tu.\n\n') +
-      await textTrampes(env, /^ahir$/i.test(resta[0] || '') ? 1 : 0));
+      await textTrampes(env, o === 'trampes_ahir' || /^ahir$/i.test(resta[0] || '') ? 1 : 0));
   }
   if (o === 'nadal' || (o === 'lliga' && modeDe(diaMadrid(0)) !== 'lliga')) {
     const avui = diaMadrid(0), mode = modeDe(avui);
@@ -1101,7 +1104,7 @@ async function textTrampes(env, enrere) {
     (parts.length ? parts.join('\n\n') : 'No hi he vist res d\'estrany. 👍') +
     '\n\n<i>Són pistes, no proves: dues persones de casa poden jugar amb el mateix mòbil o la mateixa wifi. ' +
     '📱 mateix mòbil · 📶 mateixa connexió, inicials diferents en menys d\'una hora · ⚡ massa de pressa per no saber-ho d\'abans.</i>' +
-    (enrere ? '' : '\nPer veure les d\'ahir: /trampes ahir');
+    (enrere ? '\nLes d\'avui: /trampes' : '\nPer veure les d\'ahir: /trampes_ahir');
 }
 
 // Una partida del dia. Nomes s'hi pot apuntar el mateix dia (amb un dia de

@@ -799,6 +799,9 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
   ok(/No hi he vist res/.test(t), 'l\'endemà, el dia d\'avui encara és net');
   t = await parla('/trampes ahir', 777);
   ok(/d'ahir/.test(t) && /XYZ/.test(t), '/trampes ahir: les d\'ahir');
+  ok(/\/trampes_ahir/.test(await parla('/trampes', 777)), "/trampes diu /trampes_ahir, tot junt, que a Telegram es pugui tocar sencer");
+  t = await parla('/trampes_ahir', 777);
+  ok(/d'ahir/.test(t) && /XYZ/.test(t), '/trampes_ahir: les d\'ahir');
   // els dies d'abans de juntar-ho tot a jugat: tenien el que cal per a les trampes a vigila: a part
   store.set('jugat:gofra_dia:2026-12-09', JSON.stringify(['OLA', 'OLB']));
   store.set('vigila:gofra_dia:2026-12-09', JSON.stringify([{ n: 'OLA', p: 5, t: 1, a: 'mobilvell1', c: '', s: 300 }, { n: 'OLB', p: 5, t: 2, a: 'mobilvell1', c: '', s: 300 }]));
