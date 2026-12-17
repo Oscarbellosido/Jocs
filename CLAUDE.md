@@ -1346,6 +1346,30 @@ paletes, com els Escacs porten l'any del primer llibre.
   repinta a cada fotograma només si ha canviat alguna cosa (`pintaCaixo`).
   Per això el marcador de dalt ja no diu PUNTS. A les pantalles de menys
   de 620 px d'alt, els llums no hi surten i els rodets són més petits.
+- **Sacsejar la màquina, i TILT** (`sacseja`): mentre la bola és en joc, el
+  botó del mig diu SACSEJA (i a l'ordinador, l'espai o la fletxa amunt). Cada
+  cop fa botar la taula i empeny la bola una mica cap amunt i cap al mig, que
+  és com se salvava una bola a les de bar. Cada sacsejada suma 1 al comptador
+  (`J.sacs`) i se'n treu 1 cada 2 segons (`SACS_BAIXA`): al segon cop seguit
+  avisa (COMPTE!) i al tercer, **TILT**: les paletes es queden mortes, no es
+  compta res i aquella bola es perd sense bonus. La següent ja va normal. No es
+  fa movent el mòbil: jugant amb els dits el mòbil també es mou, i saltarien
+  TILTs sense voler.
+- **El tret d'habilitat** (`J.franja`, `novaFranja`): a cada bola nova, una
+  franja verda a la molla (al costat del carril del llançador, que mentre
+  carregues ensenya la força); deixant anar LLANÇA dins la franja, 50.000
+  (`PT.tret`). Només el primer llançament de cada bola. L'usuari el va
+  demanar amb els carrils de dalt, com a les màquines de debò, però aquí la
+  força no decideix el carril: de 101 trets, del més fluix al més fort, la
+  majoria no en tocaven cap i els altres, a l'atzar.
+- **El sorteig del final** (`sorteig`): en perdre l'última bola, com a les
+  màquines d'abans, surt un número a l'atzar; si és el mateix que la xifra
+  dels milers dels teus punts (la darrera que es mou als rodets), una bola
+  més. Una sola vegada per partida, o sigui que una de cada deu partides en
+  té una de més.
+- L'usuari va triar aquestes tres d'una llista d'idees el 17 de desembre del
+  2026. La prova les mira totes tres (sacsejar, l'avís, el TILT, que de tant
+  en tant no en faci, la franja, el sorteig que coincideix i el que no).
 - **Campanes en lloc de música**, com les màquines electromecàniques.
 - **És una màquina de Catalunya**, com les d'abans, que cadascuna tenia el seu
   tema (l'usuari ho va demanar l'endemà de fer-la). Només és el dibuix

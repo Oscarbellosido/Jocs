@@ -41,6 +41,7 @@ small{flex:none;max-width:94%;font-size:11px;color:#aaa;text-align:center;paddin
 #rodets .sep{width:4px;height:4px;border-radius:50%;background:#c9952e;align-self:flex-end;margin-bottom:3px}
 #caixo .llums{display:flex;justify-content:space-between;width:100%;font:bold 9px monospace;letter-spacing:.08em;color:#5a4a5a}
 #caixo .llums .bo{color:#8a7a8a}
+#caixo .llums #ll-tilt.on{color:#ff5a4a;text-shadow:0 0 6px #ff2a1a}
 #caixo .llums span.on{color:#ffcf4a;text-shadow:0 0 5px #ff9a2a}
 @media (max-height:620px){#caixo .llums{display:none}}
 </style>
@@ -48,11 +49,11 @@ small{flex:none;max-width:94%;font-size:11px;color:#aaa;text-align:center;paddin
 <body>
 <div id="wrap">
   <div id="hud"><button id="back" onclick="location.href='index.html'">← Tornar</button><span>BOLA <b id="bola">1/3</b></span><span style="color:#ff0"><b id="best">—</b></span></div>
-  <div id="caixo"><div class="vidre"><div id="rodets" role="img" aria-label="Punts: 0"></div><div class="llums"><span class="bo">BOLA <span id="ll-b1">1</span> <span id="ll-b2">2</span> <span id="ll-b3">3</span></span><span id="ll-extra">BOLA EXTRA</span><span id="ll-mult">BONUS ×1</span></div></div></div>
+  <div id="caixo"><div class="vidre"><div id="rodets" role="img" aria-label="Punts: 0"></div><div class="llums"><span class="bo">BOLA <span id="ll-b1">1</span> <span id="ll-b2">2</span> <span id="ll-b3">3</span></span><span id="ll-extra">BOLA EXTRA</span><span id="ll-tilt">TILT</span><span id="ll-mult">BONUS ×1</span></div></div></div>
   <div id="screen"><canvas id="game" width="800" height="1440"></canvas></div>
   <div id="controls"><button class="pala" id="b-esq">◀ PALETA</button><button id="b-llanca">LLANÇA</button><button class="pala" id="b-dre">PALETA ▶</button></div>
   <div id="msg"></div>
-  <small><b style="color:#ddd">Fes punts i no deixis que la bola s'escapi per baix.</b> toca la meitat esquerra o dreta per moure les paletes · mantén LLANÇA i deixa-la anar per treure · teclat: ← → i ESPAI · pausa: P</small>
+  <small><b style="color:#ddd">Fes punts i no deixis que la bola s'escapi per baix.</b> toca la meitat esquerra o dreta per les paletes · LLANÇA a la franja verda, premi · SACSEJA: tres cops seguits, TILT · pausa: P</small>
 </div>
 <script src="records.js"></script>
 <script>
@@ -81,6 +82,9 @@ const so={
   llanca(c){tone(180+200*c,.18,'sawtooth',.05,300)},
   perduda(){[392,330,262,196].forEach((f,i)=>tone(f,.22,'triangle',.08,0,i*.13))},
   cop(){tone(90,.12,'square',.14,-40);tone(60,.18,'sine',.2,0,.02)},
+  sacseja(){tone(70,.14,'square',.12,-30);tone(110,.08,'triangle',.08)},
+  tilt(){tone(110,.9,'sawtooth',.1,-50);tone(116,.9,'sawtooth',.08,-50)},
+  sorteig(){tone(900,.03,'square',.03)},
 };
 
 // ===== LA TAULA =====
@@ -193,12 +197,27 @@ const BOLES=3,MILIO=1e6;
 // Els punts de cada cosa. Calibrats amb un jugador automàtic que no apunta
 // (scripts/prova-milio.mjs): a 1.000 el bolet i 2.500 la diana, fent-ho bé
 // no s'arribava mai al milió.
-const PT={bolet:5000,goma:1000,carril:15000,carrilRepetit:1000,carrils:75000,diana:15000,milio:150000,forat:40000,bonus:15000};
+const PT={bolet:5000,goma:1000,carril:15000,carrilRepetit:1000,carrils:75000,diana:15000,milio:150000,forat:40000,bonus:15000,tret:50000};
+// EL TRET D'HABILITAT: a cada bola nova, una franja verda a la molla; deixant
+// anar LLANÇA amb la força dins la franja, premi. L'usuari el va demanar
+// pensant en els carrils de dalt, però la força no decideix per quin carril
+// passa la bola: de 101 trets, del més fluix al més fort, la majoria no en
+// tocaven cap i els altres, a l'atzar. La franja sí que depèn només de la mà.
+const FRANJA=.12;
+function novaFranja(){const a=.35+Math.random()*(.88-.35-FRANJA);J.franja={a,b:a+FRANJA}}
+// SACSEJAR I TILT: com a les màquines de bar, un cop a la taula pot salvar la
+// bola; però massa cops seguits fan TILT: les paletes es queden mortes, no es
+// compta res i es perd el bonus d'aquella bola. Cada sacsejada suma 1 al
+// comptador i se'n treu 1 cada SACS_BAIXA segons: al segon cop seguit avisa
+// (COMPTE!) i al tercer, TILT.
+const SACS_BAIXA=2,SACS_AVIS=2,SACS_TILT=3;
 let J,bola,paused=false,llancant=false,carrega=0,aturada=0;
 const timers=[];
 function despres(s,fn){timers.push({t:J.t+s,fn})}
 function nova(){
-  J={t:0,punts:0,bola:1,mult:1,bonus:0,carrils:[0,0,0],bancs:0,extraEncesa:false,extres:0,milions:0,fi:false,rotul:null,pujant:false,ultimForat:-9,ultimCarril:[-9,-9,-9]};
+  J={t:0,punts:0,bola:1,mult:1,bonus:0,carrils:[0,0,0],bancs:0,extraEncesa:false,extres:0,milions:0,fi:false,rotul:null,pujant:false,ultimForat:-9,ultimCarril:[-9,-9,-9],
+    franja:null,sacs:0,sacsT:-9,tilt:false,sorteig:null,sorteigFet:false};
+  novaFranja();
   timers.length=0;
   for(const d of DIANES)d.actiu=true;
   bola={x:CARRIL_X,y:CARRIL_Y,vx:0,vy:0,estat:'carril'};
@@ -208,7 +227,7 @@ function nova(){
 }
 function rotul(t,s=1.6,t2=''){J.rotul={t,t2,fins:J.t+s}}
 function punts(n,campana){
-  if(J.fi)return;
+  if(J.fi||J.tilt)return;
   const abans=J.punts;J.punts+=n;
   if(campana!==undefined)so.campana(campana);
   // cada milió, una bola extra (les d'abans donaven una partida)
@@ -220,25 +239,56 @@ function llanca(){
   if(bola.estat!=='carril'||J.fi)return;
   const c=Math.max(.08,carrega);
   bola.estat='joc';bola.vx=0;bola.vy=-(1050+1450*c);
-  so.llanca(c);carrega=0;
+  so.llanca(c);
+  // el tret d'habilitat: només el primer llançament de cada bola
+  if(J.franja){
+    if(carrega>=J.franja.a&&carrega<=J.franja.b){punts(PT.tret,0);so.cop();rotul("TRET D'HABILITAT!",1.8,xifra(PT.tret))}
+    J.franja=null;
+  }
+  carrega=0;
 }
 function perd(){
   bola.estat='perduda';so.perduda();
   for(const p of PALES)p.premuda=false;
-  const b=J.bonus*PT.bonus*J.mult;
-  rotul('BONUS '+xifra(b),1.8,J.bonus+' × '+xifra(PT.bonus)+(J.mult>1?' × '+J.mult:''));
-  // el bonus es compta a campanades, com a les d'abans
-  for(let i=0;i<Math.min(J.bonus,12);i++)so.campana(2,.25+i*.09);
-  despres(.4,()=>punts(b));
+  // amb TILT, el bonus d'aquella bola es perd
+  const b=J.tilt?0:J.bonus*PT.bonus*J.mult;
+  if(J.tilt)rotul('TILT',1.8,'SENSE BONUS');
+  else{
+    rotul('BONUS '+xifra(b),1.8,J.bonus+' × '+xifra(PT.bonus)+(J.mult>1?' × '+J.mult:''));
+    // el bonus es compta a campanades, com a les d'abans
+    for(let i=0;i<Math.min(J.bonus,12);i++)so.campana(2,.25+i*.09);
+  }
+  despres(.4,()=>{J.tilt=false;punts(b)});
   despres(1.9,()=>{
-    J.bonus=0;J.mult=1;J.carrils=[0,0,0];
+    J.bonus=0;J.mult=1;J.carrils=[0,0,0];J.tilt=false;J.sacs=0;
     if(J.extres>0){J.extres--;rotul('TORNA A TIRAR',1.6)}
     else J.bola++;
-    if(J.bola>BOLES){fi();return}
-    bola={x:CARRIL_X,y:CARRIL_Y,vx:0,vy:0,estat:'carril'};updateHUD();
+    if(J.bola>BOLES){if(J.sorteigFet)fi();else sorteig();return}
+    bolaNova();
+  });
+}
+function bolaNova(){bola={x:CARRIL_X,y:CARRIL_Y,vx:0,vy:0,estat:'carril'};novaFranja();updateHUD()}
+// EL SORTEIG DEL FINAL: com a les màquines d'abans, en acabar surt un número
+// a l'atzar i, si és el mateix que la xifra dels milers dels teus punts (la
+// darrera que es mou als rodets), guanyes una bola més. Una vegada per partida.
+function sorteig(){
+  J.sorteigFet=true;
+  const dig=Math.floor(J.punts/1000)%10,num=Math.floor(Math.random()*10);
+  J.sorteig={inici:J.t,fins:J.t+2.4,dig,num,guanya:num===dig};
+  despres(2.4,()=>{
+    if(J.sorteig.guanya){so.cop();rotul('BOLA EXTRA!',2,'EL SORTEIG HA COINCIDIT');J.bola=BOLES;despres(2,()=>{J.sorteig=null;bolaNova()})}
+    else despres(1.4,()=>{J.sorteig=null;fi()});
   });
 }
 function fi(){J.fi=true;bola.estat='fi';updateHUD();finalPartida()}
+function sacseja(){
+  if(J.fi||bola.estat!=='joc'||J.tilt)return;
+  J.sacsT=J.t;J.sacs+=1;so.sacseja();
+  // el cop a la taula: la bola surt una mica cap amunt i cap al mig
+  const b=bola;b.vx+=(b.x<188?1:-1)*90;b.vy=Math.min(b.vy,b.vy*.4)-260;
+  if(J.sacs>=SACS_TILT){J.tilt=true;so.tilt();rotul('TILT',1.6,'LES PALETES JA NO VAN');for(const p of PALES)p.premuda=false;actualitzaPales()}
+  else if(J.sacs>=SACS_AVIS)rotul('COMPTE!',1.2,'UN ALTRE COP I TILT');
+}
 
 // Els cops: què passa quan la bola toca cada cosa
 function cop(s,h){
@@ -272,6 +322,7 @@ function pas(dt){
   // els temporitzadors (bonus, dianes, forat...)
   for(let i=timers.length-1;i>=0;i--)if(timers[i].t<=J.t){const f=timers[i].fn;timers.splice(i,1);f()}
   if(J.fi)return;
+  J.sacs=Math.max(0,J.sacs-dt/SACS_BAIXA);
   // les paletes
   for(const p of PALES){
     const obj=p.premuda?p.up:p.rest,vel=p.premuda?VEL_PUJA:VEL_BAIXA,ant=p.ang,d=obj-p.ang,m=vel*dt;
@@ -441,8 +492,10 @@ function rosa(x,y,encesa){
   ctx.strokeStyle=encesa?'#ff8a96':'rgba(255,255,255,.3)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,2,0,4.5);ctx.stroke();
 }
 function dibuixa(){
-  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(fons,0,0);
-  ctx.setTransform(K,0,0,K,0,0);
+  // en sacsejar, la taula fa un bot
+  const tr=J.t-J.sacsT<.16?(1-(J.t-J.sacsT)/.16)*4:0,dx=tr*Math.sin(J.t*90),dy=-tr*.6;
+  ctx.setTransform(1,0,0,1,dx*K,dy*K);ctx.drawImage(fons,0,0);
+  ctx.setTransform(K,0,0,K,dx*K,dy*K);
   const t=J.t,pampa=Math.floor(t*4)%2===0;
   // els llums dels carrils de dalt
   CARRILS.forEach((x,i)=>rosa(x,98,J.carrils[i]));
@@ -504,11 +557,30 @@ function dibuixa(){
     ctx.font='900 26px Georgia, serif';ctx.fillStyle=pampa?'#fff2a8':'#ffb347';ctx.fillText(J.rotul.t,188,195);
     if(J.rotul.t2){ctx.font='bold 12px monospace';ctx.fillStyle='#ffd9a0';ctx.fillText(J.rotul.t2,188,224)}
   }
-  if(bola.estat==='carril'&&!J.fi&&Math.floor(t*2)%2===0){
-    ctx.save();ctx.translate(372,600);ctx.rotate(-Math.PI/2);ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillStyle='#9fffad';ctx.fillText('LLANÇA ▲',0,4);ctx.restore();
+  if(bola.estat==='carril'&&!J.fi){
+    // la força de la molla, i la franja verda del tret d'habilitat
+    const gx=366,gy0=678,gh=200;
+    ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(gx-1,gy0-gh-1,14,gh+2);
+    if(J.franja){ctx.fillStyle=pampa?'#5fd06f':'#3c9a4c';ctx.fillRect(gx,gy0-gh*J.franja.b,12,gh*(J.franja.b-J.franja.a))}
+    ctx.fillStyle=J.franja&&carrega>=J.franja.a&&carrega<=J.franja.b?'#fff2a8':'#ffb347';ctx.fillRect(gx+3,gy0-gh*carrega,6,gh*carrega);
+    if(Math.floor(t*2)%2===0){ctx.save();ctx.translate(372,gy0-gh-50);ctx.rotate(-Math.PI/2);ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillStyle='#9fffad';ctx.fillText('LLANÇA ▲',0,4);ctx.restore()}
+  }
+  // TILT: les paletes mortes fins que es perd la bola
+  if(J.tilt&&pampa){ctx.font='900 40px Georgia, serif';ctx.textAlign='center';ctx.fillStyle='#ff3b30';ctx.fillText('TILT',188,392)}
+  // el sorteig del final
+  if(J.sorteig){
+    const S=J.sorteig,gira=t<S.fins,n=gira?Math.floor(t*14)%10:S.num;
+    if(gira&&Math.floor(t*14)!==Math.floor((t-1/60)*14))so.sorteig();
+    ctx.fillStyle='rgba(10,6,20,.88)';ctx.fillRect(70,300,236,118);ctx.strokeStyle='#ffd34a';ctx.lineWidth=2;ctx.strokeRect(70,300,236,118);
+    ctx.textAlign='center';ctx.font='900 20px Georgia, serif';ctx.fillStyle='#ffb347';ctx.fillText('SORTEIG',188,326);
+    ctx.font='bold 9px monospace';ctx.fillStyle='#ffd9a0';ctx.fillText('ELS TEUS PUNTS',128,346);ctx.fillText('SURT',248,346);
+    ctx.font='900 40px Georgia, serif';ctx.fillStyle='#fff';ctx.fillText(S.dig,128,388);
+    ctx.fillStyle=!gira&&S.guanya?'#9fffad':!gira?'#ff8a7a':'#fff2a8';ctx.fillText(n,248,388);
+    ctx.font='bold 9px monospace';ctx.fillStyle='#ffd9a0';ctx.fillText(gira?'si coincideixen, bola extra':S.guanya?'COINCIDEIXEN!':'no coincideixen',188,410);
   }
   if(paused&&!J.fi){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);ctx.font='bold 28px monospace';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('PAUSA',W/2,H/2)}
-  document.getElementById('b-llanca').classList.toggle('llest',bola.estat==='carril'&&!J.fi);
+  const bt=document.getElementById('b-llanca');bt.classList.toggle('llest',bola.estat==='carril'&&!J.fi);
+  const txt=bola.estat==='joc'?'SACSEJA':'LLANÇA';if(bt.textContent!==txt)bt.textContent=txt;
 }
 
 // ===== EL BUCLE =====
@@ -528,7 +600,7 @@ function actualitzaPales(){
   const qui=[tecla[0]||boto[0],tecla[1]||boto[1]];
   for(const s of dits.values())qui[s]=true;
   PALES.forEach((p,i)=>{
-    const vol=qui[i]&&!paused&&!J.fi&&bola.estat!=='perduda';
+    const vol=qui[i]&&!paused&&!J.fi&&!J.tilt&&bola.estat!=='perduda';
     if(vol&&!p.premuda)so.pala();
     p.premuda=vol;
   });
@@ -552,7 +624,10 @@ function botoPala(id,i){
 }
 botoPala('b-esq',0);botoPala('b-dre',1);
 const bl=document.getElementById('b-llanca');
-bl.addEventListener('pointerdown',e=>{e.preventDefault();aInit();if(paused)posaPausa(false);llancant=true;try{bl.setPointerCapture(e.pointerId)}catch(er){}});
+bl.addEventListener('pointerdown',e=>{e.preventDefault();aInit();if(paused)posaPausa(false);
+  // mentre la bola és en joc, el mateix botó sacseja la màquina
+  if(bola.estat==='joc'){sacseja();return}
+  llancant=true;try{bl.setPointerCapture(e.pointerId)}catch(er){}});
 const deixaLlanca=()=>{if(llancant){llancant=false;llanca()}};
 bl.addEventListener('pointerup',deixaLlanca);bl.addEventListener('pointercancel',()=>{llancant=false;carrega=0});
 document.addEventListener('contextmenu',e=>e.preventDefault());
@@ -563,7 +638,8 @@ document.addEventListener('keydown',e=>{
   if(paused)return;
   if(e.code==='ArrowLeft'||e.code==='KeyZ'||e.code==='ShiftLeft'){e.preventDefault();tecla[0]=true;actualitzaPales()}
   else if(e.code==='ArrowRight'||e.code==='KeyM'||e.code==='ShiftRight'){e.preventDefault();tecla[1]=true;actualitzaPales()}
-  else if(e.code==='Space'||e.code==='ArrowDown'||e.code==='Enter'){e.preventDefault();llancant=true}
+  else if(e.code==='Space'||e.code==='ArrowDown'||e.code==='Enter'){e.preventDefault();if(bola.estat==='joc'){if(!e.repeat)sacseja()}else llancant=true}
+  else if(e.code==='ArrowUp'){e.preventDefault();if(!e.repeat)sacseja()}
 });
 document.addEventListener('keyup',e=>{
   if(e.code==='ArrowLeft'||e.code==='KeyZ'||e.code==='ShiftLeft'){tecla[0]=false;actualitzaPales()}
@@ -623,13 +699,14 @@ function pintaCaixo(){
     fesRodets(quants);const xs0=String(n).padStart(quants,'0');rodets.forEach((o,k)=>{o.d=+xs0[k];posa(o,o.d)});
   }
   const xs=String(n).padStart(quants,'0'),davant=quants-xifres;
-  const clau=xs+'|'+J.bola+'|'+J.extres+'|'+J.mult+'|'+J.extraEncesa;
+  const clau=xs+'|'+J.bola+'|'+J.extres+'|'+J.mult+'|'+J.extraEncesa+'|'+J.tilt;
   if(clau===caixoVist)return;caixoVist=clau;
   rodets.forEach((o,k)=>{giraA(o,+xs[k]);o.r.classList.toggle('mort',k<davant&&k<quants-1)});
   document.getElementById('rodets').setAttribute('aria-label','Punts: '+xifra(J.punts));
   const b=Math.min(J.bola,BOLES);
   for(let i=1;i<=3;i++)document.getElementById('ll-b'+i).classList.toggle('on',b===i);
   document.getElementById('ll-extra').classList.toggle('on',!!(J.extres||J.extraEncesa));
+  document.getElementById('ll-tilt').classList.toggle('on',J.tilt);
   const m=document.getElementById('ll-mult');m.textContent='BONUS ×'+J.mult;m.classList.toggle('on',J.mult>1);
 }
 // el caixó fa l'ample de la taula, com a les màquines

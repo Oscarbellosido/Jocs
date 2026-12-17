@@ -212,6 +212,58 @@ const EINES = () => {
   await ctx.close();
 }
 
+// ===== SACSEJAR I TILT, EL TRET D'HABILITAT I EL SORTEIG =====
+{
+  const { ctx, p } = await obre();
+  await p.evaluate(EINES);
+  const r = await p.evaluate(() => {
+    paused = true; const o = {};
+    // una sacsejada: la bola cau cap a baix i se'n va cap amunt i cap al mig
+    nova(); llanca(); bola.estat = 'joc'; bola.x = 60; bola.y = 560; bola.vx = 0; bola.vy = 500;
+    sacseja(); o.una = { vy: bola.vy, vx: bola.vx, tilt: J.tilt };
+    // dues seguides: avisa, i la tercera fa TILT
+    sacseja(); o.avis = J.rotul && J.rotul.t; sacseja(); o.tilt = J.tilt;
+    // amb TILT les paletes no pugen i no es compta res
+    const p0 = J.punts; punts(5000); PALES[0].premuda = false; tecla[0] = true; actualitzaPales();
+    o.mortes = { punts: J.punts - p0, pala: PALES[0].premuda }; tecla[0] = false; actualitzaPales();
+    // i en perdre la bola no hi ha bonus, i la següent ja va bé
+    J.bonus = 4; bola.x = 188; bola.y = 700; bola.vx = 0; bola.vy = 600; const p1 = J.punts;
+    sim(2.5); o.despres = { bonus: J.punts - p1, tilt: J.tilt, estat: bola.estat, bola: J.bola, franja: !!J.franja };
+    // espaiades, mai no fan TILT
+    nova(); llanca(); bola.estat = 'joc'; bola.x = 188; bola.y = 300; let tilt = false;
+    for (let k = 0; k < 6; k++) { bola.x = 188; bola.y = 300; bola.vx = 0; bola.vy = 0; sacseja(); tilt ||= J.tilt; for (let i = 0; i < 2.2 * 600; i++) { pas(1 / 600); if (bola.y > 500) { bola.y = 300; bola.vy = 0 } } }
+    o.espaiades = !tilt;
+    // el tret d'habilitat: dins la franja, premi; fora, res; i només el primer
+    nova(); const f = J.franja; carrega = (f.a + f.b) / 2; const q0 = J.punts; llanca(); o.dins = { punts: J.punts - q0, franja: J.franja, rotul: J.rotul && J.rotul.t, a: f.a, b: f.b };
+    nova(); const g = J.franja; carrega = g.a > .5 ? .2 : .97; const q1 = J.punts; llanca(); o.fora = J.punts - q1;
+    // el sorteig: si surt la xifra dels milers dels punts, una bola més
+    const prova = (guanya) => {
+      nova(); J.punts = 123000; J.bola = 3; J.extres = 0; J.bonus = 0;
+      const ran = Math.random; Math.random = () => guanya ? .35 : .05;   // .35 → 3, com els milers de 123.000
+      bola.estat = 'joc'; bola.x = 188; bola.y = 700; bola.vx = 0; bola.vy = 600;
+      sim(2.2); const enSorteig = { s: !!J.sorteig, fi: J.fi };
+      sim(5.5); Math.random = ran;
+      return { enSorteig, fi: J.fi, bola: J.bola, estat: bola.estat, fet: J.sorteigFet };
+    };
+    o.perd = prova(false); o.guanya = prova(true);
+    // i un cop guanyat, la partida s'acaba en perdre aquella bola, sense un altre sorteig
+    bola.estat = 'joc'; bola.x = 188; bola.y = 700; bola.vx = 0; bola.vy = 600; sim(3); o.desprésGuanyar = { fi: J.fi, sorteig: !!J.sorteig };
+    o.PT = PT;
+    return o;
+  });
+  diu(r.una.vy < 0 && r.una.vx > 0 && !r.una.tilt, `sacsejant, la bola que queia se'n va cap amunt i cap al mig (${Math.round(r.una.vx)}, ${Math.round(r.una.vy)} px/s)`);
+  diu(r.avis === 'COMPTE!' && r.tilt, 'dues sacsejades seguides avisen (COMPTE!) i la tercera fa TILT');
+  diu(r.mortes.punts === 0 && !r.mortes.pala, 'amb TILT les paletes no pugen i no es compta cap punt');
+  diu(r.despres.bonus === 0 && !r.despres.tilt && r.despres.estat === 'carril' && r.despres.bola === 2 && r.despres.franja, 'i la bola es perd sense bonus; la següent ja va normal');
+  diu(r.espaiades, 'sacsejant de tant en tant (cada dos segons) no fa mai TILT');
+  diu(r.dins.punts === r.PT.tret && r.dins.franja === null && r.dins.rotul === "TRET D'HABILITAT!", `deixant anar LLANÇA a la franja verda (${Math.round(r.dins.a * 100)}%-${Math.round(r.dins.b * 100)}%) es guanya el tret d'habilitat (${r.PT.tret.toLocaleString('ca')})`);
+  diu(r.fora === 0, 'i fora de la franja, res');
+  diu(r.perd.enSorteig.s && !r.perd.enSorteig.fi && r.perd.fi, 'en perdre l\'última bola surt el sorteig i, si no coincideix, s\'acaba la partida');
+  diu(r.guanya.enSorteig.s && !r.guanya.fi && r.guanya.bola === 3 && r.guanya.estat === 'carril', 'si coincideix, una bola més');
+  diu(r.desprésGuanyar.fi && !r.desprésGuanyar.sorteig, 'i perdent aquella, s\'acaba sense un altre sorteig');
+  await ctx.close();
+}
+
 // ===== AMB EL DIT, I EL FINAL =====
 {
   const { ctx, p } = await obre();
@@ -248,7 +300,9 @@ const EINES = () => {
   diu(y0.join() === y1.join() && y2 > y1[1], 'la pausa atura la bola i el rellotge, i torna a engegar');
   // el final: tres boles perdudes i la taula
   enviats.length = 0;
-  await p.evaluate(() => { J.punts = 123450; J.bola = 3; J.extres = 0; bola.estat = 'joc'; bola.x = 188; bola.y = 700; bola.vx = 0; bola.vy = 600; });
+  // el sorteig, que no coincideixi (123.450 acaba en 3 als milers, i surt el 0)
+  await p.evaluate(() => { Math.random = () => 0; J.punts = 123450; J.bola = 3; J.extres = 0; bola.estat = 'joc'; bola.x = 188; bola.y = 700; bola.vx = 0; bola.vy = 600; });
+  await p.waitForTimeout(3800);
   await p.waitForTimeout(2600);
   for (let k = 0; k < 40 && !await p.$('#rec-ok') && !await p.$('#f-torna'); k++) await p.waitForTimeout(100);
   if (await p.$('#rec-ok')) await p.click('#rec-ok');
