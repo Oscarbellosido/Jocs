@@ -459,7 +459,7 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
   await p.evaluate(() => localStorage.clear());
   await p.goto('file://' + resolve(ARREL, 'index.html')); await p.waitForTimeout(200);
   const nou = await p.evaluate(() => ({ avis: document.getElementById('novetats').hidden, retols: document.querySelectorAll('a.btn .nou').length }));
-  await p.goto('file://' + resolve(ARREL, actius[1].f)); await p.waitForTimeout(600);
+  await p.goto('file://' + resolve(ARREL, (actius[1] || actius[0]).f)); await p.waitForTimeout(600);   // de vegades només n'hi ha un d'actiu
   const toastNou = await p.evaluate(() => !!document.getElementById('nova-versio'));
   be = nou.avis && nou.retols === 0 && !toastNou;
   if (!be) malament++;

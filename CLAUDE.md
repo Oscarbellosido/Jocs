@@ -1370,6 +1370,18 @@ paletes, com els Escacs porten l'any del primer llibre.
 - L'usuari va triar aquestes tres d'una llista d'idees el 17 de desembre del
   2026. La prova les mira totes tres (sacsejar, l'avís, el TILT, que de tant
   en tant no en faci, la franja, el sorteig que coincideix i el que no).
+- **El molinet** (`MOLI`, `J.moli`), al passadís de l'esquerra, a sobre de
+  la guia que va cap a LA COVA: és per on més passa la bola (en 24 partides
+  del jugador automàtic, unes 7 vegades per partida; el passadís de la dreta,
+  el de sobre les dianes, en tenia la meitat). L'usuari el va triar l'endemà,
+  de la mateixa llista. **No toca la bola**: és una planxa que penja d'un
+  filferro i la bola hi passa per sota, com als de debò; només es mira quan
+  la creua (`yAbans`), i l'empenta va segons com corre (`EMP`). Es va frenant
+  sol (`FRE`, `FRE_V`): una bola de pressa li fa fer unes 8 voltes, una de
+  lenta, una. Fa clic a cada mitja volta i dona 1.000 per volta
+  (`PT.molinet`). Vist des de dalt, la planxa s'escurça i s'allarga en girar,
+  amb la senyera a una cara i metall a l'altra, i quan s'atura es posa plana
+  (penjant), que no es quedi de cantell. La prova mira que no desviï la bola.
 - **Campanes en lloc de música**, com les màquines electromecàniques.
 - **És una màquina de Catalunya**, com les d'abans, que cadascuna tenia el seu
   tema (l'usuari ho va demanar l'endemà de fer-la). Només és el dibuix
@@ -1401,7 +1413,10 @@ paletes, com els Escacs porten l'any del primer llibre.
 - Els punts de cada cosa són a `PT` (el bolet 5.000, la goma 1.000, cada
   diana 15.000, MILIO 150.000, la cova 40.000, el bonus 15.000...).
   Calibrats amb un jugador automàtic que no apunta: unes 660.000 de mitjana i
-  el milió en 3 partides de 24. Abans eren uns dos terços d'això, i amb el
+  el milió en 3 partides de 24 (amb el tret d'habilitat, el sorteig i el
+  molinet, unes 770.000 i 4 de 24). **L'atzar de la pàgina (la franja, el
+  sorteig) va amb llavor a la prova**: sense, la mitjana canviava cada vegada
+  i de tant en tant passava del sostre. Abans eren uns dos terços d'això, i amb el
   bucle de la cova en feia unes 490.000. La prova llegeix els punts de `PT`:
   si es tornen a calibrar, no cal tocar-la.
 

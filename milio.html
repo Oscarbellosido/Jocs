@@ -85,6 +85,7 @@ const so={
   sacseja(){tone(70,.14,'square',.12,-30);tone(110,.08,'triangle',.08)},
   tilt(){tone(110,.9,'sawtooth',.1,-50);tone(116,.9,'sawtooth',.08,-50)},
   sorteig(){tone(900,.03,'square',.03)},
+  clic(){tone(1700,.012,'square',.025)},
 };
 
 // ===== LA TAULA =====
@@ -141,6 +142,10 @@ paret(356,448,330,474,{r:2});
 // que fan la volta i baixen per aquí, rebotaven contra el bolet de l'esquerra i
 // queien directes al passadís de fora (ho va veure l'usuari: 20 trets de 71)
 paret(20,212,80,250,{r:3,e:.35});
+// el molinet del passadís de l'esquerra: una planxa que penja d'un filferro
+// de costat a costat i gira quan la bola hi passa per sota. No toca la bola
+// (com els de debò, que hi passa per sota): només es mira quan la creua
+const MOLI={ax:22,bx:66,y:192,EMP:.06,FRE:10,FRE_V:.5,MAX:110};
 // el forat de l'esquerra, que xucla la bola i la torna a treure
 const FORAT={x:58,y:300};
 // les paletes: gira al voltant del pern, i el gruix va de 10 a la base a 6 a la punta
@@ -197,7 +202,7 @@ const BOLES=3,MILIO=1e6;
 // Els punts de cada cosa. Calibrats amb un jugador automàtic que no apunta
 // (scripts/prova-milio.mjs): a 1.000 el bolet i 2.500 la diana, fent-ho bé
 // no s'arribava mai al milió.
-const PT={bolet:5000,goma:1000,carril:15000,carrilRepetit:1000,carrils:75000,diana:15000,milio:150000,forat:40000,bonus:15000,tret:50000};
+const PT={bolet:5000,goma:1000,carril:15000,carrilRepetit:1000,carrils:75000,diana:15000,milio:150000,forat:40000,bonus:15000,tret:50000,molinet:1000};
 // EL TRET D'HABILITAT: a cada bola nova, una franja verda a la molla; deixant
 // anar LLANÇA amb la força dins la franja, premi. L'usuari el va demanar
 // pensant en els carrils de dalt, però la força no decideix per quin carril
@@ -216,7 +221,7 @@ const timers=[];
 function despres(s,fn){timers.push({t:J.t+s,fn})}
 function nova(){
   J={t:0,punts:0,bola:1,mult:1,bonus:0,carrils:[0,0,0],bancs:0,extraEncesa:false,extres:0,milions:0,fi:false,rotul:null,pujant:false,ultimForat:-9,ultimCarril:[-9,-9,-9],
-    franja:null,sacs:0,sacsT:-9,tilt:false,sorteig:null,sorteigFet:false};
+    franja:null,sacs:0,sacsT:-9,tilt:false,sorteig:null,sorteigFet:false,moli:{ang:0,om:0,gir:0,mig:0},voltes:0};
   novaFranja();
   timers.length=0;
   for(const d of DIANES)d.actiu=true;
@@ -330,6 +335,13 @@ function pas(dt){
   }
   // la molla
   if(llancant&&bola.estat==='carril')carrega=Math.min(1,carrega+dt/.9);
+  // el molinet: gira i es va frenant; cada mitja volta fa clic, i cada volta, punts
+  { const M=J.moli;
+    if(M.om){const a=Math.abs(M.om)*dt;M.ang+=M.om*dt;M.gir+=a;
+      const fre=(MOLI.FRE+MOLI.FRE_V*Math.abs(M.om))*dt;M.om=Math.abs(M.om)<=fre?0:M.om-Math.sign(M.om)*fre;
+      while(M.gir>=Math.PI){M.gir-=Math.PI;M.mig++;so.clic();if(M.mig%2===0){J.voltes++;punts(PT.molinet)}}}
+    // quiet, s'acaba de posar pla, penjant, que no es quedi de cantell
+    else{const pla=Math.round(M.ang/Math.PI)*Math.PI;M.ang+=(pla-M.ang)*Math.min(1,dt*6)}}
   const b=bola;
   if(b.estat==='forat'){
     if(J.t>=b.surt){b.estat='joc';b.vx=300;b.vy=-260;J.ultimForat=J.t;so.goma()}
@@ -338,6 +350,7 @@ function pas(dt){
   if(b.estat!=='joc')return;
   b.vy+=G*dt;
   const f=1-.2*dt;b.vx*=f;b.vy*=f;
+  const yAbans=b.y;
   const v=Math.hypot(b.vx,b.vy);if(v>VMAX){b.vx*=VMAX/v;b.vy*=VMAX/v}
   b.x+=b.vx*dt;b.y+=b.vy*dt;
   for(const s of segs){
@@ -354,6 +367,10 @@ function pas(dt){
   for(const p of PALES){
     const [tx,ty]=puntaDe(p);
     xocaSeg(b,p.px,p.py,tx,ty,gruix,.3,(qx,qy)=>[-p.om*(qy-p.py),p.om*(qx-p.px)]);
+  }
+  // la bola passa per sota del molinet: l'empeny cap on va, segons com corre
+  if((yAbans-MOLI.y)*(b.y-MOLI.y)<0&&b.x>MOLI.ax-3&&b.x<MOLI.bx+3){
+    const M=J.moli;M.om=Math.max(-MOLI.MAX,Math.min(MOLI.MAX,M.om+(b.vy<0?1:-1)*MOLI.EMP*Math.abs(b.vy)));
   }
   // els carrils de dalt
   for(let i=0;i<3;i++){
@@ -420,6 +437,8 @@ function pintaFons(){
   g.fillStyle='#090512';g.beginPath();g.arc(FORAT.x,FORAT.y,12,0,7);g.fill();
   g.strokeStyle='#c9a227';g.lineWidth=2.5;g.beginPath();g.arc(FORAT.x,FORAT.y,14,0,7);g.stroke();
   g.font='bold 8px monospace';g.textAlign='center';g.fillStyle='#ffe6b0';g.fillText('LA COVA',FORAT.x+4,FORAT.y-25);
+  // el rètol del molinet
+  g.font='bold 7px monospace';g.textAlign='center';g.fillStyle='#ffe6b0';g.fillText('MOLINET',(MOLI.ax+MOLI.bx)/2,177);
   // el rètol de dalt, sobre les roses dels carrils
   g.font='bold 8px monospace';g.textAlign='center';g.fillStyle='#ffd9a0';g.fillText('— SANT JORDI —',205,74);
   // el rètol del mig, amb una senyera a sota
@@ -499,6 +518,18 @@ function dibuixa(){
   const t=J.t,pampa=Math.floor(t*4)%2===0;
   // els llums dels carrils de dalt
   CARRILS.forEach((x,i)=>rosa(x,98,J.carrils[i]));
+  // el molinet, vist des de dalt: la planxa s'escurça i s'allarga en girar, i
+  // ensenya una cara o l'altra (la senyera o el metall)
+  { const M=J.moli,c=Math.cos(M.ang),h=7*Math.abs(c),w=MOLI.bx-MOLI.ax,y=MOLI.y;
+    if(h>.7){ctx.save();ctx.beginPath();ctx.rect(MOLI.ax,y-h,w,2*h);ctx.clip();
+      if(c>0){ctx.fillStyle='#f6c82c';ctx.fillRect(MOLI.ax,y-h,w,2*h);ctx.fillStyle='#d42a22';for(let i=0;i<4;i++)ctx.fillRect(MOLI.ax+w*(2*i+1)/9,y-h,w/9,2*h)}
+      else{const gm=ctx.createLinearGradient(0,y-h,0,y+h);gm.addColorStop(0,'#eef1f5');gm.addColorStop(1,'#7c828c');ctx.fillStyle=gm;ctx.fillRect(MOLI.ax,y-h,w,2*h)}
+      ctx.restore();ctx.strokeStyle='#3a3f48';ctx.lineWidth=1;ctx.strokeRect(MOLI.ax,y-h,w,2*h)}
+    // el filferro que l'aguanta, i el suport de l'altra punta
+    ctx.strokeStyle='#cfd4dc';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(20,y);ctx.lineTo(MOLI.bx+4,y);ctx.stroke();
+    ctx.fillStyle='#9aa0aa';ctx.beginPath();ctx.arc(MOLI.bx+4,y,3,0,7);ctx.fill();
+    if(M.om&&Math.abs(M.om)>20){ctx.fillStyle='#ffd34a';ctx.font='bold 7px monospace';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(xifra(PT.molinet),MOLI.bx+10,y)}
+  }
   // el multiplicador del bonus
   for(let i=1;i<=5;i++)llum(128+(i-1)*30,538,10,J.mult>=i,'#ff8a3a',i+'×');
   ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillStyle='#ffd9a0';ctx.fillText('BONUS '+xifra(J.bonus*PT.bonus),188,560);

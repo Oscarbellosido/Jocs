@@ -69,6 +69,9 @@ const EINES = () => {
   await p.evaluate(EINES);
   const r = await p.evaluate(() => {
     paused = true;
+    // l'atzar de la pàgina (la franja del tret, el sorteig) surt d'una llavor:
+    // si no, cada vegada que es passa la prova la mitjana és una altra
+    let sr = 4242; Math.random = () => (sr = (sr * 16807) % 2147483647) / 2147483647;
     // quant entra la bola dins d'una paret (després de resoldre els xocs)
     const dins = () => {
       let pitjor = 0;
@@ -120,7 +123,9 @@ const EINES = () => {
   diu(r.encallada === 0, `la bola no es queda mai 20 segons seguits sense fer cap punt (${r.encallada} vegades)`);
   const acabades = r.durada.filter(d => d < 300).length;
   diu(acabades >= r.partides * .75, `${acabades} de ${r.partides} partides s'acaben soles abans dels 5 minuts (${durMitjana} s de mitjana)`);
-  diu(mitjana > 250000 && mitjana < 700000 && r.milions >= 1 && r.milions <= 6,
+  // El sostre era de 700.000; el tret d'habilitat, el sorteig i el molinet
+  // hi sumen uns 100.000 (amb aquesta llavor, 772.000 de mitjana).
+  diu(mitjana > 250000 && mitjana < 900000 && r.milions >= 1 && r.milions <= 6,
     `sense apuntar, ${mitjana.toLocaleString('ca')} punts de mitjana; el milió, en ${r.milions} partides de ${r.partides}`);
   console.log(`   la millor ${ord[ord.length - 1].toLocaleString('ca')}, la pitjor ${ord[0].toLocaleString('ca')}; MILIO fet ${r.cops.diana} vegades; forat ${r.cops.forat}`);
   await ctx.close();
@@ -261,6 +266,46 @@ const EINES = () => {
   diu(r.perd.enSorteig.s && !r.perd.enSorteig.fi && r.perd.fi, 'en perdre l\'última bola surt el sorteig i, si no coincideix, s\'acaba la partida');
   diu(r.guanya.enSorteig.s && !r.guanya.fi && r.guanya.bola === 3 && r.guanya.estat === 'carril', 'si coincideix, una bola més');
   diu(r.desprésGuanyar.fi && !r.desprésGuanyar.sorteig, 'i perdent aquella, s\'acaba sense un altre sorteig');
+  await ctx.close();
+}
+
+// ===== EL MOLINET =====
+{
+  const { ctx, p } = await obre();
+  await p.evaluate(EINES);
+  const r = await p.evaluate(() => {
+    paused = true; const o = {};
+    let clics = 0; const clic = so.clic; so.clic = () => { clics++; clic(); };
+    // la bola el creua de baix a dalt a la velocitat que diem, i després la
+    // deixem quieta al carril perquè el molinet giri fins que s'aturi
+    const passa = (x, vy, abans) => {
+      if (!abans) { nova(); llanca(); }
+      bola.estat = 'joc'; bola.x = x; bola.y = MOLI.y + 12; bola.vx = 40; bola.vy = -vy;
+      let t = 0; while (bola.y > MOLI.y - 12 && t < 1) { pas(1 / 600); t += 1 / 600; }
+      const toca = { vx: bola.vx, vy: bola.vy };
+      bola.estat = 'carril'; bola.x = CARRIL_X; bola.y = CARRIL_Y; bola.vx = bola.vy = 0;
+      return toca;
+    };
+    const gira = () => { clics = 0; const p0 = J.punts, v0 = J.voltes; sim(6); return { voltes: J.voltes - v0, punts: J.punts - p0, clics, quiet: J.moli.om === 0 }; };
+    o.toca = passa(44, 900); o.rapid = gira();
+    o.sense = passa(120, 900); gira();   // la mateixa bola, lluny del molinet
+    passa(44, 350); o.lent = gira();
+    passa(120, 900); o.alCostat = gira();
+    // dues vegades seguides gira més que una
+    passa(44, 600); passa(44, 600, true); o.dues = gira();
+    passa(44, 600); o.una = gira();
+    // amb TILT gira però no dona punts
+    passa(44, 900); J.tilt = true; o.tilt = gira();
+    o.PT = PT.molinet;
+    return o;
+  });
+  diu(Math.abs(r.toca.vx - r.sense.vx) < 1e-9 && Math.abs(r.toca.vy - r.sense.vy) < 1e-9, 'el molinet no frena ni desvia la bola: hi passa per sota');
+  diu(r.rapid.voltes >= 5 && r.rapid.voltes <= 12 && r.rapid.punts === r.rapid.voltes * r.PT && r.rapid.clics >= 2 * r.rapid.voltes && r.rapid.quiet,
+    `una bola de pressa el fa girar ${r.rapid.voltes} voltes, cada una ${r.PT.toLocaleString('ca')} (${r.rapid.punts.toLocaleString('ca')}), fa clic a cada mitja volta i s'acaba aturant`);
+  diu(r.lent.voltes >= 1 && r.lent.voltes < r.rapid.voltes, `una de lenta, menys (${r.lent.voltes})`);
+  diu(r.alCostat.voltes === 0 && r.alCostat.clics === 0, 'passant pel costat no gira');
+  diu(r.dues.voltes > r.una.voltes, `passant-hi dues vegades seguides gira més (${r.dues.voltes} contra ${r.una.voltes})`);
+  diu(r.tilt.voltes > 0 && r.tilt.punts === 0, 'amb TILT gira però no compta');
   await ctx.close();
 }
 
