@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Els Fils</title>
+<style>
+html,body{margin:0;height:100%;background:#12141a;color:#fff;font-family:monospace;overflow:hidden}
+body{display:flex;align-items:flex-start;justify-content:center}
+#wrap{width:min(100vw,480px);height:100%;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#hud{flex:none;width:96%;display:flex;justify-content:space-between;align-items:center;padding:6px 0 4px;font-size:12px;gap:4px}
+#lider{flex:none;font-size:11px;color:#9cc8e8;padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:96%;min-height:14px}
+#barra{flex:none;width:96%;max-width:400px;display:flex;align-items:center;gap:6px;padding:1px 0 2px}
+#nom{flex:1 1 auto;min-width:0;font:bold 13px monospace;letter-spacing:.1em;color:#7fc4f0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#barra button{flex:none;width:auto;height:26px;font-size:11px;padding:0 8px;color:#a8b4c0}
+#barra .buit{flex:none;width:58px}
+#clau{flex:none;width:92%;max-width:380px;box-sizing:border-box;border:1px solid #2f5a78;background:#16212c;border-radius:8px;padding:4px 8px;text-align:center;margin:2px 0}
+#clau i{display:block;font:bold 10px monospace;font-style:normal;letter-spacing:.15em;color:#6f9cbc}
+#clau b{display:block;font:bold 16px monospace;color:#e8f2fa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ara{flex:none;height:26px;display:flex;align-items:center;justify-content:center;font:bold 20px monospace;letter-spacing:.12em;color:#e8ecf0;max-width:96%;overflow:hidden;white-space:nowrap}
+#ara.compte{font-size:13px;letter-spacing:.05em;color:#a8b4c0;font-weight:normal}
+#screen{flex:1 1 auto;min-height:0;width:96%;max-width:420px;display:flex;align-items:center;justify-content:center;position:relative}
+#c{display:block;touch-action:none}
+#avis{position:absolute;top:6px;left:50%;transform:translateX(-50%);max-width:92%;box-sizing:border-box;background:#eef1f4;color:#12141a;font:bold 14px monospace;padding:9px 14px;border-radius:8px;
+  box-shadow:0 3px 12px rgba(0,0,0,.6);text-align:center;z-index:2;pointer-events:none;opacity:0;transition:opacity .15s}
+#avis.si{opacity:1}
+#pausa{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(18,20,26,.97);font-size:22px;letter-spacing:.2em;color:#e0e8e0;z-index:3;border-radius:10px}
+#botons{flex:none;width:96%;max-width:400px;display:flex;gap:8px;justify-content:center;margin-top:4px}
+button{font:bold 15px monospace;background:#2a2f38;color:#e8ecf0;border:1px solid #444c58;border-radius:6px;height:46px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:0}
+#b-pista{flex:none;width:200px;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:#1d2b38;border-color:#3d6f94;color:#cfe6f8}
+#b-pista small{font:11px monospace;color:#8fb4d0;padding:0;max-width:none}
+#b-pista.gratis{background:#24502c;border-color:#3c9a4c;color:#d8f5dc}
+#b-pista.gratis small{color:#a8e0b0}
+#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:18px;line-height:1.5;display:none;background:rgba(18,22,28,.97);border:1px solid #2f5a78;border-radius:10px;padding:14px 16px;width:88%;max-width:400px;max-height:90%;overflow:auto;box-sizing:border-box;z-index:5}
+#msg small{display:block;margin-top:6px;font-size:13px}
+#msg .bt{display:block;font:bold 15px monospace;text-decoration:none;border-radius:8px;padding:12px 14px;margin:12px auto 0;max-width:280px}
+#msg .reptes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+#msg .reptes a{font:13px monospace;color:#fff;text-decoration:none;background:#111;border:1px solid #777;border-radius:8px;padding:8px 12px;white-space:nowrap}
+#msg .fils{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:8px 0 2px}
+#msg .fils span{font:bold 13px monospace;color:#10202c;background:#6cb8e8;border-radius:12px;padding:3px 9px}
+#msg .fils span.or{background:#f0c23b;color:#2a2008}
+#msg .nadal{color:#ffb3a8;font-size:12px}
+small{flex:none;max-width:94%;font-size:11px;color:#aaa;text-align:center;padding:4px 0 6px}
+#back{background:transparent;border:1px solid #555;color:#aaa;font-size:12px;padding:4px 8px;border-radius:6px;font-family:monospace;cursor:pointer;white-space:nowrap;flex-shrink:0;width:auto;height:auto}
+/* el fons clar (el botó ◐ del marcador) */
+body.clar{background:#f3f4f1;color:#1d2228}
+body.clar #lider{color:#2a5a7a}
+body.clar #nom{color:#2a6a98}
+body.clar #barra button{background:#fff;color:#4a5562;border-color:#c6ccd4}
+body.clar #clau{background:#e6f0f8;border-color:#a8c4dc}
+body.clar #clau i{color:#4a7494}
+body.clar #clau b{color:#1d2228}
+body.clar #ara{color:#1d2228}
+body.clar #ara.compte{color:#5a6470}
+body.clar #b-pista{background:#dcebf6;border-color:#8fb4d0;color:#1d3a50}
+body.clar #b-pista small{color:#3d6f94}
+body.clar #b-pista.gratis{background:#cfeccf;border-color:#6fb07a;color:#1d6a28}
+body.clar #b-pista.gratis small{color:#2c7a3c}
+body.clar #pausa{background:rgba(243,244,241,.97);color:#2a323c}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud"><button id="back" onclick="location.href='index.html'">← Tornar</button><span>TEMES <b id="score">0</b></span><span>PISTES <b id="pistes">0</b></span><span style="color:#ff0"><b id="best">—</b></span></div>
+  <div id="lider"></div>
+  <div id="barra"><span class="buit"></span><div id="nom">ELS FILS</div><button id="b-menu">MENÚ</button></div>
+  <div id="clau"><i>EL TEMA</i><b id="pista-tema">…</b></div>
+  <div id="ara" class="compte"></div>
+  <div id="screen"><canvas id="c"></canvas><div id="avis"></div><div id="pausa">PAUSA</div></div>
+  <div id="botons"><button id="b-pista">PISTA<small>−100 punts</small></button></div>
+  <div id="msg"></div>
+  <small><b style="color:#ddd">Troba les paraules del tema: entre totes omplen la graella.</b> llisca el dit per lletres del costat · la groga diu el tema</small>
+</div>
+<script src="records.js"></script>
+<script>
+
+// ===== SO =====
+let AC=null,MG=null;
+function aInit(){
+  if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.5;MG.connect(AC.destination)}catch(e){}
+}
+function tone(f,d,type='sine',vol=.2,slide=0,ret=0){
+  if(!AC)return;const t=AC.currentTime+ret,o=AC.createOscillator(),gn=AC.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.linearRampToValueAtTime(f+slide,t+d);
+  gn.gain.setValueAtTime(vol,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn);gn.connect(MG);o.start(t);o.stop(t+d+.02);
+}
+const so={
+  // cada lletra que afegeixes sona una mica més aguda
+  toca(n){aInit();tone(440+n*45,.04,'triangle',.05)},
+  mal(){aInit();tone(210,.2,'sawtooth',.06,-70)},
+  extra(){aInit();tone(660,.08,'triangle',.08);tone(880,.1,'triangle',.07,0,.07)},
+  troba(){aInit();[523,659,784].forEach((f,i)=>tone(f,.16,'triangle',.12,0,i*.07))},
+  fil(){aInit();[523,659,784,1047,1319].forEach((f,i)=>tone(f,.22,'triangle',.14,0,i*.08))},
+  pista(){aInit();tone(988,.12,'sine',.1);tone(1319,.18,'sine',.08,0,.1)},
+};
+
+// ===== ELS TEMES =====
+// Escrits a mà. Cada línia: la pista que surt a dalt | la paraula del tema
+// (la groga, que travessa la graella de punta a punta) | les paraules que hi
+// poden anar. Cada dia se'n trien les que fan quadrar les 48 caselles (de 5 a
+// 8 paraules, de 4 lletres o més). Surten en l'ordre en què estan escrits:
+// la #1 és la del 18 de desembre del 2026, i les de Nadal i Reis van al seu
+// dia (#7 la nit de Nadal, #8 Nadal, #9 Sant Esteve, #14 cap d'any, #15 cap
+// d'any nou, #19 la nit de Reis i #20 Reis). Quan s'acaben, tornen a
+// començar: cal anar-ne afegint al final.
+const TEMES=`
+Abriga't bé|Roba d'hivern|bufanda guants gorra abric jersei botes mitjons jaqueta barret pijama manyoples bata
+Van i vénen pel cel|Ocells de casa|pardal oreneta merla garsa colom tórtora estornell gavina mussol òliba puput cadernera
+Al bosc, quan plou a la tardor|Anar a bolets|rovelló fredolic camagroc rossinyol llenega pinetell carlet múrgola trompeta cistell navalla
+De la mar al plat|Peix fresc|sardina sorell anxova tonyina orada llobarro moll seitó bacallà sípia calamar gamba musclo
+Amunt i avall|Transport|cotxe autobús tren avió vaixell bicicleta metro moto tramvia camió patinet taxi furgoneta
+Fem dissabte|Feines de casa|escombrar fregar rentar planxar cuinar estendre cosir ordenar netejar plegar
+Pica fort|Caga tió|tronc manta barretina bastó torrons neules regals caramels cançó galetes xocolata
+A taula, que es refreda|Dinar de Nadal|escudella galets pilota torrons neules cava canelons pollastre xampany fruita
+L'endemà|Sant Esteve|canelons beixamel formatge forn carn restes família sobretaula gratinar
+Per mirar enlaire|Sistema solar|mercuri venus terra mart júpiter saturn urani neptú lluna planeta cometa
+Fan soroll de bon matí|Animals de granja|gall gallina vaca porc cavall ovella cabra conill ànec pollet
+A la feina|Professions|metge mestre pagès fuster forner pintor pilot cuiner advocat bomber infermer lampista paleta
+Per fer música|Instruments|piano guitarra violí flauta tambor trompeta gralla timbal arpa baix bateria orgue acordió saxo
+Dotze campanades|Cap d'any|raïm cava campanades rellotge brindis festa confeti mitjanit ball sopar desitjos
+Comencem de nou|Bons propòsits|gimnàs dieta llegir estalviar estudiar caminar dormir anglès deixar córrer viatjar
+Al jardí|Flors del jardí|rosa clavell margarida gerani lliri tulipa violeta gessamí hortènsia dàlia orquídia
+Sense parar de suar|Esports|futbol bàsquet tennis natació ciclisme hoquei rugbi handbol esquí golf atletisme vela boxa
+Plantat i regat|De l'hort|ceba tomàquet enciam pastanaga carbassa pebrot mongeta albergínia carbassó porro espinac
+Arriben aquesta nit|Reis d'Orient|camell patge encens mirra carbó regals cavalcada sabates estrella melcior gaspar baltasar
+Amb sorpresa i fava|Tortell de Reis|fava corona massapà fruita sucre ametlla crema nata figura pasta forn
+Del cap als peus|Parts del cos|braç cama espatlla genoll colze canell turmell cuixa esquena panxa coll
+Corre per casa|Mascotes|hàmster tortuga canari conill peix lloro furó cadell gatet iguana periquito
+Les fem servir cada dia|A la cuina|olla paella cassola ganivet forquilla cullera forn nevera aigüera colador batedora tassa plat
+Sona el timbre|A l'escola|llapis goma llibreta motxilla pissarra mestre pupitre regle estoig pati deures classe
+Ben amunt|Muntanyes|montseny pedraforca canigó puigmal montsant cadí aneto taga matagalls tibidabo
+Ben calent|Al forn de pa|barra llonguet croissant ensaïmada coca magdalena farina llevat crostó molla forner
+Després de la pluja|Arc de Sant Martí|vermell taronja groc verd blau lila violeta rosa negre blanc marró gris
+Fan pinya|Castellers|pinya tronc enxaneta acotxador baixos faixa mocador gralla timbal folre manilles dosos
+Ballem en rotllana|Sardana|cobla tenora tible flabiol contrapàs rotllana mans punts aplec tamborí fiscorn trombó
+De la vinya al got|La verema|raïm vinya premsa bota celler most tina cistell vinyater ampolla suro collita
+Quan es fa fosc|Cel de nit|lluna estrella estel cometa planeta galàxia núvol foscor mussol ratpenat
+Mou-te|Balls i danses|sardana jota vals tango salsa rumba bolero xotis polca contrapàs samba ballet
+Una per a cada mes|Mesos de l'any|gener febrer març abril maig juny juliol agost setembre octubre novembre desembre
+Taronja per fora|Fruites|poma pera taronja plàtan maduixa préssec cirera meló síndria raïm kiwi mandarina llimona figa pinya
+Fred i dolç|Gelats d'estiu|xocolata vainilla maduixa llimona torró cucurutxo tarrina nata cafè avellana orxata granissat
+Sol i sal|Dia de platja|sorra tovallola parasol ones castell cubell pala crema banyador gavina petxina ulleres
+Toca-la amb el peu|Partit de futbol|porter defensa davanter àrbitre pilota penal córner camp estadi xiulet graderia
+Ens hi portem bé|Família|pare mare germà germana àvia oncle tieta cosí cosina nebot neboda sogre padrí fill filla
+A cada carrer|Botigues|fleca carnisseria farmàcia ferreteria llibreria pastisseria peixateria merceria estanc quiosc fruiteria
+No sé qui ets|Disfresses|pirata bruixa pallasso princesa indi fantasma vampir drac monstre màscara careta superheroi
+Baixen cap al mar|Rius catalans|ebre segre llobregat fluvià besòs muga tordera francolí noguera cardener gaià foix siurana
+Queda't a casa|Fa mal temps|pluja vent tempesta llamp calamarsa boira nevada ruixat xàfec tramuntana glaçada gebre
+Silenci, si us plau|A la biblioteca|novel·la conte poesia diccionari còmic atles prestatge carnet silenci lector autor pàgina
+Bitxos|Insectes|abella formiga mosca mosquit papallona marieta llagosta vespa grill escarabat libèl·lula puça
+Remena l'olla|Cuina catalana|escalivada samfaina calçots romesco escudella fricandó allioli botifarra panellets xató fideuà
+Cap al cim|D'excursió|motxilla bastó brúixola mapa cantimplora botes refugi sender entrepà gorra font camí
+Quina gresca|Festa major|focs gegants capgrossos orquestra envelat cercavila correfoc diables ball pregó havaneres traca fira
+Hi juguen els petits|Parc infantil|gronxador tobogan sorral banc font arbre pilota bicicleta patinet gespa coloms estany
+Tira els daus|Jocs de taula|escacs dames parxís dòmino cartes daus bingo botifarra tauler fitxa ruleta
+Ja floreix|Primavera|flors abelles pluja papallona brots oreneta cirerer pol·len rosa llibre gespa
+`.trim().split('\n').map(l=>{const[t,f,w]=l.split('|');return{t,f,w:w.trim().split(/\s+/)}});
+// la lletra que va a la graella: sense accents, la ç com a C i la l·l com a LL
+const pla=s=>s.toLowerCase().replace(/l·l/g,'ll').replace(/[·'’\- ]/g,'').replace(/ç/g,'c').replace(/[àá]/g,'a').replace(/[èé]/g,'e').replace(/[íïì]/g,'i').replace(/[òó]/g,'o').replace(/[úüù]/g,'u').toUpperCase();
+
+// ===== LES REGLES =====
+// ==REGLES==
+const COLS=6,FILES=8,N=COLS*FILES;
+function hashText(s){
+  let h=1779033703^s.length;
+  for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+  h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);
+  return (h^h>>>16)>>>0;
+}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function barreja(llista,r){const o=llista.slice();for(let i=o.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o}
+// les vuit caselles del voltant de cada una
+const VEI=[];
+for(let i=0;i<N;i++){const r=Math.floor(i/COLS),c=i%COLS,v=[];
+  for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const rr=r+dr,cc=c+dc;if(rr>=0&&rr<FILES&&cc>=0&&cc<COLS)v.push(rr*COLS+cc)}
+  VEI.push(v)}
+const tocaA=(a,b)=>VEI[a].includes(b);
+// un pas en diagonal travessa un quadrat de 2 × 2: dos passos pel mateix
+// quadrat es creuarien, i dues paraules creuades no es podrien seguir
+const quadrat=(a,b)=>{const ra=Math.floor(a/COLS),ca=a%COLS,rb=Math.floor(b/COLS),cb=b%COLS;return ra===rb||ca===cb?-1:Math.min(ra,rb)*COLS+Math.min(ca,cb)};
+// Un camí que passa per totes les 48 caselles sense creuar-se: es va cap a
+// la casella que té menys sortides (com el cavall dels escacs), amb una mica
+// d'atzar. Tallat a trossos, cada tros és una paraula.
+function cami(r){
+  for(let intent=0;intent<500;intent++){
+    const usat=new Uint8Array(N),diag=new Uint8Array(N),p=[];let x=Math.floor(r()*N);
+    usat[x]=1;p.push(x);
+    while(p.length<N){
+      const op=VEI[x].filter(y=>!usat[y]&&(quadrat(x,y)<0||!diag[quadrat(x,y)]));
+      if(!op.length)break;
+      let m=0,gm=1e9;
+      for(const y of op){const g=VEI[y].filter(z=>!usat[z]).length+r()*.9;if(g<gm){gm=g;m=y}}
+      const k=quadrat(x,m);if(k>=0)diag[k]=1;usat[m]=1;p.push(m);x=m;
+    }
+    if(p.length===N)return p;
+  }
+  return null;
+}
+// De les paraules del tema, les que fan quadrar les caselles (de 5 a 8)
+function triaParaules(fil,cands,r){
+  const falten=N-pla(fil).length,ll=barreja(cands.filter(w=>pla(w).length>=4&&pla(w)!==pla(fil)),r);
+  for(const k of [6,7,5,8]){
+    const tria=[];
+    const busca=(i,resta)=>{
+      if(tria.length===k)return resta===0;
+      for(let j=i;j<ll.length;j++){const n=pla(ll[j]).length;if(n>resta)continue;tria.push(ll[j]);if(busca(j+1,resta-n))return true;tria.pop()}
+      return false;
+    };
+    if(busca(0,falten))return tria;
+  }
+  return null;
+}
+// La graella d'un tema, a partir d'una llavor. La paraula del tema ha de
+// tocar les dues vores de l'esquerra i la dreta (o la de dalt i la de baix).
+function fesFils(ti,llavor){
+  const T=TEMES[ti],r=mulberry(hashText(llavor));
+  const tria=triaParaules(T.f,T.w,r);
+  if(!tria)return null;
+  const totes=[{w:pla(T.f),b:T.f.toUpperCase(),fil:true},...tria.map(w=>({w:pla(w),b:w.toUpperCase(),fil:false}))];
+  for(let intent=0;intent<400;intent++){
+    const p=cami(r);if(!p)continue;
+    const ordre=barreja(totes,r);let i=0;
+    const ws=ordre.map(o=>{let c=p.slice(i,i+o.w.length);i+=o.w.length;if(r()<.5)c=c.slice().reverse();return Object.assign({},o,{c})});
+    const f=ws.find(o=>o.fil),cs=f.c.map(x=>x%COLS),rs=f.c.map(x=>Math.floor(x/COLS));
+    if(!((cs.includes(0)&&cs.includes(COLS-1))||(rs.includes(0)&&rs.includes(FILES-1))))continue;
+    const g=new Array(N);for(const o of ws)o.c.forEach((x,k)=>g[x]=o.w[k]);
+    // les paraules del tema que avui no hi són: si algú en troba una, li
+    // diem que té a veure amb el tema però que avui no hi va
+    const altres=T.w.map(pla).filter(w=>!ws.some(o=>o.w===w));
+    // el fil a la llista, i les altres per ordre de la graella
+    return{t:T.t,f:T.f.toUpperCase(),ws,g:g.join(''),altres};
+  }
+  return null;
+}
+// Punts del dia: 1.000 i 100 menys per cada pista pagada; cada tres
+// paraules que no són del tema en paguen una (com a molt en queden 100)
+const pagades=(usades,extres)=>Math.max(0,usades-Math.floor(extres/3));
+const puntsDe=(usades,extres)=>Math.max(100,1000-100*pagades(usades,extres));
+// ==FI REGLES==
+
+// ===== EL DICCIONARI =====
+// Les paraules que no són del tema valen per a les pistes si existeixen: totes
+// les formes de dades/formes.txt (amb plurals i verbs), de 4 lletres o més.
+// undefined: s'està baixant; null: no s'ha pogut.
+let DIC;
+const fesDic=t=>{const s=new Set();for(const l of t.split('\n'))if(l.length>=4&&l[0]!=='#')s.add(l.replace(/ç/g,'c').toUpperCase());return s};
+(async()=>{
+  try{if(window.caches){const r=await caches.match('dades/formes.txt');if(r){DIC=fesDic(await r.text());return}}}catch(e){}
+  try{const r=await fetch('dades/formes.txt');if(!r.ok)throw 0;DIC=fesDic(await r.text())}catch(e){DIC=null}
+})();
+
+// ===== EL DIA =====
+const JOC='fils',taulaDia=d=>JOC+'_dia/'+d;
+const formatDia=p=>p>=1000?'sense pistes':(1000-p)/100+' 💡';
+Records.formata(JOC+'_dia',formatDia);
+function diaAvui(){
+  try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date())}
+  catch(e){return new Date().toISOString().slice(0,10)}
+}
+// el primer, el #1, és el del 18 de desembre del 2026
+const numeroDe=d=>Math.round((Date.parse(d+'T12:00:00Z')-Date.parse('2026-12-18T12:00:00Z'))/864e5)+1;
+const temaDe=n=>((n-1)%TEMES.length+TEMES.length)%TEMES.length;
+const nomDia=d=>{const[a,m,dd]=d.split('-');return Number(dd)+'/'+Number(m)+'/'+a};
+// Va sortir durant el concurs de Nadal i no hi compta: es diu
+const esNadal=d=>d>='2026-12-01'&&d<='2026-12-24';
+const llegeix=(k,def)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}};
+const desa=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+
+// ===== LA PARTIDA =====
+// P: el que es desa. Porta la graella sencera: si algun dia es toquen els
+// temes o el generador, la partida desada no canvia.
+let P=null,mode='dia',dia='',numero=0,paused=false;
+let cami_=[];   // les caselles que estàs resseguint ara
+function novaP(m,ti,llavor){
+  const F=fesFils(ti,llavor);
+  return{v:1,mode:m,dia,n:numero,ti,t:F.t,f:F.f,ws:F.ws,g:F.g,altres:F.altres,trobades:[],extres:[],usades:0,pista:null,fets:[],fi:false,nou:false};
+}
+const clau=()=>mode==='dia'?'fils-'+P.dia:'fils-practica';
+function desaP(){if(P)desa(clau(),P)}
+let stats=llegeix('fils-stats',{jugades:0,ratxa:0,millor:0,ultim:'',sensePistes:0});
+function obreDia(){
+  mode='dia';dia=diaAvui();numero=numeroDe(dia);
+  const d=llegeix('fils-'+dia,null);
+  P=d&&d.v===1&&d.n===numero?d:novaP('dia',temaDe(numero),'FILS-'+numero);
+  cami_=[];desaP();hideMsg();pinta();pintaLider();
+  if(P.fi)finalPartida();
+}
+function obrePractica(nova){
+  mode='practica';dia=diaAvui();numero=numeroDe(dia);
+  const d=llegeix('fils-practica',null);
+  if(!nova&&d&&d.v===1&&!d.fi)P=d;
+  else{
+    // un altre tema, que no sigui el d'avui
+    const avui=temaDe(numero);let ti;do ti=Math.floor(Math.random()*TEMES.length);while(ti===avui&&TEMES.length>1);
+    P=novaP('practica',ti,'PRACTICA-'+Math.random());
+  }
+  cami_=[];desaP();hideMsg();pinta();pintaLider();
+}
+const jugant=()=>P&&!P.fi&&!paused&&$('msg').style.display!=='block';
+const ocupada=x=>P.trobades.some(i=>P.ws[i].c.includes(x));
+const paraulaDe=c=>c.map(x=>P.g[x]).join('');
+
+// Envia el camí que has resseguit
+function comprova(){
+  const c=cami_;cami_=[];
+  if(c.length<2){pinta();return}
+  const w=paraulaDe(c);
+  if(w.length<4){avisa('Massa curta: han de tenir 4 lletres o més');so.mal();pinta();return}
+  const i=P.ws.findIndex((o,k)=>!P.trobades.includes(k)&&o.w===w&&o.c.length===c.length&&o.c.every(x=>c.includes(x)));
+  if(i>=0){troba(i);return}
+  if(P.ws.some((o,k)=>o.w===w&&!P.trobades.includes(k))){avisa('És del tema, però no és aquí: busca-la en un altre lloc',true);so.mal();pinta();return}
+  if(P.extres.includes(w)){avisa(w+' ja l\'havies trobada');so.mal();pinta();return}
+  const delTema=P.altres.includes(w);
+  if(delTema||(DIC&&DIC.has(w))){
+    P.extres.push(w);desaP();so.extra();
+    const n=P.extres.length%3;
+    avisa((delTema?w+' té a veure amb el tema, però avui no hi va':w+' no és del tema')+(n?' · '+n+' de 3 per a una pista':' · una pista de franc!'),!n||delTema);
+    pinta();return;
+  }
+  avisa(DIC===undefined?'Encara s\'està baixant el diccionari':DIC===null?'Sense diccionari no es pot comprovar '+w:w+' no és al diccionari');so.mal();pinta();
+}
+function troba(i){
+  P.trobades.push(i);P.fets.push(P.ws[i].fil?'f':'w');
+  if(P.pista&&P.pista.i===i)P.pista=null;
+  if(P.trobades.length===P.ws.length)P.fi=true;
+  desaP();
+  const o=P.ws[i];brilla={i,t:performance.now()};
+  if(o.fil){so.fil();avisa('EL FIL! '+o.b,true,2600)}
+  else{so.troba();avisa(o.b+'!')}
+  pinta();
+  if(P.fi)acaba();
+}
+// La pista: encercla les lletres d'una paraula que falta (primer les que no
+// són el fil). Una altra pista sobre la mateixa en diu l'ordre.
+function pista(){
+  if(!jugant())return;
+  if(P.pista&&P.pista.ordre){avisa('Ja tens la pista: segueix els números',true);return}
+  if(P.pista)P.pista.ordre=true;
+  else{
+    const falten=P.ws.map((o,k)=>k).filter(k=>!P.trobades.includes(k));
+    const i=falten.find(k=>!P.ws[k].fil)??falten[0];
+    P.pista={i,ordre:false};
+  }
+  P.usades++;P.fets.push('p');cami_=[];desaP();so.pista();
+  avisa(P.pista.ordre?'Ara també tens l\'ordre de les lletres':'Les lletres encerclades fan una paraula del tema',true);
+  pinta();
+}
+
+// ===== LA GRAELLA =====
+const $=id=>document.getElementById(id);
+const cv=$('c'),ctx=cv.getContext('2d');
+let CS=40,brilla=null;
+function mida(){
+  const s=$('screen').getBoundingClientRect();
+  CS=Math.max(30,Math.floor(Math.min(s.width/COLS,s.height/FILES,64)));
+  const dpr=Math.min(3,devicePixelRatio||1);
+  cv.style.width=CS*COLS+'px';cv.style.height=CS*FILES+'px';
+  cv.width=Math.round(CS*COLS*dpr);cv.height=Math.round(CS*FILES*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  dibuixa();
+}
+addEventListener('resize',mida);
+const centre=x=>[(x%COLS+.5)*CS,(Math.floor(x/COLS)+.5)*CS];
+function colors(){
+  const c=Records.clar;
+  return{lletra:c?'#1d2228':'#e8ecf0',blau:'#6cb8e8',or:'#f0c23b',sobre:'#10202c',
+    ara:c?'#b9c6d2':'#c8d4e0',araTxt:'#12141a',pista:c?'#2a7ab8':'#8fd0ff',num:c?'#1d3a50':'#cfe6f8'};
+}
+function linia(cs,color,amp){
+  if(cs.length<2)return;
+  ctx.strokeStyle=color;ctx.lineWidth=amp;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();cs.forEach((x,k)=>{const[a,b]=centre(x);k?ctx.lineTo(a,b):ctx.moveTo(a,b)});ctx.stroke();
+}
+function dibuixa(){
+  if(!P)return;
+  const K=colors(),W=CS*COLS,H=CS*FILES,R=CS*.4;
+  ctx.clearRect(0,0,W,H);
+  const ple={};
+  // les paraules trobades: una línia i les lletres en cercles de color
+  for(const i of P.trobades){const o=P.ws[i];linia(o.c,o.fil?K.or:K.blau,CS*.22);for(const x of o.c)ple[x]=o.fil?K.or:K.blau}
+  // el que estàs resseguint
+  linia(cami_,K.ara,CS*.2);for(const x of cami_)ple[x]=K.ara;
+  const ara=performance.now();
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  for(let x=0;x<N;x++){
+    const[a,b]=centre(x);
+    let r=R;
+    if(brilla&&P.ws[brilla.i]&&P.ws[brilla.i].c.includes(x)){const t=(ara-brilla.t)/500;if(t<1)r=R*(1+.18*Math.sin(t*Math.PI))}
+    if(ple[x]){ctx.fillStyle=ple[x];ctx.beginPath();ctx.arc(a,b,r,0,7);ctx.fill()}
+    ctx.fillStyle=ple[x]?(ple[x]===K.ara?K.araTxt:K.sobre):K.lletra;
+    ctx.font='bold '+Math.round(CS*.46)+'px monospace';
+    ctx.fillText(P.g[x],a,b+1);
+  }
+  // la pista: un cercle de ratlles al voltant de cada lletra (i el número)
+  if(P.pista&&!P.trobades.includes(P.pista.i)){
+    const o=P.ws[P.pista.i];
+    ctx.setLineDash([CS*.1,CS*.07]);ctx.strokeStyle=K.pista;ctx.lineWidth=2.5;
+    for(const x of o.c){if(cami_.includes(x))continue;const[a,b]=centre(x);ctx.beginPath();ctx.arc(a,b,R*1.05,0,7);ctx.stroke()}
+    ctx.setLineDash([]);
+    if(P.pista.ordre){ctx.font='bold '+Math.round(CS*.22)+'px monospace';ctx.fillStyle=K.num;
+      o.c.forEach((x,k)=>{const[a,b]=centre(x);ctx.fillText(k+1,a+R*.78,b-R*.78)})}
+  }
+  if(brilla&&ara-brilla.t<500)requestAnimationFrame(dibuixa);
+}
+function pinta(){
+  if(!P)return;
+  $('pista-tema').textContent=P.t;
+  $('nom').textContent=mode==='dia'?'ELS FILS · #'+P.n:'ELS FILS · PRÀCTICA';
+  const ara=$('ara');
+  if(cami_.length){ara.className='';ara.textContent=paraulaDe(cami_)}
+  else{ara.className='compte';ara.textContent=P.trobades.length+' de '+P.ws.length+' paraules del tema'+(P.extres.length?' · '+P.extres.length+' de fora':'')}
+  // el botó de pista: de franc si n'has guanyat, i si no, què costa
+  const gratis=Math.floor(P.extres.length/3)-P.usades,b=$('b-pista');
+  b.classList.toggle('gratis',gratis>0);
+  b.innerHTML='PISTA<small>'+(P.fi?'acabat':gratis>0?'de franc'+(gratis>1?' ×'+gratis:''):'−100 punts · de franc: '+(P.extres.length%3)+'/3')+'</small>';
+  dibuixa();updateHUD();
+}
+
+// ===== EL DIT =====
+// Lliscant el dit per lletres del costat, i en aixecar-lo s'envia. També es
+// pot tocar d'una en una: tocant l'última un altre cop, s'envia.
+let baix=false,llisca=false;
+function casellaA(ev,marge){
+  const r=cv.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top;
+  const c=Math.floor(x/CS),f=Math.floor(y/CS);
+  if(c<0||c>=COLS||f<0||f>=FILES)return -1;
+  // lliscant, només compta prop del centre: així es pot anar en diagonal
+  // sense que el dit agafi la casella del costat
+  return Math.hypot(x-(c+.5)*CS,y-(f+.5)*CS)<=CS*marge?f*COLS+c:-1;
+}
+cv.addEventListener('pointerdown',ev=>{
+  ev.preventDefault();aInit();
+  if(paused){posaPausa(false);return}
+  if(!jugant())return;
+  const x=casellaA(ev,.75);if(x<0)return;
+  try{cv.setPointerCapture(ev.pointerId)}catch(e){}
+  baix=true;llisca=false;
+  if(ocupada(x)){cami_=[];pinta();return}
+  const ult=cami_[cami_.length-1];
+  if(x===ult){baix=false;comprova();return}
+  const k=cami_.indexOf(x);
+  if(k>=0)cami_=cami_.slice(0,k+1);
+  else if(cami_.length&&tocaA(ult,x))cami_.push(x);
+  else cami_=[x];
+  so.toca(cami_.length);pinta();
+});
+cv.addEventListener('pointermove',ev=>{
+  if(!baix||!jugant())return;
+  const x=casellaA(ev,.4);if(x<0)return;
+  const ult=cami_[cami_.length-1];
+  if(x===ult)return;
+  if(cami_.length>1&&x===cami_[cami_.length-2]){cami_.pop();llisca=true;pinta();return}
+  if(!cami_.includes(x)&&!ocupada(x)&&cami_.length&&tocaA(ult,x)){cami_.push(x);llisca=true;so.toca(cami_.length);pinta()}
+});
+const amunt=()=>{if(!baix)return;baix=false;if(llisca&&cami_.length>1)comprova()};
+cv.addEventListener('pointerup',amunt);
+cv.addEventListener('pointercancel',()=>{baix=false});
+$('b-pista').addEventListener('pointerdown',ev=>{ev.preventDefault();aInit();if(paused){posaPausa(false);return}pista()});
+$('b-menu').addEventListener('pointerdown',ev=>{ev.preventDefault();aInit();if(paused)posaPausa(false);menu()});
+let avisT=null,grosT=null;
+function avisa(t,gros,ms){
+  $('lider').textContent=t;$('lider').style.color=Records.clar?'#8a5a00':'#ffd27a';clearTimeout(avisT);avisT=setTimeout(()=>{$('lider').style.color='';pintaLider()},3500);
+  if(gros){const a=$('avis');a.textContent=t;a.classList.add('si');clearTimeout(grosT);grosT=setTimeout(()=>a.classList.remove('si'),ms||2200)}
+}
+
+// ===== EL MENU =====
+function menu(){
+  desaP();
+  dia=diaAvui();numero=numeroDe(dia);
+  const d=llegeix('fils-'+dia,null),pr=llegeix('fils-practica',null);
+  const bt=(id,t,c,sub)=>'<a href="#" class="bt" id="'+id+'" style="'+c+'">'+t+'</a>'+(sub?'<small style="color:#a8b4c0;margin-top:2px">'+sub+'</small>':'');
+  const gris='color:#e8ecf0;background:#232a33;border:1px solid #435060';
+  const fet=d&&d.v===1&&d.n===numero&&d.fi,comencat=d&&d.v===1&&d.n===numero&&(d.trobades.length||d.extres.length);
+  msg('<div style="color:#7fc4f0;letter-spacing:.1em">ELS FILS</div>'+
+    (esNadal(dia)?'<small class="nadal">🎄 És un joc nou i no compta per al concurs de Nadal</small>':'')+
+    '<small>Cada dia hi ha una graella de 48 lletres i un tema, el mateix per a tothom. Totes les lletres són d\'alguna paraula del tema, i no en sobra cap.</small>'+
+    '<small style="color:#c8d0d8">Llisca el dit per lletres del costat (també en diagonal) per fer una paraula. Les del tema es pinten de <b style="color:#6cb8e8">blau</b>. Una, la <b style="color:#f0c23b">groga</b>, travessa la graella de punta a punta i diu de què va el tema.</small>'+
+    '<small style="color:#c8d0d8">Les paraules que existeixen però no són del tema no fan nosa: cada tres, una pista de franc.</small>'+
+    (fet?bt('m-dia','☀ EL D\'AVUI: FET','color:#cfe0a8;background:#1c2414;border:1px solid #4a6a30','#'+numero+' · demà n\'hi haurà un altre')
+      :bt('m-dia',comencat?'☀ CONTINUA EL D\'AVUI':'☀ EL TEMA D\'AVUI ▸','color:#0e1a26;background:#6cb8e8','#'+numero+' · '+nomDia(dia)+' · igual per a tothom'))+
+    (pr&&pr.v===1&&!pr.fi&&(pr.trobades.length||pr.extres.length)?bt('m-cont','CONTINUA LA PRÀCTICA',gris,pr.trobades.length+' de '+pr.ws.length+' paraules'):'')+
+    bt('m-prac','PRÀCTICA: UN ALTRE TEMA',gris,'no compta per a res')+
+    '<small style="color:#7a8694;margin-top:12px">El d\'avui va a la taula: 1.000 punts, i 100 menys per cada pista que no t\'hagis guanyat.</small>');
+  enllac('m-dia',obreDia);enllac('m-cont',()=>obrePractica(false));enllac('m-prac',()=>obrePractica(true));
+}
+function enllac(id,fn){const a=document.getElementById(id);if(a)a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();aInit();fn()})}
+
+// ===== EL FINAL =====
+function acaba(){
+  if(mode==='dia'){
+    P.nou=true;
+    if(stats.ultim!==P.dia){
+      const ahir=new Date(Date.parse(P.dia+'T12:00:00Z')-864e5).toISOString().slice(0,10);
+      stats.jugades++;if(!pagades(P.usades,P.extres.length))stats.sensePistes++;
+      stats.ratxa=stats.ultim===ahir&&stats.ratxa>0?stats.ratxa+1:1;
+      stats.millor=Math.max(stats.millor,stats.ratxa);stats.ultim=P.dia;desa('fils-stats',stats);
+    }
+  }
+  desaP();updateHUD();
+  setTimeout(finalPartida,1400);
+}
+// el que s'envia al grup: l'ordre en què has anat trobant les paraules, sense dir-ne cap
+function textCompartir(){
+  const e=P.fets.map(x=>x==='f'?'🟡':x==='p'?'💡':'🔵');
+  const files=[];for(let i=0;i<e.length;i+=4)files.push(e.slice(i,i+4).join(''));
+  return 'Els Fils'+(mode==='dia'?' #'+P.n:' (pràctica)')+'\n«'+P.t+'»\n'+files.join('\n');
+}
+let enFinal=false;
+async function finalPartida(){
+  if(enFinal)return;enFinal=true;
+  try{
+    if(!P||!P.fi)return;
+    const pt=puntsDe(P.usades,P.extres.length),pg=pagades(P.usades,P.extres.length),dia2=P.dia;
+    const fil=P.ws.find(o=>o.fil),resta=P.ws.filter(o=>!o.fil);
+    let t='<div style="color:#9dd6ff">'+(pg?'TEMA RESOLT!':'SENSE PAGAR CAP PISTA!')+'</div>'+
+      '<small style="color:#c8d0d8">«'+P.t+'»</small>'+
+      '<div class="fils"><span class="or">'+fil.b+'</span></div>'+
+      '<div class="fils">'+resta.map(o=>'<span>'+o.b+'</span>').join('')+'</div>'+
+      '<small style="color:#c8d0d8">'+(P.usades?P.usades+(P.usades===1?' pista':' pistes')+(P.extres.length>=3?' ('+Math.min(P.usades,Math.floor(P.extres.length/3))+' de franc)':''):'cap pista')+
+        ' · '+P.extres.length+(P.extres.length===1?' paraula de fora':' paraules de fora')+(mode==='dia'?' · <b style="color:#fff">'+pt+' punts</b>':'')+'</small>';
+    if(mode==='dia'){
+      t+='<small style="color:#aaa">ratxa: '+stats.ratxa+' · la millor: '+stats.millor+' · temes resolts: '+stats.jugades+'</small>';
+      const tx=textCompartir(),enl=location.href.split('#')[0];
+      t+='<div class="reptes"><a target="_blank" rel="noopener" href="https://t.me/share/url?url='+encodeURIComponent(enl)+'&text='+encodeURIComponent(tx)+'">ENVIA A TELEGRAM</a>'+
+        '<a target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(tx+'\n'+enl)+'">A WHATSAPP</a></div>'+
+        '<div id="taula" style="margin:8px 0;color:#888;font-size:12px">…</div>';
+      if(esNadal(dia2))t+='<small class="nadal">🎄 Aquest joc no compta per al concurs de Nadal</small>';
+    }else t+='<small style="color:#a8b4c0">les de pràctica no compten per a cap taula</small>';
+    t+='<a href="#" class="bt" id="f-prac" style="color:#e8ecf0;background:#232a33;border:1px solid #435060">PRÀCTICA: UN ALTRE TEMA</a>'+
+      '<a href="#" id="f-veure" style="display:block;margin-top:12px;font:12px monospace;color:#9cc8e8">mira la graella</a>'+
+      '<a href="#" id="f-menu" style="display:block;margin-top:10px;font:12px monospace;color:#9cc8e8">torna al menú del joc</a>';
+    msg(t+Records.peuFinal(mode==='dia'?'demà n\'hi haurà un altre':'o toca per tancar'));potTancar=true;
+    enllac('f-prac',()=>obrePractica(true));enllac('f-menu',menu);enllac('f-veure',hideMsg);
+    if(mode==='dia'){
+      // Les dues taules: la d'avui (els punts; només compta la primera de
+      // cada inicials) i els temes resolts de sempre (cadascú un cop)
+      let r={html:'',posicio:0};
+      const nova=P.nou;
+      if(nova){r=await Records.fiPartida(taulaDia(dia2),pt);P.nou=false;desaP()}
+      else r.html=Records.taulaHTML(await Records.llista(taulaDia(dia2)),null,taulaDia(dia2));
+      if(nova&&stats.jugades>0&&Records.nom())await Records.envia(JOC,stats.jugades);
+      const sempre=Records.taulaHTML(await Records.llista(JOC));
+      const titol=t2=>'<div style="color:#7fc4f0;font-size:13px;margin-top:8px">'+t2+'</div>';
+      const el=document.getElementById('taula');
+      if(el)el.innerHTML=titol('☀ EL D\'AVUI')+r.html+
+        (r.posicio===1?'<div style="color:#ff0;font-size:13px">ARA MATEIX GUANYES EL D\'AVUI!<br><span style="color:#aaa">demà al matí el bot ho dirà al grup</span></div>':
+         r.posicio?'<div style="color:#ff0;font-size:13px">Ets el número '+r.posicio+' d\'avui!</div>':'')+
+        titol('★ TEMES RESOLTS')+sempre;
+      Records.pintaMillor(JOC,$('best'),stats.jugades);
+      refrescaLiders();
+    }
+  }finally{enFinal=false}
+}
+let potTancar=false;
+function msg(t){potTancar=false;const m=$('msg');m.innerHTML=t;m.style.display='block'}
+function hideMsg(){$('msg').style.display='none'}
+function updateHUD(){
+  $('score').textContent=stats.jugades;
+  $('pistes').textContent=P?P.usades:0;
+  Records.desaLocal(JOC,stats.jugades);
+  Records.marcador(JOC,$('best'),stats.jugades);
+}
+let liderDia=null,liderSempre=null;
+function pintaLider(){
+  $('lider').textContent=mode==='practica'?'PRÀCTICA · no compta per a cap taula':
+    '☀ #'+numero+' AVUI: '+(liderDia?liderDia.n+' '+formatDia(liderDia.p):'ningú')+'  ·  DE SEMPRE: '+(liderSempre?liderSempre.n+' '+liderSempre.p:'ningú');
+}
+async function refrescaLiders(){
+  try{liderDia=await Records.lider(taulaDia(diaAvui()));liderSempre=await Records.lider(JOC)}catch(e){}
+  pintaLider();
+}
+
+function posaPausa(v){paused=v;$('pausa').style.display=v?'flex':'none';if(v){cami_=[];baix=false;desaP();pinta()}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)desaP()});
+addEventListener('pagehide',desaP);
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('keydown',e=>{
+  aInit();
+  if(e.code==='KeyP'||e.key==='Escape'){posaPausa(!paused);return}
+  if(paused){posaPausa(false);return}
+  if(e.key==='Enter'&&jugant()&&cami_.length>1){e.preventDefault();comprova()}
+});
+$('pausa').addEventListener('pointerdown',ev=>{ev.preventDefault();posaPausa(false)});
+$('msg').addEventListener('click',e=>{if(!e.target.closest('a')&&potTancar)hideMsg()});
+
+// de fons, el d'avui mentre surt el menú
+{
+  dia=diaAvui();numero=numeroDe(dia);
+  const d=llegeix('fils-'+dia,null);
+  P=d&&d.v===1&&d.n===numero?d:novaP('dia',temaDe(numero),'FILS-'+numero);
+  mida();pinta();
+}
+Records.tema(()=>dibuixa());
+Records.pintaMillor(JOC,$('best'),stats.jugades);
+refrescaLiders();
+menu();
+
+// En entrar al joc, els rècords uns segons, com les màquines de debò.
+Records.pantallaInicial(JOC,()=>paused=true,()=>{paused=false},
+  [['☀ EL D\'AVUI',taulaDia(diaAvui())],['★ TEMES RESOLTS',JOC]]);
+</script>
+</body>
+</html>

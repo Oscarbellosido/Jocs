@@ -10,7 +10,7 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
 const ARREL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const JOCS = ['gofra', 'impremta', 'abecedari', 'colles', 'poble', 'sopa', 'penjat', 'quadres', 'estel', 'paraula'];
+const JOCS = ['gofra', 'impremta', 'abecedari', 'colles', 'poble', 'sopa', 'penjat', 'quadres', 'estel', 'paraula', 'fils'];
 
 let malament = 0;
 function diu(be, text) { if (!be) malament++; console.log(`${be ? '✓' : '✗'} ${text}`); }

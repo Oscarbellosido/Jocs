@@ -49,6 +49,8 @@ for (const fitxer of jocs) {
       try { readyTimer = 0; } catch {}
       try { waveTimer = 0; } catch {}
       try { on = false; } catch {}
+      // La Paraula Amagada i Els Fils només ensenyen el quadre si la partida és acabada
+      try { if (typeof P === 'object' && P && P.fi === false && String(finalPartida).includes('!P.fi')) P.fi = true; } catch {}
       if (typeof finalPartida === 'function') finalPartida('GAME OVER');
       else if (typeof gameOver === 'function') gameOver();
       // La Rotllana no s'acaba mai: el quadre surt en acabar cada nivell
@@ -63,6 +65,9 @@ for (const fitxer of jocs) {
   const r = await p.evaluate(() => {
     const a = document.querySelector('a[data-menu-jocs]');
     if (!a) return { cap: true };
+    // als jocs del dia el quadre final és llarg (dues taules) i el botó és a
+    // baix de tot: es fa córrer el quadre fins que s'hi veu, com fa el dit
+    a.scrollIntoView({ block: 'nearest' });
     const c = a.getBoundingClientRect();
     const visible = c.width > 20 && c.height > 20 &&
                     c.top >= 0 && c.bottom <= window.innerHeight &&

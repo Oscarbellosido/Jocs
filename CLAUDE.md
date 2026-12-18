@@ -1,6 +1,6 @@
 # Jocs
 
-Vint-i-tres jocs clàssics dels salons recreatius i vint-i-set que no ho són, fets amb HTML i
+Vint-i-tres jocs clàssics dels salons recreatius i vint-i-vuit que no ho són, fets amb HTML i
 JavaScript sense cap llibreria. Cada joc és **un sol fitxer** autocontingut
 (menys els diccionaris del Garbuix i de La Impremta, que van a part a `dades/`;
 La Rotllana també fa servir el de La Impremta per a les extres, L'Estel, el del Garbuix, i La Paraula Amagada, el de La Impremta). Pensat per jugar-hi al
@@ -53,7 +53,7 @@ sense (`/records blocs`) i també pel nom de sempre (`/records tetris`).
 Aquest és l'ordre en què surten a la portada: **per any de sortida**, del primer
 al darrer. Si s'hi afegeix un joc, va al lloc que li toca per data, no al final.
 
-### I vint-i-set que no són de saló
+### I vint-i-vuit que no són de saló
 
 | Fitxer | Joc | Any |
 |---|---|---|
@@ -84,6 +84,7 @@ al darrer. Si s'hi afegeix un joc, va al lloc que li toca per data, no al final.
 | `tresor.html` | El Tresor dels Templers (aventura de trencaclosques per Catalunya, setze proves) | 2026 |
 | `estel.html` | L'Estel (de l'estil del *Paraulògic*, amb un estel del dia) | 2026 |
 | `paraula.html` | La Paraula Amagada (de l'estil del *Wordle*, amb una del dia) | 2026 |
+| `fils.html` | Els Fils (de l'estil del *Strands*, amb un tema del dia) | 2026 |
 
 La portada és un museu de màquines recreatives ordenat per any: un joc del 2021
 al final de la fila trencaria la línia del temps. Per això la portada va partida
@@ -1535,6 +1536,77 @@ Coses que no s'han de desfer sense entendre-les:
   primera d'una tanda no és mai l'última de l'anterior. **Si se n'afegeixen,
   canvien les dels dies que vénen** (no les ja jugades: la partida desada
   porta la paraula escrita).
+
+## Els Fils: les paraules del tema omplen la graella
+
+L'usuari el va triar el 18 de desembre del 2026 d'una llista de jocs de
+paraules nous del món. És **inspirat en** el *Strands* del New York Times
+(2024, una empresa viva), amb nom i dibuix nostres: el nom de l'original no
+surt enlloc. Els fils són els camins que fan les paraules.
+
+- **Una graella de 6 × 8 lletres i un tema** (una pista a dalt: «Abriga't
+  bé»). **Totes les lletres són d'alguna paraula del tema, i no en sobra
+  cap.** Es llisca el dit per lletres del costat (també en diagonal) i, en
+  aixecar-lo, s'envia; també es poden tocar d'una en una, i tocant l'última
+  un altre cop s'envia. Tornant enrere pel mateix camí es treuen lletres.
+- **Les del tema es pinten de blau**, i **una, la groga** (el fil), travessa
+  la graella de punta a punta i diu de què va el tema (ROBA D'HIVERN).
+  Només compten a les caselles on són: si la fas amb unes altres lletres,
+  diu que és del tema però que la busquis en un altre lloc.
+- **Les paraules de 4 lletres o més que existeixen però no són del tema**
+  (del diccionari `dades/formes.txt`, amb plurals i verbs) no fan res a la
+  graella, però **cada tres, una pista de franc**. Les paraules del tema que
+  avui no hi són també compten com a de fora («té a veure amb el tema, però
+  avui no hi va»).
+- **PISTA**: encercla les lletres d'una paraula que falta (primer les blaves,
+  el fil l'últim); una altra pista sobre la mateixa en diu l'ordre (números).
+  **Sempre es pot demanar**, i costa 100 punts si no te l'has guanyat. No hi
+  ha manera de perdre.
+- **El del dia és igual per a tothom** (llavor `FILS-<n>`, el #1 és el del 18
+  de desembre del 2026) i va a la taula del dia (`fils_dia/<data>`): **1.000
+  punts i 100 menys per cada pista pagada** (`puntsDe`, com a molt en queden
+  100). Cada tres paraules de fora en paguen una, encara que les trobis
+  després de demanar-la. I els **temes resolts de sempre** (`fils`,
+  acumulats, cadascú una vegada). El bot diu cada matí qui la va guanyar.
+  **No surt a ELS JOCS D'AVUI ni compta per a la lliga ni per al concurs de
+  Nadal** (el menú ho diu); si l'usuari l'hi vol, cal afegir-lo a `JOCS` de
+  la portada i a `LLIGA` del Worker.
+- **Al grup s'envia l'ordre** en què has trobat les paraules (🔵 les blaves,
+  🟡 el fil, 💡 les pistes), mai les paraules.
+- Es desa a cada paraula (`fils-<data>`, `fils-practica`), **amb la graella
+  sencera a dins**. **PRÀCTICA**: un altre tema, amb una graella a l'atzar.
+
+Coses que no s'han de desfer sense entendre-les:
+
+- **Els temes són escrits a mà** (`TEMES`, 50: pista | fil | paraules) i
+  surten **en l'ordre en què estan escrits**, com Les Quatre Colles. Els de
+  les festes van al seu dia: #7 el tió (24 de desembre), #8 el dinar de
+  Nadal, #9 Sant Esteve, #14 cap d'any, #15 cap d'any nou, #19 la nit de Reis
+  i #20 el tortell (6 de gener). **S'acaben el 5 de febrer del 2027** i
+  tornen a començar: **cal anar-ne afegint al final**.
+- **Cada tema porta més paraules de les que hi caben**, i cada dia se'n
+  trien les que quadren exactament amb les 48 caselles (`triaParaules`, de 5
+  a 8, de 4 lletres o més). Així escriure'n un de nou no obliga a comptar
+  lletres. **El fil ha de tenir 7 lletres o més**: amb 6, gairebé mai no
+  arribava a travessar la graella (va passar amb GELATS i AL PARC).
+- **La graella es fa sola** (`fesFils`): un camí que passa per les 48
+  caselles sense creuar-se (`cami`: cada pas va a la casella del voltant amb
+  menys sortides, com el cavall dels escacs, amb una mica d'atzar), tallat a
+  trossos, un per paraula, i cada tros es pot llegir en un sentit o l'altre.
+  Es torna a provar fins que el fil toca les dues vores (esquerra i dreta, o
+  dalt i baix). **Dos passos en diagonal pel mateix quadrat de 2 × 2 no es
+  poden fer** (`quadrat`): les paraules es creuarien i no es podrien seguir.
+  Tarda mig mil·lisegon, i només un 6% de les paraules surten en línia
+  recta.
+- **Lliscant, el dit només agafa una casella prop del centre** (`casellaA`,
+  el 40% de la casella): així es pot anar en diagonal sense que agafi la del
+  costat. Tocant, val tota la casella.
+- **Si es toca `cami`, `fesFils` o els temes, canvien les graelles dels dies
+  que vénen** (no les ja jugades: la partida desada porta la graella).
+
+El `scripts/prova-fils.mjs` munta 30 graelles de cada tema i mira que
+estiguin ben fetes, que el del dia sigui igual per a tothom i que es jugui
+amb el dit (vegeu a sota).
 
 ## La Caixa Forta: endevina la combinació
 
@@ -3142,6 +3214,15 @@ comproven el comportament.
   perdre (0 a la del dia), desar i continuar, la pràctica, el teclat de
   l'ordinador (la P s'escriu), l'avís del concurs de Nadal i que hi capiga a
   320 px. Serveix el repositori per http, com la de L'Estel.
+- `node scripts/prova-fils.mjs` — que tots els temes d'Els Fils es puguin
+  muntar i cada graella estigui ben feta (les paraules omplen les 48 caselles
+  sense trepitjar-se ni creuar-se, cada lletra toca la següent, la groga
+  travessa la graella), que el del dia sigui igual per a tothom i els de les
+  festes vagin al seu dia, i que es jugui amb el dit: lliscant, tocant d'una
+  en una, la curta, les de fora del tema i la pista de franc, la inventada,
+  la pista que costa i la que diu l'ordre, desar i continuar, acabar-lo (les
+  dues taules), el missatge per al grup, la pràctica, la pausa, l'avís del
+  concurs de Nadal i que hi capiga a 320 px. Serveix el repositori per http.
 - `node scripts/prova-escacs.mjs` — les regles dels Escacs (comptant totes
   les partides possibles des de cinc posicions conegudes, l'enroc, al pas,
   coronar, el mat, l'ofegat i les taules), que la màquina vegi el mat i que
