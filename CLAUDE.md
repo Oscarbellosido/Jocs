@@ -1059,6 +1059,17 @@ Coses que no s'han de desfer sense entendre-les:
   lletra**: cada lletra té la seva llista barrejada sempre igual i cada dia
   n'agafa la següent (`indexDia`). Com que cada llista fa un llarg diferent,
   les combinacions no es repeteixen mai.
+- **Que la definició no es pugui llegir com un nom i com un verb alhora.**
+  «L'acció d'ajuntar dues o més coses» volia dir UNIÓ, però també és UNIR,
+  i l'usuari ho va posar i li va comptar com a fallada (19 de desembre del
+  2026). Ara val totes dues, i també OPERACIÓ/OPERAR. **Quan s'escriguin
+  definicions noves**: si la resposta és un nom que ve d'un verb, que la
+  definició no comenci amb «l'acció de», «el fet de» ni «el que fa»
+  (millor «Resultat de...», «Expulsió de...»); i si és un verb, que comenci
+  amb un infinitiu («Fer...», «Moure...»). Si tot i així es pot entendre de
+  totes dues maneres, posar-hi les dues respostes (`unió/unir`), menys a
+  la difícil, on el compte de lletres obliga a canviar la definició (per
+  això DESNONAMENT diu «Expulsió d'algú de casa seva...»).
 - **Una paraula, una sola lletra**: si la mateixa resposta fos a dues
   llistes, podria sortir dues vegades el mateix dia. També s'han evitat les
   definicions que es trepitgen (el ruc a la R i no a la A; la jungla a la J i
