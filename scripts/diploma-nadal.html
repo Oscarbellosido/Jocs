@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <title>Diploma del concurs de Nadal</title>
 <!-- El diploma per al guanyador del concurs de Nadal, per imprimir en A4.
-     Les dades van a l'adreça: diploma-nadal.html#ini=ABC&punts=912. Les
+     Les dades van a l'adreça: diploma-nadal.html#ini=ABC. Sense punts:
+     l'usuari no els hi va voler. Les
      inicials del guanyador surten en gros, com al joc (l'usuari ho va
      voler així); amb nom=..., surt el nom en lletra de cal·ligrafia i les
      inicials a sota. Sense res, surt la ratlla per escriure-ho a mà. En fa el PDF el
@@ -131,8 +132,7 @@ h1{font-family:'Cinzel Decorative',serif;font-weight:700;font-size:54pt;color:#8
     <div class="nom" id="nom">&nbsp;</div>
     <div class="ini" id="ini">&nbsp;</div>
     <div class="text">per haver guanyat el <b>Concurs de Nadal</b> dels Jocs, després de vint-i-quatre
-      dies de jocs de paraules, de l'1 al 24 de desembre del 2026,
-      amb&nbsp;<span style="white-space:nowrap"><span id="punts" class="buit">&nbsp;</span> punts</span>.</div>
+      dies de jocs de paraules, de l'1 al 24 de desembre del 2026.</div>
     <div class="llista"><span>La Gofra</span> · <span>L'Abecedari</span> · <span>Les Quatre Colles</span><br><span>La Sopa de Lletres</span> · <span>El Penjat</span> · <span>L'Estel</span></div>
     <div class="premi">Per tot això s'emporta la copa de Nadal,<br>i l'enveja sana de tots els que hi han jugat.</div>
     <div class="peu">
@@ -167,7 +167,6 @@ const posa=(id,v)=>{if(v)document.getElementById(id).textContent=v};
 const ini=(q.get('ini')||'').toUpperCase();
 if(q.get('nom')){posa('nom',q.get('nom'));if(ini)posa('ini','INICIALS AL JOC: '+ini)}
 else if(ini){posa('nom',ini);document.getElementById('nom').classList.add('inicials')}
-if(q.get('punts')){posa('punts',Number(q.get('punts')).toLocaleString('ca'));document.getElementById('punts').className='';}
 // uns quants flocs de neu, sempre els mateixos
 let s=11;const r=()=>(s=(s*16807)%2147483647)/2147483647;
 const neu=document.getElementById('neu');let t='';

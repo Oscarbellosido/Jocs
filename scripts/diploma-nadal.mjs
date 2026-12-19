@@ -3,7 +3,7 @@
 // com al joc.
 //
 //   node scripts/diploma-nadal.mjs sortida.pdf                    en blanc, per escriure-hi a mà
-//   node scripts/diploma-nadal.mjs sortida.pdf ASR 912            amb les inicials i els punts
+//   node scripts/diploma-nadal.mjs sortida.pdf ASR                amb les inicials
 //   node scripts/diploma-nadal.mjs sortida.pdf --copia copia.json  el guanyador de la còpia de la nit
 //
 // La còpia de cada nit és a la branca copies (git show origin/copies:copia.json).
@@ -18,7 +18,7 @@ import { fileURLToPath } from 'url';
 const ARREL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const sortida = args[0] || 'diploma-nadal.pdf';
-let ini = args[1], punts = args[2];
+let ini = args[1];
 if (ini === '--copia') {
   const c = JSON.parse(readFileSync(args[2], 'utf8')), d = c.dades || c;
   const clau = Object.keys(d).filter(k => /^nadal:\d+:final$/.test(k)).sort().pop();
@@ -26,12 +26,12 @@ if (ini === '--copia') {
   let v = d[clau]; if (v && v.v) v = JSON.parse(v.v);
   const top = v.top || [];
   if (!top.length) { console.error('El concurs no té cap jugador.'); process.exit(1); }
-  ini = top[0].n; punts = String(top[0].p);
+  ini = top[0].n;
   const empat = top.filter(e => e.p === top[0].p);
-  console.log('guanyador: ' + ini + ' amb ' + punts + ' punts' + (empat.length > 1 ? ' (EMPAT amb ' + empat.slice(1).map(e => e.n).join(', ') + ': cal fer-ne un per a cadascun)' : ''));
+  console.log('guanyador: ' + ini + ' amb ' + top[0].p + ' punts' + (empat.length > 1 ? ' (EMPAT amb ' + empat.slice(1).map(e => e.n).join(', ') + ': cal fer-ne un per a cadascun)' : ''));
 }
 const q = new URLSearchParams();
-if (ini) q.set('ini', ini); if (punts) q.set('punts', punts);
+if (ini) q.set('ini', ini);
 const b = await chromium.launch();
 const p = await b.newPage();
 await p.goto('file://' + resolve(ARREL, 'scripts/diploma-nadal.html') + '#' + q.toString());
