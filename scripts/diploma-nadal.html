@@ -4,8 +4,10 @@
 <meta charset="UTF-8">
 <title>Diploma del concurs de Nadal</title>
 <!-- El diploma per al guanyador del concurs de Nadal, per imprimir en A4.
-     Les dades van a l'adreça: diploma-nadal.html#nom=...&ini=ABC&punts=912
-     (sense nom, surt la ratlla per escriure'l a mà). En fa el PDF el
+     Les dades van a l'adreça: diploma-nadal.html#ini=ABC&punts=912. Les
+     inicials del guanyador surten en gros, com al joc (l'usuari ho va
+     voler així); amb nom=..., surt el nom en lletra de cal·ligrafia i les
+     inicials a sota. Sense res, surt la ratlla per escriure-ho a mà. En fa el PDF el
      scripts/diploma-nadal.mjs. Les lletres van dins del fitxer (Cinzel,
      Great Vibes i EB Garamond, de Google Fonts, amb llicència OFL), que el
      PDF surti igual sense connexió. -->
@@ -84,6 +86,7 @@ h1{font-family:'Cinzel Decorative',serif;font-weight:700;font-size:54pt;color:#8
 .atorga{font-size:15pt;font-style:italic;margin-top:3mm;color:#5a4630}
 .nom{font-family:'Great Vibes',cursive;font-size:50pt;line-height:1.05;color:#1d3a5a;min-height:22mm;margin-top:1mm;
   width:150mm;border-bottom:.5mm solid #c9a227;padding:0 0 1mm}
+.nom.inicials{font-family:'Cinzel Decorative',serif;font-weight:700;font-size:58pt;letter-spacing:.18em;color:#8e1b1b;line-height:1.15;padding-left:.18em}
 .ini{font-family:'Cinzel',serif;font-size:11pt;letter-spacing:.2em;color:#7a6440;margin-top:2mm;min-height:5mm}
 .text{font-size:14.5pt;line-height:1.5;margin-top:6mm;max-width:150mm}
 .text b{color:#8e1b1b}
@@ -161,8 +164,9 @@ h1{font-family:'Cinzel Decorative',serif;font-weight:700;font-size:54pt;color:#8
 // les dades, de l'adreça: #nom=Anna%20Soler&ini=ASR&punts=912
 const q=new URLSearchParams(location.hash.slice(1));
 const posa=(id,v)=>{if(v)document.getElementById(id).textContent=v};
-posa('nom',q.get('nom'));
-if(q.get('ini'))posa('ini','INICIALS AL JOC: '+q.get('ini').toUpperCase());
+const ini=(q.get('ini')||'').toUpperCase();
+if(q.get('nom')){posa('nom',q.get('nom'));if(ini)posa('ini','INICIALS AL JOC: '+ini)}
+else if(ini){posa('nom',ini);document.getElementById('nom').classList.add('inicials')}
 if(q.get('punts')){posa('punts',Number(q.get('punts')).toLocaleString('ca'));document.getElementById('punts').className='';}
 // uns quants flocs de neu, sempre els mateixos
 let s=11;const r=()=>(s=(s*16807)%2147483647)/2147483647;

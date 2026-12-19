@@ -2906,9 +2906,12 @@ de la portada les compara). Com va:
   surti a la llista d'ordres cal tornar a obrir `…/telegram/activa`.
 - **El diploma per al guanyador** (l'usuari el va demanar el 19 de desembre
   del 2026, per regalar-lo): `scripts/diploma-nadal.html`, un A4 per
-  imprimir, i `node scripts/diploma-nadal.mjs sortida.pdf "Nom" ABC 912` en
-  fa el PDF (i una imatge per veure'l). Sense nom, surt la ratlla en blanc
-  per escriure-hi a mà. Les lletres van dins del fitxer (Google Fonts, OFL),
+  imprimir, i `node scripts/diploma-nadal.mjs sortida.pdf ABC 912` en fa el
+  PDF (i una imatge per veure'l). **Hi van les inicials del guanyador, en
+  gros, com al joc**: l'usuari ho va voler així. Amb `--copia copia.json` les
+  agafa del resultat final de la còpia de la nit (`nadal:<any>:final`, des de
+  la del 26 de desembre) i avisa si hi ha empat. Sense res, surt la ratlla en
+  blanc per escriure-hi a mà. Les lletres van dins del fitxer (Google Fonts, OFL),
   que el PDF surti igual sense connexió.
 - **Per a l'any que ve**, canviar les dates a `NADAL` i `PAUSA_LLIGA` (al
   Worker) i a `NADAL` (a la portada), i la clau (`nadal:<any>`) ja canvia
