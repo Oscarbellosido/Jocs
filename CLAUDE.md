@@ -2904,6 +2904,12 @@ de la portada les compara). Com va:
   Les del dia 24 enviades més tard ja no hi compten.
 - Al grup, **`/nadal`** diu com va (i `/lliga`, mentre dura, també). Perquè
   surti a la llista d'ordres cal tornar a obrir `…/telegram/activa`.
+- **El diploma per al guanyador** (l'usuari el va demanar el 19 de desembre
+  del 2026, per regalar-lo): `scripts/diploma-nadal.html`, un A4 per
+  imprimir, i `node scripts/diploma-nadal.mjs sortida.pdf "Nom" ABC 912` en
+  fa el PDF (i una imatge per veure'l). Sense nom, surt la ratlla en blanc
+  per escriure-hi a mà. Les lletres van dins del fitxer (Google Fonts, OFL),
+  que el PDF surti igual sense connexió.
 - **Per a l'any que ve**, canviar les dates a `NADAL` i `PAUSA_LLIGA` (al
   Worker) i a `NADAL` (a la portada), i la clau (`nadal:<any>`) ja canvia
   sola amb l'any.
