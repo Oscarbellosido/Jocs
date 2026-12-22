@@ -526,15 +526,47 @@ const LLIGA = ['gofra_dia', 'impremta_dia', 'abecedari_dia', 'colles_dia', 'pobl
 // no es compti amb dues llistes. La portada en porta la mateixa data
 // (LLIGA_NOUS).
 const LLIGA_NOUS = { des: '2026-12-28', jocs: ['lletres_dia', 'encreuats_dia', 'paraula_dia', 'xifres_dia'] };
-const lligaDe = dia => dia >= LLIGA_NOUS.des ? LLIGA.concat(LLIGA_NOUS.jocs) : LLIGA;
-// I des d'aquell mateix dia, a cada jugador només li compten els seus 5
-// millors resultats de cada dia. Amb 14 jocs, comptant-los tots guanyava qui
-// jugava a tot, no qui jugava millor: la setmana del 23 de novembre, dos
-// jugadors amb la mateixa mitjana per partida van quedar a 206 punts només
-// perquè l'un en va fer 21 menys. L'usuari va voler que cadascú triés els
-// jocs que li agraden. El concurs de Nadal els va comptar tots.
-const MILLORS_DIA = 5;
-const millorsDe = dia => dia >= LLIGA_NOUS.des ? MILLORS_DIA : 0;
+// totes les partides del dia de la lliga (les d'ELS JOCS D'AVUI)
+const jocsDe = dia => dia >= LLIGA_NOUS.des ? LLIGA.concat(LLIGA_NOUS.jocs) : LLIGA;
+// I des d'aquell mateix dia, cada dia només en compten 5, sortejades i iguals
+// per a tothom (sorteigDe). Comptant-les totes guanyava qui jugava a tot, i
+// comptant els 5 millors de cadascú, qui jugava millor a tot: amb les partides
+// de l'1 al 21 de desembre, l'ASR guanyava clarament, i amb el sorteig, 45 de
+// cada 100 vegades. L'usuari va voler el sorteig.
+const lligaDe = dia => dia >= LLIGA_NOUS.des ? sorteigDe(dia) : LLIGA;
+// ==SORTEIG== (la portada en porta una còpia exacta, i la prova les compara)
+// Les 5 partides que compten cada dia. Es reparteixen per setmanes: cada dia
+// agafa les que menys han sortit des del dilluns (a igualtat, a l'atzar amb
+// la llavor LLIGA-<dia>), i així cada joc hi surt 2 o 3 cops a la setmana.
+// Mai no surten les mateixes cinc dos dies seguits, tampoc de diumenge a
+// dilluns. Si es toca, canvien les dels dies que vénen i les d'avui.
+const SORTEIG_N = 5, SORTEIG = {};
+function rngDe(t) {
+  let h = 2166136261;
+  for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+  h >>>= 0;
+  return () => { h = h + 0x6D2B79F5 | 0; let x = Math.imul(h ^ h >>> 15, 1 | h); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+}
+function sorteigDe(dia) {
+  if (SORTEIG[dia]) return SORTEIG[dia];
+  const mes = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 86400e3).toISOString().slice(0, 10);
+  const dl = mes(dia, -((new Date(dia + 'T12:00:00Z').getUTCDay() + 6) % 7));
+  const jocs = LLIGA.concat(LLIGA_NOUS.jocs).sort(), compte = {};
+  jocs.forEach(j => { compte[j] = 0; });
+  let abans = dl > LLIGA_NOUS.des ? sorteigDe(mes(dl, -1)).join() : '', tria = [];
+  for (let d = dl; d <= dia; d = mes(d, 1)) {
+    for (let i = 0; ; i++) {
+      const r = rngDe('LLIGA-' + d + (i ? '-' + i : '')), k = {};
+      jocs.forEach(j => { k[j] = r(); });
+      tria = jocs.slice().sort((a, b) => compte[a] - compte[b] || k[a] - k[b]).slice(0, SORTEIG_N).sort();
+      if (tria.join() !== abans) break;
+    }
+    tria.forEach(j => { compte[j]++; });
+    abans = tria.join();
+  }
+  return SORTEIG[dia] = tria;
+}
+// ==FI SORTEIG==
 const NOM_DIARI = joc => (ANUNCIA_DIARI[joc] || [joc])[0];
 function sumaDies(dia, n) { return new Date(Date.parse(dia + 'T12:00:00Z') + n * 86400e3).toISOString().slice(0, 10); }
 // el dilluns de la setmana d'aquest dia
@@ -555,18 +587,17 @@ function llegeixJugat(raw) {
   if (Array.isArray(x)) return { n: x, v: null };
   return { n: x && Array.isArray(x.n) ? x.n : [], v: x && Array.isArray(x.v) ? x.v : [] };
 }
-const llegeixDies = (env, dies, jocs) => Promise.all(dies.flatMap(dia => jocs.map(joc => llegeixDia(env, joc, dia))));
+// jocs: una llista, o una funció que diu les de cada dia (lligaDe)
+const llegeixDies = (env, dies, jocs) => Promise.all(dies.flatMap(dia => (typeof jocs === 'function' ? jocs(dia) : jocs).map(joc => llegeixDia(env, joc, dia))));
 function diesEntre(des, fins) { const d = []; for (let x = des; x <= fins; x = sumaDies(x, 1)) d.push(x); return d; }
 // els punts de lliga de cadascú: 10 al primer de cada partida, 8 al segon...
 // (els que empaten s'emporten tots els de la posició més alta)
-// (els que empaten s'emporten tots els de la posició més alta). Amb max, de
-// cadascú només compten els max millors resultats de cada dia (millorsDe).
-function suma(taules, punts = {}, max = 0) {
+function suma(taules, punts = {}) {
   const apunta = (n, p, primer) => {
     const e = punts[n] || (punts[n] = { n, p: 0, partides: 0, primers: 0 });
     e.p += p; e.partides++; if (primer) e.primers++;
   };
-  for (const f of retallaMillors(resultats(taules), max)) apunta(f.n, f.p, f.primer);
+  for (const f of resultats(taules)) apunta(f.n, f.p, f.primer);
   return punts;
 }
 // tots els resultats de lliga: de qui, de quin dia i de quina partida, i quants punts
@@ -578,13 +609,6 @@ function resultats(taules) {
     for (const n of jugat) if (!llista.some(e => e.n === n)) out.push({ n, dia, joc, p: 1, primer: false, pos: 0 });
   }
   return out;
-}
-// de cada jugador i cada dia, els max millors (si max és 0, tots)
-function retallaMillors(fets, max) {
-  if (!max) return fets;
-  const grups = {};
-  for (const f of fets) (grups[f.n + '|' + f.dia] = grups[f.n + '|' + f.dia] || []).push(f);
-  return Object.values(grups).flatMap(g => g.sort((a, b) => b.p - a.p || b.primer - a.primer).slice(0, max));
 }
 const ordena = punts => Object.values(punts).sort((a, b) => b.p - a.p || b.primers - a.primers || a.n.localeCompare(b.n));
 // De les partides d'avui: qui guanya cadascuna (per a la portada) i, amb unes
@@ -607,25 +631,25 @@ async function detall(env, avui, nom) {
   if (mode === 'previ') return { nom, mode, dies: [], total: 0 };
   const nadal = mode === 'nadal' || mode === 'final';
   const des = nadal ? NADAL.des : dillunsDe(avui), fins = mode === 'final' ? NADAL.fins : avui;
-  const taules = await llegeixDies(env, diesEntre(des, fins), nadal ? NADAL.jocs : lligaDe(des));
-  const max = nadal ? 0 : millorsDe(des);
-  const seus = resultats(taules).filter(f => f.n === nom);
-  const compten = new Set(retallaMillors(seus.slice(), max));
+  const taules = await llegeixDies(env, diesEntre(des, fins), nadal ? NADAL.jocs : lligaDe);
   const dies = {};
-  for (const f of seus) {
+  for (const f of resultats(taules)) {
+    if (f.n !== nom) continue;
     const fila = { joc: NOM_DIARI(f.joc), pos: f.pos, p: f.p };
     if (f.pos) fila.res = curt(f.joc, f.punts);
-    // els que no són dels seus millors del dia: hi surten, però no sumen
-    if (!compten.has(f)) fila.fora = true;
     (dies[f.dia] = dies[f.dia] || []).push(fila);
   }
-  const llista = Object.keys(dies).sort().map(dia => ({ dia, jocs: dies[dia].sort((a, b) => !!a.fora - !!b.fora || b.p - a.p), p: dies[dia].reduce((t, f) => t + (f.fora ? 0 : f.p), 0) }));
-  return { nom, mode: mode === 'lliga' ? 'lliga' : 'nadal', des, fins, max, dies: llista, total: llista.reduce((t, d) => t + d.p, 0) };
+  const llista = Object.keys(dies).sort().map(dia => ({ dia, jocs: dies[dia], p: dies[dia].reduce((t, f) => t + f.p, 0) }));
+  return { nom, mode: mode === 'lliga' ? 'lliga' : 'nadal', des, fins, dies: llista, total: llista.reduce((t, d) => t + d.p, 0) };
 }
 async function lliga(env, dilluns, fins, nom) {
-  const taules = await llegeixDies(env, diesEntre(dilluns, fins), lligaDe(dilluns));
-  const max = millorsDe(dilluns);
-  return { setmana: dilluns, fins, ...(max ? { max } : {}), classificacio: ordena(suma(taules, {}, max)), ...estatAvui(taules.filter(t => t.dia === fins), nom) };
+  // de cada dia, les que compten; i d'avui, totes (qui guanya cadascuna, i quines has fet)
+  const taules = await llegeixDies(env, diesEntre(dilluns, fins), lligaDe);
+  const sorteig = fins >= LLIGA_NOUS.des;
+  const resta = sorteig ? jocsDe(fins).filter(j => !lligaDe(fins).includes(j)) : [];
+  const avui = taules.filter(t => t.dia === fins).concat(resta.length ? await llegeixDies(env, [fins], resta) : []);
+  // compten: les 5 sortejades d'avui (la portada en fa el mateix càlcul)
+  return { setmana: dilluns, fins, ...(sorteig ? { compten: lligaDe(fins) } : {}), classificacio: ordena(suma(taules)), ...estatAvui(avui, nom) };
 }
 
 // ===== EL CONCURS DE NADAL =====
@@ -682,7 +706,7 @@ async function tancaNadal(env) {
 // el que torna GET /lliga mentre dura la pausa
 async function lligaNadal(env, avui, nom) {
   const mode = modeDe(avui);
-  const jocsAvui = mode === 'nadal' ? NADAL.jocs : lligaDe(avui);
+  const jocsAvui = mode === 'nadal' ? NADAL.jocs : jocsDe(avui);
   const r = { mode, nadal: { des: NADAL.des, fins: NADAL.fins, dies: diesEntre(NADAL.des, NADAL.fins).length, torna: sumaDies(PAUSA_LLIGA.fins, 1) },
     ...estatAvui(await llegeixDies(env, [avui], jocsAvui), nom) };
   if (mode === 'previ') r.classificacio = [];
@@ -817,18 +841,33 @@ async function anunciaLligaNous(env) {
   const jocs = LLIGA_NOUS.jocs.map(j => ANUNCIA_DIARI[j]);
   const n = LLIGA.length + LLIGA_NOUS.jocs.length;
   const noms = jocs.map(j => '<b>' + esc(j[0]) + '</b>');
-  const text = '🏆 <b>Torna la lliga de la setmana!</b>\n\nI a partir d\'avui hi compten ' + jocs.length + ' jocs més: ' +
-    noms.slice(0, -1).join(', ') + ' i ' + noms.at(-1) + '. Ara són ' + n + ' partides del dia, i a cadascuna el primer s\'emporta 10 punts, el segon 8, el tercer 6... i 1 per haver-hi jugat.\n\n' +
-    '<b>I una regla nova</b>: cada dia, a cadascú només li compten els seus ' + MILLORS_DIA + ' millors resultats. No cal jugar-los tots: tria els que més t\'agradin.';
+  const text = '🏆 <b>Torna la lliga de la setmana!</b>\n\nI a partir d\'avui hi entren ' + jocs.length + ' jocs més: ' +
+    noms.slice(0, -1).join(', ') + ' i ' + noms.at(-1) + '. Ara són ' + n + ' jocs.\n\n' +
+    '<b>I una regla nova</b>: cada dia, un sorteig tria <b>' + SORTEIG_N + ' jocs que compten</b>, els mateixos per a tothom. A la portada surten a ELS JOCS D\'AVUI, i cada matí el bot diu quins són. A cadascun, el primer s\'emporta 10 punts, el segon 8, el tercer 6... i 1 per haver-hi jugat.\n\n' +
+    textSorteig(avui);
   await telegram(env, 'sendMessage', { chat_id: xat, text, parse_mode: 'HTML', disable_web_page_preview: true,
-    reply_markup: { inline_keyboard: jocs.map(j => [{ text: '🎮 ' + j[0], url: WEB + j[1] }]).concat([[{ text: '🎮 Els jocs d\'avui', url: WEB }]]) } });
+    reply_markup: { inline_keyboard: botonsSorteig(avui) } });
+}
+// Cada matí, el bot diu al grup quins 5 jocs compten avui (el dia 28 ja ho
+// diu l'anunci de la lliga nova).
+const textSorteig = dia => '🎲 <b>Avui compten per a la lliga</b>:\n' + lligaDe(dia).map(j => '• ' + esc(NOM_DIARI(j))).join('\n');
+const botonsSorteig = dia => lligaDe(dia).map(j => [{ text: '🎮 ' + NOM_DIARI(j), url: WEB + ANUNCIA_DIARI[j][1] }]);
+async function anunciaSorteig(env) {
+  if (!env.TELEGRAM_TOKEN) return;
+  const avui = diaMadrid(0);
+  if (avui <= LLIGA_NOUS.des || modeDe(avui) !== 'lliga') return;
+  const xat = await env.RECORDS.get('telegram:xat');
+  if (!xat) return;
+  if (!await reclama(env, 'telegram:anunciat:sorteig', avui)) return;
+  await telegram(env, 'sendMessage', { chat_id: xat, text: textSorteig(avui), parse_mode: 'HTML', disable_web_page_preview: true,
+    reply_markup: { inline_keyboard: botonsSorteig(avui) } });
 }
 function textLliga(l) {
   if (!l.classificacio.length) return '🏆 La lliga d\'aquesta setmana encara no ha començat: ningú no ha jugat cap partida del dia.';
   return '🏆 <b>La lliga de la setmana</b> (des del dilluns ' + Number(l.setmana.slice(8)) + ')\n' +
     l.classificacio.slice(0, 10).map((e, i) => (i + 1 + '.').padEnd(4) + esc(e.n) + '  ' + e.p + ' punts').join('\n') +
-    '\n\nCada partida del dia: el primer 10 punts, el segon 8, el tercer 6... i 1 per haver-hi jugat. Si n\'hi ha d\'empatats, tots s\'emporten els mateixos punts.' +
-    (l.max ? ' Cada dia, a cadascú li compten els seus ' + l.max + ' millors resultats.' : '');
+    '\n\nCada partida del dia que compta: el primer 10 punts, el segon 8, el tercer 6... i 1 per haver-hi jugat. Si n\'hi ha d\'empatats, tots s\'emporten els mateixos punts.' +
+    (l.compten ? '\n\n' + textSorteig(l.fins) : '');
 }
 
 // ---- QUANTA GENT HI JUGA (/visites) ----
@@ -1160,7 +1199,7 @@ function sospites(joc, l) {
 
 async function textTrampes(env, enrere) {
   const dia = diaMadrid(enrere);
-  const jocs = modeDe(dia) === 'nadal' ? NADAL.jocs : lligaDe(dia);
+  const jocs = modeDe(dia) === 'nadal' ? NADAL.jocs : jocsDe(dia);
   const parts = [];
   for (const joc of jocs) {
     let l = llegeixJugat(await env.RECORDS.get('jugat:' + joc + ':' + dia)).v;
@@ -1242,6 +1281,7 @@ export default {
         anunciaAhir(env).catch(() => {}).then(() => anunciaLliga(env)).catch(() => {})
           .then(() => anunciaNadal(env)).catch(() => {})
           .then(() => anunciaLligaNous(env)).catch(() => {})
+          .then(() => anunciaSorteig(env)).catch(() => {})
           .then(() => anunciaNous(env))).catch(() => {});
       if (ctx && ctx.waitUntil) ctx.waitUntil(a); else await a;
     }

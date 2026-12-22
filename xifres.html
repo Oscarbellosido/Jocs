@@ -363,7 +363,7 @@ function menu(){
   const bt=(id,t,c,sub)=>'<a href="#" class="bt" id="'+id+'" style="'+c+'">'+t+'</a>'+(sub?'<small style="color:#8fa3b0;margin-top:2px">'+sub+'</small>':'');
   msg('<div style="color:#ffd75e;letter-spacing:.1em">XIFRES</div>'+
     '<small style="color:#b9c7d0">Arriba al número de dalt combinant els sis de baix amb sumes, restes, multiplicacions i divisions. Cada fitxa, una sola vegada. Com més a prop, més punts, i encertant-lo, els segons que et sobren.</small>'+
-    '<small style="color:#e8d08a">🏆 '+(d.dia<'2026-12-28'?'Des del dilluns 28 de desembre, el d\'avui compta per a la lliga de la setmana':'El d\'avui compta per a la lliga de la setmana')+'</small>'+
+    '<small style="color:#e8d08a">🏆 '+(d.dia<'2026-12-28'?'Des del dilluns 28 de desembre, entra a la lliga de la setmana':'Entra a la lliga de la setmana: compta els dies que surt al sorteig (ho diu la portada)')+'</small>'+
     (d.fi?bt('m-dia','☀ EL D\'AVUI: '+d.punts.reduce((a,b)=>a+(b||0),0)+' PUNTS','color:#ffe9a8;background:#2a2410;border:1px solid #7a6a30','#'+d.n+' · demà n\'hi haurà un altre')
       :bt('m-dia',d.ini||d.r>1?'☀ CONTINUA EL D\'AVUI (RONDA '+d.r+')':'☀ EL XIFRES D\'AVUI ▸','color:#0b1014;background:#ffd75e','#'+d.n+' · '+nomDia(d.dia)+' · '+RONDES_DIA+' rondes, iguals per a tothom'))+
     bt('m-lliure','PARTIDA LLIURE','color:#fff;background:#1d2932;border:1px solid #3b5364',RONDES+' rondes a l\'atzar · amb pausa'));

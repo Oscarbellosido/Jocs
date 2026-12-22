@@ -111,9 +111,10 @@ apartat tingui els jocs que li toquen.
 **A dalt de tot, abans dels dos apartats, hi ha ELS JOCS D'AVUI** (`#avui`):
 les deu partides del dia (la Gofra, la Impremta, l'Abecedari, les
 Colles, el Poble del Dia, el Trencaclosques, la Sopa de Lletres, el Penjat,
-els Nou Quadres i L'Estel; **des del dilluns 28 de desembre del 2026, catorze**:
-també Les Lletres, Els Mots Encreuats, La Paraula Amagada i el Xifres del
-dia, `LLIGA_NOUS`), cadascuna
+els Nou Quadres i L'Estel; **des del dilluns 28 de desembre del 2026, només
+les 5 que compten aquell dia**, sortejades d'entre aquestes deu i Les Lletres,
+Els Mots Encreuats, La Paraula Amagada i el Xifres del dia, `LLIGA_NOUS` i
+`sorteigDe`, amb una ratlla a sota que ho diu, `li.sorteig`), cadascuna
 amb **✓ FET**, **A MIG FER** o **PER FER** i qui la guanya avui, i a sota **la
 lliga de la setmana** (els 10 primers, en dues columnes com al concurs de
 Nadal, i on vas tu: l'usuari els va voler veure tots; abans era el podi). L'estat es llegeix del que cada
@@ -2967,16 +2968,31 @@ hi afegeix «🎄 No entra al concurs de Nadal».
 **La lliga de la setmana** suma les partides del dia d'ELS JOCS D'AVUI
 (`LLIGA`, i **des del dilluns 28 de desembre del 2026, també Les Lletres,
 Els Mots Encreuats, La Paraula Amagada i el Xifres del dia**: `LLIGA_NOUS`,
-amb la mateixa data al Worker i a la portada, `lligaDe`. **I des d'aquell
-dia, a cadascú només li compten els seus 5 millors resultats de cada dia**
-(`MILLORS_DIA`, `millorsDe`, `retallaMillors`): amb catorze jocs, comptant-los
-tots guanyava qui jugava a tot i no qui jugava millor (la setmana del 23 de
-novembre, dos jugadors amb la mateixa mitjana per partida van quedar a 206
-punts només perquè l'un en va fer 21 menys). L'usuari va voler que cadascú
-triés els que li agraden. `/lliga` porta `max`, la portada ho diu a sota de
-la classificació, i el detall d'on surten els punts ensenya ratllats, amb
-«no compta», els que no són dels 5 millors. El concurs de Nadal els va
-comptar tots. L'usuari els va voler a partir de la setmana que la
+amb la mateixa data al Worker i a la portada, `jocsDe`. **I des d'aquell
+dia, cada dia només en compten 5, sortejades i iguals per a tothom**
+(`lligaDe`, `sorteigDe`). Comptant-les totes guanyava qui jugava a tot; es
+va provar que, de cadascú, comptessin els seus 5 millors resultats de cada
+dia, però l'usuari no ho va voler: amb les partides de l'1 al 21 de
+desembre, qui juga millor a tot (l'ASR) guanyava encara més clar. Amb el
+sorteig, tothom es juga els punts als mateixos 5 jocs, i aquell mateix
+càlcul li dona 45 de cada 100 vegades. Com és el sorteig:
+  - **Es reparteix per setmanes**: cada dia agafa les que menys han sortit
+    des del dilluns i, a igualtat, a l'atzar amb la llavor `LLIGA-<dia>`.
+    Cada joc hi surt 2 o 3 cops a la setmana, i mai no surten les mateixes
+    cinc dos dies seguits (tampoc de diumenge a dilluns: es torna a tirar
+    amb `LLIGA-<dia>-1`...).
+  - **La portada en porta una còpia exacta** (entre `// ==SORTEIG==` i
+    `// ==FI SORTEIG==` als dos fitxers), i la prova del Worker les compara
+    dos anys endavant. Si es toca, canvien les d'avui i les dels dies que
+    vénen, i la lliga d'aquella setmana: millor no tocar-lo a mitja setmana.
+  - A ELS JOCS D'AVUI només surten les 5 d'avui, amb 🏆 LLIGA a les seves
+    fitxes. Les altres partides del dia es poden jugar igual (i tenen la seva
+    taula), però aquell dia no sumen. `/lliga` porta `compten` (les d'avui)
+    i, a `avui`, qui guanya totes catorze.
+  - **Cada matí el bot diu al grup quines 5 compten** (`anunciaSorteig`,
+    amb un botó per a cadascuna; el 28 ja ho diu l'anunci de la lliga
+    nova), i `/lliga` també.
+L'usuari els va voler a partir de la setmana que la
 lliga torna després del concurs, i que s'avisés aquell dia: a dalt de la
 portada surt **🏆 TORNA LA LLIGA, AMB QUATRE JOCS MÉS** fins al 3 de gener o
 fins que toques D'ACORD (`#avis-lliga`, `jocs-avis-lliga`), i el bot ho diu

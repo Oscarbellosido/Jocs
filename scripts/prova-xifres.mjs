@@ -193,8 +193,8 @@ diu(errors.length === 0, errors.length ? 'error de JavaScript: ' + errors[0] : '
   };
   let o = await obre('2026-12-28T10:00:00');
   const m = await o.pg.evaluate(() => document.getElementById('msg').innerText);
-  diu(/EL XIFRES D'AVUI/.test(m) && /PARTIDA LLIURE/.test(m) && /compta per a la lliga/.test(m) && await o.pg.evaluate(() => state === 'menu'),
-    'en entrar surt el menú: EL XIFRES D\'AVUI o la PARTIDA LLIURE, i que el d\'avui compta per a la lliga');
+  diu(/EL XIFRES D'AVUI/.test(m) && /PARTIDA LLIURE/.test(m) && /entra a la lliga/i.test(m) && await o.pg.evaluate(() => state === 'menu'),
+    'en entrar surt el menú: EL XIFRES D\'AVUI o la PARTIDA LLIURE, i que entra a la lliga');
   await o.pg.click('#m-dia'); await o.pg.waitForTimeout(80);
   diu(/RONDA 1 DE 5/.test(await o.pg.evaluate(() => document.getElementById('msg').innerText)) && await o.pg.evaluate(() => state === 'menu'),
     'abans de cada ronda, un quadre per començar-la (el rellotge encara no corre)');

@@ -500,6 +500,7 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
     await p.goto('file://' + resolve(ARREL, 'index.html')); await p.waitForTimeout(300);
     const r = await p.evaluate(() => ({
       llista: [...document.querySelectorAll('#avui-llista li a')].map(a => a.getAttribute('href').replace('.html', '')),
+      sorteig: (document.querySelector('#avui-llista li.sorteig') || {}).textContent || '',
       fets: document.getElementById('avui-fets').textContent,
       retols: [...document.querySelectorAll('a.btn .lliga')].map(r => r.textContent + ':' + r.closest('a').getAttribute('href').replace('.html', '')),
       caixa: document.getElementById('lliga').hidden ? '' : document.getElementById('lliga').textContent,
@@ -616,14 +617,20 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
   }
   {
     const r = await mira('2026-12-28', { setmana: '2026-12-28', fins: '2026-12-28', avui: {}, classificacio: [], palmares: pal });
-    be = r.llista.length === 14 && /LLIGA DE LA SETMANA/.test(r.caixa) && !/NADAL/.test(r.caixa) && /BOB 🎄1/.test(r.caixa);
+    be = r.llista.length === 5 && /LLIGA DE LA SETMANA/.test(r.caixa) && !/NADAL/.test(r.caixa) && /BOB 🎄1/.test(r.caixa);
     if (!be) malament++;
     console.log(`${be ? '✓' : '✗'} el dilluns 28 torna la lliga de la setmana (i la copa de Nadal es queda a les medalles)`);
     // i hi entren Les Lletres i Els Mots Encreuats, amb un avís a dalt la primera setmana
-    be = r.llista.slice(-4).join() === 'lletres,encreuats,paraula,xifres' && r.retols.filter(t => /^🏆 LLIGA:(lletres|encreuats|paraula|xifres)$/.test(t)).length === 4 && r.retols.length === 14 &&
-      r.avisLliga && !r.scroll && !r.errors.length;
+    // des del 28, cada dia 5 jocs sortejats d'entre els 14 (el Worker en fa el mateix sorteig)
+    be = r.llista.join() === 'impremta,poble,quadres,lletres,paraula' && r.retols.length === 5 &&
+      r.retols.map(t => t.replace('🏆 LLIGA:', '')).sort().join() === [...r.llista].sort().join() && /Avui compten aquests 5, sortejats/.test(r.sorteig) &&
+      /5 jocs sortejats/.test(r.caixa) && r.avisLliga && !r.scroll && !r.errors.length;
     if (!be) malament++;
-    console.log(`${be ? '✓' : '✗'} des del dilluns 28, Les Lletres, Els Mots Encreuats, La Paraula Amagada i el Xifres són a ELS JOCS D'AVUI (${r.llista.length}) amb el rètol LLIGA, i a dalt l'avís TORNA LA LLIGA, AMB QUATRE JOCS MÉS` + (r.errors.length ? ' ' + r.errors[0] : ''));
+    console.log(`${be ? '✓' : '✗'} des del dilluns 28, a ELS JOCS D'AVUI hi ha els 5 jocs sortejats d'aquell dia (${r.llista.join(', ')}), amb el rètol LLIGA només a les seves fitxes, i a dalt l'avís TORNA LA LLIGA, AMB QUATRE JOCS MÉS` + (r.errors.length ? ' ' + r.errors[0] : ''));
+    const r29 = await mira('2026-12-29', { setmana: '2026-12-28', fins: '2026-12-29', avui: {}, classificacio: [], palmares: pal });
+    be = r29.llista.join() === 'colles,trencaclosques,sopa,penjat,xifres' && r29.retols.length === 5 && !r29.errors.length;
+    if (!be) malament++;
+    console.log(`${be ? '✓' : '✗'} i l'endemà, uns altres 5 (${r29.llista.join(', ')})`);
     // la lliga de la setmana també ensenya els 10 primers, en dues columnes (l'usuari ho va demanar)
     for (const w of [320, 390]) {
       const dotze = 'BOB ANA CAR DAN EVA FER GIL HUG IVO CRE JOR KIM'.split(' ').map((n, i) => ({ n, p: 60 - i * 4 }));
