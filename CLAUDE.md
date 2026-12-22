@@ -2915,6 +2915,14 @@ de la portada les compara). Com va:
   Les del dia 24 enviades més tard ja no hi compten.
 - Al grup, **`/nadal`** diu com va (i `/lliga`, mentre dura, també). Perquè
   surti a la llista d'ordres cal tornar a obrir `…/telegram/activa`.
+- **El dia de Nadal, el guanyador surt a dalt de tot de la portada**
+  (`#guanyador`, `pintaGuanyador`; només el dia de després de `NADAL.fins`,
+  `DIA_COPA`): les seves inicials en gros i daurades, «S'emporta la copa de
+  Nadal», i el segon i el tercer a sota. Si n'hi ha d'empatats al primer
+  lloc, hi surten tots, i si ets tu, diu «Ets tu!». Surt del resultat final
+  que el Worker tanca aquell dia (`mode: 'final'`): sense connexió no surt.
+  L'usuari ho va demanar. La prova de la portada ho mira (el 25 sí, el 24 i el
+  26 no, els empats i a 320 px).
 - **El diploma per al guanyador** (l'usuari el va demanar el 19 de desembre
   del 2026, per regalar-lo): `scripts/diploma-nadal.html`, un A4 per
   imprimir, i `node scripts/diploma-nadal.mjs sortida.pdf ABC` en fa el

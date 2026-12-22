@@ -199,6 +199,19 @@
   .avis-empats b { color: #ffd86b; display: block; margin-bottom: 0.25rem; letter-spacing: 0.04em; }
   .avis-empats a { display: inline-block; margin-top: 0.45rem; padding: 0.25rem 0.8rem; border-radius: 6px;
     background: #e0b23a; color: #1a1205; font: bold 0.72rem monospace; text-decoration: none; }
+  /* EL GUANYADOR DEL CONCURS DE NADAL: el dia de Nadal (només aquell dia), a
+     dalt de tot, les seves inicials en gros. L'usuari ho va demanar. */
+  .guanyador { width: calc(100% - 1.6rem); max-width: 430px; box-sizing: border-box; padding: 0.8rem 0.7rem 0.7rem;
+    border: 2px solid #ffd86b; border-radius: 12px; background: radial-gradient(ellipse at top, #6a1414, #2a0606);
+    color: #fff3d0; font: 0.78rem/1.45 monospace; text-align: center; box-shadow: 0 0 18px rgba(255, 216, 107, 0.3); }
+  .guanyador .g-cap { display: block; color: #ffd86b; font-weight: bold; letter-spacing: 0.05em; }
+  .guanyador .g-ini { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1rem; margin: 0.35rem 0 0.25rem; }
+  .guanyador .g-ini span { font: bold 3.2rem/1.1 monospace; letter-spacing: 0.12em; color: #ffd86b;
+    text-shadow: 0 0 12px rgba(255, 216, 107, 0.55), 0 3px 0 #7a4a00; animation: brilla-copa 2.4s ease-in-out infinite; }
+  .guanyador .g-ini.molts span { font-size: 2.2rem; }
+  .guanyador .g-podi { display: block; margin-top: 0.35rem; color: #f3d9a0; opacity: 0.9; font-size: 0.72rem; }
+  @keyframes brilla-copa { 50% { text-shadow: 0 0 24px rgba(255, 232, 160, 0.95), 0 3px 0 #7a4a00; } }
+  @media (prefers-reduced-motion: reduce) { .guanyador .g-ini span { animation: none; } }
   a.btn em .rec {
     min-width: 0;
     overflow: hidden;
@@ -626,6 +639,7 @@
   }
 })();
 </script>
+  <div class="guanyador" id="guanyador" hidden></div>
   <a class="tg" id="tg" href="https://t.me/jocs_carles_bot" target="_blank" rel="noopener" hidden>🏆 RÈCORDS AL MOMENT A TELEGRAM</a>
   <div class="novetats" id="novetats" hidden></div>
   <div class="avis-empats" id="avis-empats" hidden><b>🤝 ELS EMPATS JA NO PERDEN PUNTS</b>Fins ara, si dos feien la mateixa puntuació en una partida del dia, anava davant qui l'havia feta abans, i s'emportava més punts només per haver jugat més d'hora. Ara <b style="display:inline;margin:0">els empatats comparteixen la posició</b>: si tres fan 5 estrelles a la Gofra, tots tres s'emporten 10 punts, i el següent queda quart (5 punts). Per això la classificació del concurs s'ha tornat a calcular des del dia 1, i potser veuràs que t'han canviat uns quants punts.<br><a href="#" id="avis-empats-ok">D'ACORD</a></div>
@@ -917,7 +931,28 @@ posaLiders();
       '<small>Cada partida del dia: el primer, 10 punts; el segon, 8; el tercer, 6... i 1 per jugar-hi (els empatats, els mateixos).'+toca+' Dilluns el bot diu qui l\'ha guanyada.</small>'+
       medalles(l.palmares,jo,esc);
     box.hidden=false;
+    pintaGuanyador(l,c,jo,esc);
     pintaDetall();
+  }
+  // ---- EL GUANYADOR, el dia de Nadal ----
+  // L'usuari el va voler a la portada durant el dia 25: a dalt de tot, les
+  // inicials de qui ha guanyat el concurs, en gros. Surt del resultat final
+  // que el Worker tanca aquell dia (mode final). Si n'hi ha d'empatats al
+  // primer lloc, hi surten tots; a sota, el segon i el tercer.
+  const DIA_COPA=(()=>{const d=new Date(NADAL.fins+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10)})();
+  function pintaGuanyador(l,c,jo,esc){
+    const g=document.getElementById('guanyador');
+    if(!g)return;
+    if(avui!==DIA_COPA||l.mode!=='final'||!c||!c.length||!(c[0].p>0)){g.hidden=true;return}
+    const rang=e=>1+c.filter(x=>x.p>e.p).length;
+    const guanyen=c.filter(e=>rang(e)===1),altres=c.filter(e=>{const r=rang(e);return r===2||r===3});
+    const sou=guanyen.some(e=>e.n===jo);
+    g.innerHTML='<b class="g-cap">🏆 '+(guanyen.length>1?'GUANYADORS':'GUANYADOR')+' DEL CONCURS DE NADAL 🎄</b>'+
+      '<div class="g-ini'+(guanyen.length>1?' molts':'')+'">'+guanyen.map(e=>'<span>'+esc(e.n)+'</span>').join('')+'</div>'+
+      '<div>'+(sou?'Ets tu! Moltes felicitats!':guanyen.length>1?'Han empatat al primer lloc. Moltes felicitats!':'Moltes felicitats!')+
+      ' '+(sou&&guanyen.length===1?'T\'emportes':guanyen.length>1?'S\'emporten':'S\'emporta')+' la copa de Nadal.</div>'+
+      (altres.length?'<span class="g-podi">'+altres.map(e=>(rang(e)===2?'🥈 ':'🥉 ')+esc(e.n)).join(' · ')+'</span>':'');
+    g.hidden=false;
   }
   // ---- D'on surten els punts d'algú: tocant un nom de la classificació ----
   // L'usuari ho va demanar: algú li va dir que li havien restat un punt, i no

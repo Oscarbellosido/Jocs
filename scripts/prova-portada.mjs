@@ -504,6 +504,11 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
       retols: [...document.querySelectorAll('a.btn .lliga')].map(r => r.textContent + ':' + r.closest('a').getAttribute('href').replace('.html', '')),
       caixa: document.getElementById('lliga').hidden ? '' : document.getElementById('lliga').textContent,
       scroll: document.documentElement.scrollWidth > innerWidth + 1,
+      guanyador: (() => { const g = document.getElementById('guanyador'); if (!g || g.hidden) return null;
+        const r = g.getBoundingClientRect(), h1 = document.querySelector('h1').getBoundingClientRect(), av = document.getElementById('avui').getBoundingClientRect();
+        return { t: g.textContent, ini: [...g.querySelectorAll('.g-ini span')].map(x => x.textContent),
+          fora: r.left < 0 || r.right > innerWidth || [...g.querySelectorAll('.g-ini span')].some(x => x.getBoundingClientRect().right > r.right),
+          dalt: r.top > h1.bottom - 1 && r.bottom <= av.top + 1 }; })(),
       deu: [...document.querySelectorAll('#lliga ol.deu li')].map(li => ({ t: li.textContent, jo: li.classList.contains('jo'),
         tallat: li.scrollWidth > li.clientWidth + 1, fora: li.getBoundingClientRect().right > innerWidth })),
     }));
@@ -580,6 +585,33 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
     be = r.llista.length === 10 && /RESULTAT FINAL/.test(r.caixa) && /BOB 140/.test(r.caixa) && /torna el dilluns 28/.test(r.caixa) && r.retols.every(t => /^🏆 LLIGA/.test(t)) && !r.errors.length;
     if (!be) malament++;
     console.log(`${be ? '✓' : '✗'} del 25 al 27 de desembre, la llista torna a tenir els 10 i a sota hi ha el resultat final del concurs`);
+  }
+  {
+    // EL GUANYADOR: el dia de Nadal, a dalt de tot, les seves inicials en gros
+    const fin = { mode: 'final', nadal: nad.nadal, avui: {}, classificacio: nad.classificacio, palmares: pal };
+    for (const w of [320, 390]) {
+      const r = await mira('2026-12-25', fin, w);
+      const g = r.guanyador;
+      be = !!g && g.ini.join() === 'BOB' && /GUANYADOR DEL CONCURS DE NADAL/.test(g.t) && /🥈 ANA · 🥉 CAR/.test(g.t) && !/CRE/.test(g.t) &&
+        !g.fora && g.dalt && !r.scroll && !r.errors.length;
+      if (!be) malament++;
+      console.log(`${be ? '✓' : '✗'} a ${w}px, el dia de Nadal surt a dalt de tot el guanyador en gros (${g ? g.ini.join() + ' · ' + g.t : 'no surt'})` + (r.errors.length ? ' ' + r.errors[0] : ''));
+    }
+    let r = await mira('2026-12-25', { ...fin, classificacio: [{ n: 'CRE', p: 150 }, { n: 'BOB', p: 140 }] });
+    be = !!r.guanyador && r.guanyador.ini.join() === 'CRE' && /Ets tu!/.test(r.guanyador.t);
+    if (!be) malament++;
+    console.log(`${be ? '✓' : '✗'} si el guanyador ets tu, t'ho diu (${r.guanyador && r.guanyador.t})`);
+    r = await mira('2026-12-25', { ...fin, classificacio: [{ n: 'BOB', p: 140 }, { n: 'ANA', p: 140 }, { n: 'EVA', p: 140 }, { n: 'CAR', p: 99 }, { n: 'DAN', p: 80 }] });
+    be = !!r.guanyador && r.guanyador.ini.join() === 'BOB,ANA,EVA' && /GUANYADORS/.test(r.guanyador.t) && /empatat/.test(r.guanyador.t) &&
+      !/🥈|🥉/.test(r.guanyador.t) && !r.guanyador.fora && !r.scroll;
+    if (!be) malament++;
+    console.log(`${be ? '✓' : '✗'} si n'hi ha d'empatats al primer lloc, hi surten tots i hi caben a 320 px (${r.guanyador && r.guanyador.t})`);
+    const r24 = await mira('2026-12-24', { ...nad, nadal: { ...nad.nadal, dia: 24 } });
+    const r26 = await mira('2026-12-26', fin);
+    const rb = await mira('2026-12-25', { ...fin, classificacio: [] });
+    be = !r24.guanyador && !r26.guanyador && !rb.guanyador;
+    if (!be) malament++;
+    console.log(`${be ? '✓' : '✗'} el guanyador només surt el dia 25 (ni el 24, ni el 26, ni sense classificació)`);
   }
   {
     const r = await mira('2026-12-28', { setmana: '2026-12-28', fins: '2026-12-28', avui: {}, classificacio: [], palmares: pal });
