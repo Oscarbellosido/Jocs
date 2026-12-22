@@ -41,7 +41,8 @@ for (const fitxer of jocs) {
 
   // La Sopa de Lletres tampoc no s'atura (com la roda normal de L'Abecedari):
   // n'hi ha prou que el boto hi sigui amagat i que la P no la pari.
-  if (fitxer === 'sopa.html') {
+  // Les Lletres i Els Mots Encreuats, igual: el rellotge va per l'hora de debo
+  if (fitxer === 'sopa.html' || fitxer === 'lletres.html' || fitxer === 'encreuats.html') {
     const r = await p.evaluate(async () => {
       const amagat = getComputedStyle(document.getElementById('rec-pausa')).display === 'none';
       obreDia();

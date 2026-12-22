@@ -78,13 +78,14 @@ const JOCS = {
   caixa:             99999,   // les caixes del dia obertes, acumulades
   paraula:           99999,   // les paraules del dia endevinades, acumulades
   fils:              99999,   // els temes del dia resolts, acumulats
+  lletres:           99999,   // els punts de Les Lletres del dia, acumulats
   milio:          50000000,   // la màquina del milió: els punts d'una partida
 };
 
 // Taules on cadascu surt una sola vegada, amb la seva millor puntuacio. A la
 // Gofra la puntuacio son les estrelles acumulades i creix cada dia: sense
 // aixo, la taula s'ompliria del mateix jugador amb 12, 15, 19 estrelles...
-const UNA_PER_NOM = new Set(['gofra', 'rotllana', 'abecedari', 'colles', 'botifarra', 'poble', 'escacs', 'penjat', 'dames', 'caixa', 'paraula', 'fils']);
+const UNA_PER_NOM = new Set(['gofra', 'rotllana', 'abecedari', 'colles', 'botifarra', 'poble', 'escacs', 'penjat', 'dames', 'caixa', 'paraula', 'fils', 'lletres']);
 
 // Les partides del dia: una taula per a cada dia (/records/impremta_dia/2026-10-02).
 // No surten a la llista de tots els jocs ni avisen per Telegram: el primer
@@ -107,6 +108,8 @@ const DIARIS = {
   caixa_dia:          1000,   // 1.000 al primer intent i 100 menys per cada intent de mes; si no s'obre, 0
   paraula_dia:         600,   // 600 al primer intent i 100 menys per cada intent de mes; si no l'endevines, 0
   fils_dia:           1000,   // 1.000 i 100 menys per cada pista pagada (com a molt en queden 100)
+  lletres_dia:          90,   // cinc rondes: tants punts com lletres, i la de nou, 18
+  encreuats_dia:      3599,   // els mots encreuats: 3.600 menys els segons (i 30 per pista)
 };
 const DIES_DIARI = 60;
 // Partides del dia que es van jugant a estones tot el dia: els punts pugen i
@@ -179,6 +182,7 @@ const FITXA = {
   caixa:           ['La Caixa Forta',  'a la Caixa Forta',   'caixa.html'],
   paraula:         ['La Paraula Amagada', 'a la Paraula Amagada', 'paraula.html'],
   fils:            ['Els Fils',        'als Fils',           'fils.html'],
+  lletres:         ['Les Lletres',     'a Les Lletres',      'lletres.html'],
   milio:           ['La Màquina del Milió', 'a la Màquina del Milió', 'milio.html'],
 };
 
@@ -302,7 +306,7 @@ async function contrasenya(env) {
 
 // Als jocs on el numero no son punts, que vol dir. A la Rotllana, «ha fet 37»
 // no s'entendria: son 37 nivells.
-const UNITAT = { rotllana: 'nivells', gofra: 'estrelles', abecedari: 'encerts', colles: 'colles', botifarra: 'partides guanyades', poble: 'pobles endevinats', escacs: 'punts', dames: 'punts', penjat: 'paraules endevinades', caixa: 'caixes obertes', paraula: 'paraules endevinades', fils: 'temes resolts' };
+const UNITAT = { rotllana: 'nivells', gofra: 'estrelles', abecedari: 'encerts', colles: 'colles', botifarra: 'partides guanyades', poble: 'pobles endevinats', escacs: 'punts', dames: 'punts', penjat: 'paraules endevinades', caixa: 'caixes obertes', paraula: 'paraules endevinades', fils: 'temes resolts', lletres: 'punts' };
 const quant = (joc, p) => xifra(p) + (UNITAT[joc] ? ' ' + UNITAT[joc] : '');
 
 // Quan algu passa a ser el numero 1 d'un joc, s'avisa el grup.
@@ -399,11 +403,14 @@ const ANUNCIA_DIARI = {
   paraula_dia: ['La Paraula Amagada', 'paraula.html', p => p ? 'la paraula al ' + ordinal(7 - p / 100) + ' intent' : '0 punts (no la va endevinar ningú)'],
   // A Els Fils, 1.000 punts i 100 menys per cada pista que no s'ha guanyat
   fils_dia: ['Els Fils', 'fils.html', p => p >= 1000 ? 'sense pagar cap pista' : 'pagant ' + (1000 - p) / 100 + ((1000 - p) / 100 === 1 ? ' pista' : ' pistes')],
+  // A Les Lletres, tants punts com lletres a cada ronda (la de nou, 18)
+  lletres_dia: ['Les Lletres', 'lletres.html', p => p + ' punts'],
+  encreuats_dia: ['Els Mots Encreuats', 'encreuats.html', p => 'un temps de ' + temps(p)],
   conquesta_dia: ['La Conquesta', 'conquesta.html', p => xifra(p) + ' punts' + (p >= 1000 ? ' (va conquerir Catalunya a la ronda ' + (25 - (p - 1000) / 50) + ')' : '')],
 };
 const temps = p => { const s = 3600 - p; return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const ordinal = n => n + (n === 1 ? 'r' : n === 2 ? 'n' : n === 3 ? 'r' : n === 4 ? 't' : 'è');
-const curt = (joc, p) => joc === 'gofra_dia' ? estrelles(p) : (joc === 'trencaclosques_dia' || joc === 'sopa_dia' || joc === 'quadres_dia') ? temps(p)
+const curt = (joc, p) => joc === 'gofra_dia' ? estrelles(p) : (joc === 'trencaclosques_dia' || joc === 'sopa_dia' || joc === 'quadres_dia' || joc === 'encreuats_dia') ? temps(p)
   : joc === 'poble_dia' ? (p >= 500 ? (11 - p / 100) + '/6' : '✗ ' + (400 - p) + ' km')
   : joc === 'penjat_dia' ? (8 - p / 100) + ' err.' : joc === 'caixa_dia' ? (11 - p / 100) + '/10'
   : joc === 'paraula_dia' ? (p ? (7 - p / 100) + '/6' : '✗')
@@ -1028,7 +1035,7 @@ async function textXat(env) {
 // Son pistes, no proves: dues persones de casa poden fer servir el mateix
 // mobil o la mateixa wifi. Per aixo nomes ho diu al xat privat de qui porta
 // el concurs (el primer que ho demana, a telegram:vigilant), mai al grup.
-const PEL_TEMPS = { sopa_dia: 60, quadres_dia: 150, trencaclosques_dia: 120 };   // menys segons que aixo: massa
+const PEL_TEMPS = { sopa_dia: 60, quadres_dia: 150, trencaclosques_dia: 120, encreuats_dia: 60 };   // menys segons que aixo: massa
 const RAPID = {                       // [a partir d'aquests punts, en menys d'aquests segons]
   gofra_dia: [5, 60],                 // les 5 estrelles en menys d'un minut
   abecedari_dia: [2000, 100],         // 20 encerts o mes en menys d'un minut i 40

@@ -1,9 +1,9 @@
 # Jocs
 
-Vint-i-tres jocs clàssics dels salons recreatius i vint-i-vuit que no ho són, fets amb HTML i
+Vint-i-tres jocs clàssics dels salons recreatius i trenta que no ho són, fets amb HTML i
 JavaScript sense cap llibreria. Cada joc és **un sol fitxer** autocontingut
 (menys els diccionaris del Garbuix i de La Impremta, que van a part a `dades/`;
-La Rotllana també fa servir el de La Impremta per a les extres, L'Estel, el del Garbuix, i La Paraula Amagada, el de La Impremta). Pensat per jugar-hi al
+La Rotllana també fa servir el de La Impremta per a les extres, L'Estel, el del Garbuix, La Paraula Amagada, el de La Impremta, i Les Lletres, el de La Impremta i el de les paraules de 9 lletres, `dades/formes9.txt`). Pensat per jugar-hi al
 mòbil, instal·lat com a aplicació.
 
 - Publicat a: https://oscarbellosido.github.io/Jocs/ (compte: la **J majúscula**)
@@ -53,7 +53,7 @@ sense (`/records blocs`) i també pel nom de sempre (`/records tetris`).
 Aquest és l'ordre en què surten a la portada: **per any de sortida**, del primer
 al darrer. Si s'hi afegeix un joc, va al lloc que li toca per data, no al final.
 
-### I vint-i-vuit que no són de saló
+### I trenta que no són de saló
 
 | Fitxer | Joc | Any |
 |---|---|---|
@@ -85,6 +85,8 @@ al darrer. Si s'hi afegeix un joc, va al lloc que li toca per data, no al final.
 | `estel.html` | L'Estel (de l'estil del *Paraulògic*, amb un estel del dia) | 2026 |
 | `paraula.html` | La Paraula Amagada (de l'estil del *Wordle*, amb una del dia) | 2026 |
 | `fils.html` | Els Fils (de l'estil del *Strands*, amb un tema del dia) | 2026 |
+| `lletres.html` | Les Lletres (la prova de lletres del mateix concurs que el Xifres) | 2026 |
+| `encreuats.html` | Els Mots Encreuats (uns de petits, del dia) | 2026 |
 
 La portada és un museu de màquines recreatives ordenat per any: un joc del 2021
 al final de la fila trencaria la línia del temps. Per això la portada va partida
@@ -1618,6 +1620,113 @@ Coses que no s'han de desfer sense entendre-les:
 El `scripts/prova-fils.mjs` munta 30 graelles de cada tema i mira que
 estiguin ben fetes, que el del dia sigui igual per a tothom i que es jugui
 amb el dit (vegeu a sota).
+
+## Les Lletres: la paraula més llarga amb nou lletres
+
+L'usuari la va triar el 22 de desembre del 2026 d'una llista d'idees. És
+**la prova de lletres del mateix concurs de la tele que el Xifres** (*Des
+chiffres et des lettres*, el 1972): fan parella. El nom de l'original no hi
+surt.
+
+- **Nou lletres i un minut** per fer-ne la paraula més llarga (`TEMPS`). Es
+  toquen les fitxes (o s'escriu amb el teclat a l'ordinador) i ENVIA; se'n
+  poden provar tantes com vulguis i **compta la més llarga**. Tocant una
+  lletra de la paraula es treu; BARREJA remena les fitxes sense desfer-la.
+- **Un punt per lletra, i la de nou, 18** (`puntsDe`), com al concurs.
+  Valen plurals i verbs conjugats, sense accents: les fitxes no tenen ç
+  (CANÇÓ es fa amb una C). Com a mínim tres lletres.
+- **Cada dia, cinc rondes iguals per a tothom** (`rondesDe`, llavor
+  `LLETRES-<n>-<ronda>`; la #1 és la del 22 de desembre del 2026). Entre
+  ronda i ronda es pot descansar: la següent no comença fins que toques
+  COMENÇA. En acabar cada ronda, **la més llarga que es podia fer**
+  (`millorsDe`, totes les del diccionari que hi caben).
+- **El rellotge de la ronda va per l'hora de debò** (`ini`): no s'atura ni
+  sortint de l'app ni tancant-la, i si el minut s'acaba mentrestant, en
+  tornar la ronda ja és tancada amb la paraula que tenies. No hi ha pausa
+  (com a la Sopa): si no, es podria buscar al diccionari.
+- **PROU** acaba la ronda abans d'hora i **pregunta abans** («SEGUR?»): és
+  a l'altra punta d'ENVIA, petit i d'un altre color (la trampa 3). Amb una
+  de nou lletres, la ronda s'acaba sola.
+- **Dues taules**: la d'avui (`lletres_dia/<data>`, de 0 a 90) i els
+  **punts de sempre** (`lletres`, acumulats, cadascú una vegada). El bot diu
+  cada matí qui la va guanyar. **No surt a ELS JOCS D'AVUI ni compta per a
+  la lliga ni per al concurs de Nadal** (el menú ho diu); si l'usuari la hi
+  vol, cal afegir-la a `JOCS` de la portada i a `LLIGA` del Worker.
+- **Al grup s'envien els punts i la llargada de cada ronda** (7️⃣ 9️⃣ ✖️),
+  mai les paraules. Es desa a cada paraula (`lletres-<data>`,
+  `lletres-practica`). **PRÀCTICA**: unes altres lletres a l'atzar.
+
+Coses que no s'han de desfer sense entendre-les:
+
+- **El diccionari són dos fitxers**: `dades/formes.txt` (el de La Impremta,
+  totes les formes, però només fins a 8 fitxes) i **`dades/formes9.txt`**,
+  les 97.600 formes de 9 lletres que no hi eren, fetes igual a partir del
+  diccionari de Softcatalà (mateixa llicència). Sense, la paraula de nou,
+  que és la gràcia del joc, gairebé mai no valdria. Sense connexió i sense
+  haver-los desat, no es pot començar cap ronda.
+- **Les lletres surten de dues piles**, com al concurs: vocals i
+  consonants, amb les freqüències del català (`VOC`, `CON`), **sense la Q**
+  (sense la U no serveix de res) i de 3 a 5 vocals. A més, **com a mínim
+  dues consonants corrents (S, R, N, L, T), com a molt dues de rares i
+  alguna A o E** (`tiraLletres`): amb V, V, X i P la més llarga era de
+  quatre lletres. Mesurat amb 2.000 rondes: la més llarga possible és de 8
+  lletres de mitjana, i de 5 com a mínim (una vegada).
+- **Les lletres no depenen del diccionari**: surten només de la llavor, i
+  així un canvi al diccionari no canvia mai les d'un dia.
+- **La més llarga possible sovint és una paraula rara** (TRAVELATS,
+  POBREJAU): és la que diu el diccionari. No afecta els punts de ningú.
+
+## Els Mots Encreuats: uns de petits, del dia
+
+L'usuari els va triar el 22 de desembre del 2026 d'una llista d'idees. Són
+**el passatemps dels diaris de tota la vida**: van amb el seu nom.
+
+- **Una graella de 9 × 9 com a molt, amb 7 o 8 paraules creuades** i una
+  definició per a cadascuna. Es toca una casella i s'escriu amb un teclat
+  propi; **tocant-la un altre cop es canvia de sentit** (→ o ↓), i també
+  tocant la definició. ◀ ▶ passen de definició, i **DEFINICIONS** les
+  ensenya totes (tocant-ne una hi vas). A l'ordinador, el teclat, les
+  fletxes i el tabulador.
+- **Les paraules bones es posen verdes** i el cursor passa sol a la
+  següent. Quan és tot ple, si hi ha lletres equivocades diu quantes, però
+  no quines.
+- **💡 PISTA** destapa la lletra de la casella triada (en blau, ja no es
+  pot canviar) i **suma 30 segons** (`PENA_PISTA`). **Pregunta abans**
+  («SEGUR? +30 s»): és al teclat, a l'altra punta de l'esborrar.
+- **Els del dia són iguals per a tothom** (`graellaDia`; el #1 és el del 22
+  de desembre del 2026) i van a la taula del dia (`encreuats_dia/<data>`)
+  **pel temps**, com la Sopa: 3.600 menys els segons, i a la taula surt
+  «4:12». No té taula de sempre. **El rellotge no s'atura mai**, com a la
+  Sopa: ni amb el menú obert, ni si surts de l'app, ni tancant-la (`t`,
+  `treuFora`). **No surt a ELS JOCS D'AVUI ni compta per a la lliga ni per
+  al concurs de Nadal.**
+- **Al grup s'envien el temps i les pistes** (💡), mai les paraules. Al
+  final s'ensenyen totes ben escrites (CANÇÓ) amb la seva definició.
+- Es desa a cada lletra (`encreuats-<data>`, `encreuats-practica`), **amb
+  la graella sencera a dins**. **PRÀCTICA**: dotze paraules a l'atzar que
+  no siguin les d'avui.
+
+Coses que no s'han de desfer sense entendre-les:
+
+- **Les definicions són nostres, escrites a mà** (`BANC`, 456,
+  `paraula|definició`), paraules corrents de 3 a 9 lletres. Segueixen la
+  regla de L'Abecedari: **que no es puguin llegir com un nom i com un verb
+  alhora**, i cap no porta la resposta a dins (la prova ho mira). Les
+  respostes van sense accents ni ç, i la l·l com a LL.
+- **La graella es fa sola** (`disposa`, el mateix de La Rotllana): cada dia
+  s'agafen **dotze paraules** del banc barrejat per tandes (`DIES_TANDA`,
+  38 dies sense repetir-ne cap) i s'hi creuen les que hi caben, vuit com a
+  molt. Cap lletra no pot tocar de costat una altra paraula, que si no se'n
+  llegirien d'inexistents. Es prova quaranta vegades i es queda la que en
+  posa més, es creua més i ocupa menys. Tarda 2 mil·lèsimes. Mesurat amb
+  400 dies: 7 o 8 paraules, sempre connectades.
+- **Els números van per ordre de lectura**, com a qualsevol encreuat, i una
+  casella on comencen dues paraules té un sol número.
+- **Si s'afegeixen paraules al banc, canvien les graelles dels dies que
+  vénen** (no les ja jugades: la partida desada porta la graella). Amb 456,
+  la primera tanda dura fins al 28 de gener del 2027 i després tornen a
+  sortir, barrejades d'una altra manera: **cal anar-ne afegint al final**.
+- A 320 px, amb la graella de 9 × 9, les caselles fan 24 px; a 360, 32.
 
 ## La Caixa Forta: endevina la combinació
 
@@ -3253,6 +3362,22 @@ comproven el comportament.
   la pista que costa i la que diu l'ordre, desar i continuar, acabar-lo (les
   dues taules), el missatge per al grup, la pràctica, la pausa, l'avís del
   concurs de Nadal i que hi capiga a 320 px. Serveix el repositori per http.
+- `node scripts/prova-lletres.mjs` — que les lletres de Les Lletres siguin
+  iguals per a tothom i ben fetes (nou, de 3 a 5 vocals, sense Q) i que
+  sempre es pugui fer una paraula llarga, i que es jugui tocant: paraules
+  bones, curtes, repetides i inventades, treure lletres, barrejar, PROU (que
+  pregunta), el rellotge que no s'atura (ni tancant l'app), el resum de cada
+  ronda, el final (les dues taules), el missatge per al grup, desar i
+  continuar, la pràctica, el teclat de l'ordinador i que hi capiga a 320 px.
+  Serveix el repositori per http.
+- `node scripts/prova-encreuats.mjs` — que el banc dels Mots Encreuats
+  estigui ben fet, que les graelles de 400 dies siguin uns mots encreuats de
+  debò (cap lletra que en toqui una altra de més, tot connectat, els números
+  al seu lloc, 9 × 9 com a molt) sense repetir paraules dins de cada tanda,
+  i que es jugui tocant: escriure, canviar de sentit, esborrar, ◀ ▶, la
+  llista, la pista (que pregunta), les lletres equivocades, el rellotge que
+  no s'atura, desar i continuar, acabar-los (la taula pel temps), el
+  missatge per al grup, la pràctica i que hi capiga a 320 px.
 - `node scripts/prova-escacs.mjs` — les regles dels Escacs (comptant totes
   les partides possibles des de cinc posicions conegudes, l'enroc, al pas,
   coronar, el mat, l'ofegat i les taules), que la màquina vegi el mat i que

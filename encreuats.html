@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Els Mots Encreuats</title>
+<style>
+html,body{margin:0;height:100%;background:#101622;color:#fff;font-family:monospace;overflow:hidden}
+body{display:flex;align-items:flex-start;justify-content:center}
+#wrap{width:min(100vw,480px);height:100%;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#hud{flex:none;width:96%;display:flex;justify-content:space-between;align-items:center;padding:6px 0 4px;font-size:12px;gap:4px}
+#lider{flex:none;font-size:11px;color:#8fb8e8;padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:96%;min-height:14px}
+#barra{flex:none;width:96%;max-width:420px;display:flex;align-items:center;gap:6px;padding:1px 0 4px}
+#tema{flex:1 1 auto;min-width:0;font:bold 13px monospace;letter-spacing:.08em;color:#7fb4ff;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#barra button{flex:none;width:auto;height:26px;font-size:11px;padding:0 8px;color:#a8b8d0}
+#screen{flex:1 1 auto;min-height:0;width:96%;max-width:420px;display:flex;align-items:center;justify-content:center;position:relative}
+#avis{position:absolute;top:4px;left:50%;transform:translateX(-50%);max-width:92%;box-sizing:border-box;background:#e8eef6;color:#101622;font:bold 14px monospace;padding:9px 14px;border-radius:8px;
+  box-shadow:0 3px 12px rgba(0,0,0,.6);text-align:center;z-index:2;pointer-events:none;opacity:0;transition:opacity .15s}
+#avis.si{opacity:1}
+#pausa{display:none}
+#rec-pausa{display:none!important}
+#graella{display:grid;grid-template-columns:repeat(var(--cols,9),var(--c,32px));grid-template-rows:repeat(var(--files,9),var(--c,32px));gap:2px}
+.cel{box-sizing:border-box;border-radius:3px;position:relative;display:flex;align-items:center;justify-content:center;
+  font:bold calc(var(--c,32px)*.55) monospace;text-transform:uppercase;user-select:none;-webkit-user-select:none;touch-action:none}
+.cel.l{background:#e9eef5;color:#12202e;cursor:pointer}
+.cel.l i{position:absolute;left:2px;top:0;font:bold calc(var(--c,32px)*.27) monospace;color:#4a6a90;font-style:normal;line-height:1.1}
+.cel.l.par{background:#b9d6fb}
+.cel.l.sel{background:#ffd34d}
+.cel.l.dita{color:#1a5fbf}
+.cel.l.fet{color:#12202e}
+.cel.l.mal{color:#c0392b}
+.cel.l.feta{background:#cde8cf}
+.cel.l.feta.par{background:#b2dcb6}
+#pista{flex:none;width:96%;max-width:420px;display:flex;align-items:center;gap:6px;margin-top:6px;min-height:46px}
+#pista button{flex:none;width:34px;height:46px;font-size:16px}
+#def{flex:1 1 auto;min-width:0;background:#1b2638;border:1px solid #33465f;border-radius:6px;padding:5px 8px;font-size:13px;line-height:1.3;color:#e8eef6;min-height:34px;display:flex;align-items:center}
+#def b{color:#7fb4ff;margin-right:6px;white-space:nowrap}
+#teclat{flex:none;width:98%;max-width:480px;display:flex;flex-direction:column;gap:5px;margin-top:6px}
+#teclat div{display:flex;gap:4px;justify-content:center}
+button{font:bold 15px monospace;background:#232f40;color:#e8eef6;border:1px solid #3c4c62;border-radius:6px;height:46px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:0}
+#teclat button{flex:1 1 0;min-width:0;max-width:42px;height:46px;font-size:16px}
+#teclat button.ample{flex:1.7 1 0;max-width:70px;font-size:11px;color:#c8d4e4;background:#1c2634}
+/* la pista, a l'altra punta de l'esborrar i d'un altre color: costa 30 segons */
+#teclat #b-pista{background:#3a2c10;border-color:#8a6a24;color:#ffd77a}
+#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:18px;line-height:1.5;display:none;background:rgba(16,22,34,.97);border:1px solid #3c5a80;border-radius:10px;padding:14px 16px;width:88%;max-width:400px;max-height:90%;overflow:auto;box-sizing:border-box;z-index:5}
+#msg small{display:block;margin-top:6px;font-size:13px}
+#msg .bt{display:block;font:bold 15px monospace;text-decoration:none;border-radius:8px;padding:12px 14px;margin:12px auto 0;max-width:280px}
+#msg .reptes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+#msg .reptes a{font:13px monospace;color:#fff;text-decoration:none;background:#111;border:1px solid #777;border-radius:8px;padding:8px 12px;white-space:nowrap}
+#msg .llista{text-align:left;font-size:13px;line-height:1.35}
+#msg .llista h4{margin:10px 0 4px;color:#7fb4ff;font-size:13px;letter-spacing:.08em}
+#msg .llista a{display:block;color:#e8eef6;text-decoration:none;padding:4px 2px;border-bottom:1px solid #26344a}
+#msg .llista a.feta{color:#7a8a9e;text-decoration:line-through}
+#msg .llista a b{color:#7fb4ff}
+#msg .nadal{color:#ffb3a8;font-size:12px}
+#msg .sol{text-align:left;font-size:13px;margin:8px auto 0;max-width:320px}
+#msg .sol div{border-bottom:1px solid #26344a;padding:3px 0}
+#msg .sol b{color:#9ec8ff}
+small{flex:none;max-width:94%;font-size:11px;color:#aaa;text-align:center;padding:4px 0 6px}
+#back{background:transparent;border:1px solid #555;color:#aaa;font-size:12px;padding:4px 8px;border-radius:6px;font-family:monospace;cursor:pointer;white-space:nowrap;flex-shrink:0;width:auto;height:auto}
+/* el fons clar (el botó ◐ del marcador) */
+body.clar{background:#eef2f7;color:#16202c}
+body.clar #lider{color:#2a5a90}
+body.clar #tema{color:#1f5fae}
+body.clar #barra button{background:#fff;color:#3a4a60;border-color:#c4cede}
+body.clar .cel.l{background:#fff;box-shadow:0 0 0 1px #b8c4d4}
+body.clar .cel.l.par{background:#cfe2fb}
+body.clar .cel.l.sel{background:#ffd34d}
+body.clar .cel.l.feta{background:#d6f0d8}
+body.clar #def{background:#fff;border-color:#c4cede;color:#16202c}
+body.clar #def b{color:#1f5fae}
+body.clar #pista button,body.clar #teclat button{background:#dfe5ee;border-color:#c4cede;color:#16202c}
+body.clar #teclat button.ample{background:#cfd7e2;color:#24303e}
+body.clar #teclat #b-pista{background:#fbeac0;border-color:#d8b050;color:#6a4a08}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud"><button id="back" onclick="location.href='index.html'">← Tornar</button><span>TEMPS <b id="score">0:00</b></span><span>FETES <b id="fetes">0/8</b></span><span style="color:#ff0"><b id="best">—</b></span></div>
+  <div id="lider"></div>
+  <div id="barra"><button id="b-llista">DEFINICIONS</button><div id="tema">ELS MOTS ENCREUATS</div><button id="b-menu">MENÚ</button></div>
+  <div id="screen"><div id="graella"></div><div id="avis"></div><div id="pausa">PAUSA</div></div>
+  <div id="pista"><button id="b-ant" aria-label="La definició d'abans">◀</button><div id="def"></div><button id="b-seg" aria-label="La definició següent">▶</button></div>
+  <div id="teclat"></div>
+  <div id="msg"></div>
+  <small><b style="color:#ddd">Omple la graella amb les paraules de les definicions.</b> toca una casella i escriu</small>
+</div>
+<script src="records.js"></script>
+<script>
+
+// ===== SO =====
+let AC=null,MG=null;
+function aInit(){
+  if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.5;MG.connect(AC.destination)}catch(e){}
+}
+function tone(f,d,type='sine',vol=.2,slide=0,ret=0){
+  if(!AC)return;const t=AC.currentTime+ret,o=AC.createOscillator(),gn=AC.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.linearRampToValueAtTime(f+slide,t+d);
+  gn.gain.setValueAtTime(vol,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn);gn.connect(MG);o.start(t);o.stop(t+d+.02);
+}
+const so={
+  tecla(){aInit();tone(620,.035,'triangle',.06)},
+  treu(){aInit();tone(320,.04,'triangle',.05)},
+  mal(){aInit();tone(210,.2,'sawtooth',.07,-70)},
+  paraula(){aInit();[660,880].forEach((f,i)=>tone(f,.12,'triangle',.1,0,i*.07))},
+  pista(){aInit();tone(500,.15,'sine',.1,300)},
+  guanya(){aInit();[523,659,784,1047,1319].forEach((f,i)=>tone(f,.2,'triangle',.16,0,i*.09))},
+};
+
+// ===== LES PARAULES =====
+// Paraules corrents amb una definició escrita a mà (paraula|definició), com
+// les de L'Abecedari. Cada dia se n'agafen dotze i s'hi creuen les que hi
+// caben (vuit com a molt). Les respostes van sense accents, sense ç i amb la
+// l·l com a ll (CANÇÓ es posa CANCO), i al final s'ensenyen ben escrites.
+// Les definicions no poden deixar dubte entre un nom i un verb (vegeu la
+// regla de L'Abecedari al CLAUDE.md). Si se n'afegeixen, al final: canvien
+// les graelles dels dies que vénen, no les ja jugades (la partida desada
+// porta la graella).
+const BANC=`
+abella|Insecte que fa mel
+abric|Peça de roba gruixuda per sortir a l'hivern
+aigua|Líquid transparent que surt de l'aixeta
+alzina|Arbre de fulla sempre verda que fa glans
+ametlla|Fruit sec que porta el torró dur
+ànec|Ocell que neda a la bassa i fa «cuac»
+anell|Joia rodona que es porta al dit
+arbre|Planta gran, amb tronc i branques
+armari|Moble on es penja la roba
+arròs|Gra blanc que es fa servir per a la paella
+avi|El pare del pare o de la mare
+avió|Vola d'un aeroport a un altre amb passatgers
+aixeta|Es gira per fer sortir l'aigua de la pica
+ampolla|Recipient de vidre amb el coll estret
+alegria|Sentiment de qui està molt content
+agulla|Té un forat per passar-hi el fil
+all|Té grans, i a la boca fa pudor
+any|Té dotze mesos
+avellana|Fruit sec petit i rodó, de closca dura
+aranya|Teixeix una teranyina
+auto|Cotxe, dit de manera curta
+balena|El mamífer més gros del mar
+barca|Embarcació petita que es mou amb rems
+barret|Es porta al cap per tapar-se del sol
+bastó|Ajuda a caminar els que van coixos
+bolet|Es busca al bosc a la tardor
+bosc|Lloc ple d'arbres
+botiga|Lloc on es venen coses
+bressol|Llit d'un nadó, que es gronxa
+bruixa|Vola amb una escombra
+butaca|Seient còmode, amb braços
+bufanda|Es posa al coll quan fa fred
+bàsquet|Esport de cistella
+bandera|Tela de colors que oneja en un pal
+biberó|Ampolla amb tetina per al nadó
+bossa|Serveix per portar-hi la compra
+braç|Va de l'espatlla a la mà
+bany|Lloc de la casa amb la dutxa i el vàter
+cadira|Seient amb respatller i quatre potes
+calaix|Part d'un moble que s'estira per obrir-la
+calor|El que fa a l'agost
+cama|Va del maluc al peu
+camí|Per on es va a peu pel bosc
+campana|Sona a la torre de l'església
+canya|Serveix per pescar
+cargol|Porta la closca a sobre i deixa un rastre de bava
+carrer|Via de la ciutat, amb cases a banda i banda
+casa|On viu una família
+castell|Edifici amb torres i muralles
+cavall|Animal que galopa i es munta
+ceba|Fa plorar quan es talla
+cel|És blau quan fa bon temps
+cervesa|Beguda amb escuma feta d'ordi
+cirera|Fruita vermella i petita, amb pinyol
+clau|Obre el pany de la porta
+cotxe|Vehicle de quatre rodes
+cuina|On es fa el menjar
+cullera|Coberta per menjar la sopa
+conill|Animal d'orelles llargues que menja pastanagues
+cocodril|Rèptil de boca enorme que viu al riu
+camió|Vehicle gran per portar càrrega
+cassola|Recipient de terrissa per guisar
+catifa|Cobreix el terra del menjador
+coixí|On es recolza el cap al llit
+cortina|Tapa la finestra
+cabell|Creix al cap
+colze|Articulació del mig del braç
+cor|Batega dins del pit
+calçot|Ceba tendra que es menja amb salsa a la brasa
+caganer|Figura del pessebre que fa les seves necessitats
+cistella|De vímet, per portar-hi bolets
+corona|La porta el rei al cap
+cuiner|Fa el menjar en un restaurant
+cigró|Llegum rodó i groguenc
+carbassa|Hortalissa grossa i taronja
+castanya|Es menja torrada per Tots Sants
+dau|Cub amb punts de l'u al sis
+dent|Se'n renten tres vegades al dia
+diari|Es llegeix per saber les notícies
+dimarts|El dia de després de dilluns
+dinar|Àpat del migdia
+dofí|Mamífer marí molt llest, que salta
+drac|Bèstia que treu foc per la boca
+dutxa|Aigua que cau de dalt per rentar-se
+dijous|El dia de després de dimecres
+dit|N'hi ha cinc a cada mà
+diable|Té banyes i cua, i surt al correfoc
+desert|Lloc de sorra on gairebé no plou
+dolç|Com el sucre
+elefant|Animal amb trompa
+escala|Té graons per pujar
+escola|On van els nens a aprendre
+espasa|Arma de fulla llarga
+estiu|Estació de les vacances a la platja
+estrella|Brilla al cel de nit
+esquirol|Animal de cua grossa que menja pinyons
+església|Té campanar i s'hi diu missa
+esquena|La part del darrere del cos
+escombra|Serveix per netejar el terra
+enciam|Verdura de l'amanida
+espelma|Fa llum amb una flama
+estació|On s'agafa el tren
+esquí|Es fa a la neu, baixant per les pistes
+estany|Llac petit
+farina|Pols blanca per fer pa
+febrer|El mes més curt
+finestra|Obertura a la paret per on entra la llum
+flor|La rosa n'és una
+foc|Crema i escalfa
+formatge|Es fa amb llet quallada
+forquilla|Té pues per punxar el menjar
+fred|El que fa a l'hivern
+fruita|La poma, la pera o el préssec
+fum|Surt per la xemeneia
+fada|Té una vareta màgica
+farmàcia|On es compren els medicaments
+flauta|Instrument que es toca bufant
+formiga|Insecte petit que treballa en colla
+forn|On es cou el pa
+fuster|Treballa la fusta
+futbol|Esport d'onze contra onze
+fulla|N'hi ha moltes a cada branca
+fuet|Embotit prim i llarg de Vic
+gat|Animal que miola
+gegant|Figura altíssima de les festes
+gel|Aigua glaçada
+gerro|Hi posem les flors
+gos|Lladra i mou la cua
+granota|Salta i fa «rac»
+guant|Es posa a la mà quan fa fred
+guitarra|Instrument de sis cordes
+gallina|Pon ous
+genoll|Articulació del mig de la cama
+gener|El primer mes de l'any
+girafa|L'animal amb el coll més llarg
+globus|S'infla d'aire i vola
+got|Recipient per beure aigua
+groc|El color del limó
+guineu|Animal astut de cua peluda
+gralla|Instrument de vent de les colles de castellers
+herba|Cobreix els prats
+hivern|L'estació més freda
+home|Persona adulta que no és una dona
+hora|Té seixanta minuts
+hort|On es cullen tomàquets i enciams
+hospital|On es cura els malalts greus
+illa|Terra envoltada d'aigua
+jardí|Espai amb plantes al costat d'una casa
+joguina|Objecte per jugar
+juny|El mes de Sant Joan
+juliol|El mes de després de juny
+jersei|Peça de punt que abriga
+llapis|Escriu i es pot esborrar
+llet|La donen les vaques
+llibre|Té pàgines per llegir
+llit|On es dorm
+lluna|Surt de nit i té fases
+llop|Animal salvatge que udola
+llamp|Llum del cel durant una tempesta
+llum|Sense ella, no s'hi veu
+llengua|Es mou dins la boca per parlar
+llavi|N'hi ha dos a la boca
+lleó|El rei de la selva
+llentia|Llegum petit i rodó
+llibreta|Té fulls en blanc per escriure-hi
+llimona|Fruita groga i àcida
+maduixa|Fruita vermella amb els grans per fora
+mar|Aigua salada que toca la platja
+mare|Dona que té fills
+mel|La fan les abelles
+metge|Cura els malalts
+mirall|Hi veus la teva cara
+mitjó|Es posa al peu abans de la sabata
+moto|Vehicle de dues rodes, més ràpid que la bicicleta
+muntanya|Terreny molt alt
+museu|On s'exposen obres d'art
+música|Art dels sons
+mussol|Ocell de nit amb ulls grossos
+mico|Animal que s'enfila als arbres i menja plàtans
+mosca|Insecte molest que brunzeix
+maig|El mes de les flors
+matí|Part del dia abans del migdia
+mercat|On es compren fruites i verdures a les parades
+mestre|Ensenya a l'escola
+motxilla|Es porta a l'esquena
+mona|Pastís que el padrí regala per Pasqua
+meló|Fruita grossa d'estiu, de pell verda
+mandarina|Fruita petita, taronja i fàcil de pelar
+nas|Serveix per olorar
+neu|Cau blanca a l'hivern
+nit|Quan no hi ha sol
+núvol|Taca blanca al cel que pot portar pluja
+nadal|Festa del 25 de desembre
+nevera|Electrodomèstic que conserva el menjar fred
+nen|Persona petita
+nedar|Moure's dins l'aigua
+oca|Ocell de granja de coll llarg
+ocell|Animal amb plomes i bec
+oli|Líquid daurat per amanir
+orella|Serveix per sentir-hi
+ovella|Animal que dona llana
+olla|Recipient per bullir l'escudella
+onada|Arriba a la platja fent escuma
+octubre|El desè mes de l'any
+pagès|Treballa la terra
+pallasso|Fa riure al circ
+paraigua|S'obre quan plou
+pastís|Dolç d'aniversari amb espelmes
+patata|Tubercle per fer truita
+peix|Neda i té escates
+pera|Fruita en forma de gota
+pilota|Es xuta al futbol
+pinya|Fruita amb una corona de fulles
+platja|Sorra a la vora del mar
+ploma|L'ocell en té moltes
+pluja|Aigua que cau dels núvols
+poma|Fruita que va mossegar la Blancaneu
+pont|Passa per sobre d'un riu
+porta|S'obre per entrar
+porc|Animal del qual s'aprofita tot
+pou|Forat fondo per treure aigua
+préssec|Fruita de pell vellutada
+plat|S'hi serveix el menjar
+plàtan|Fruita llarga i groga
+pernil|Cuixa de porc salada i curada
+pastor|Guarda el ramat
+pirata|Navega buscant tresors
+piano|Instrument de tecles blanques i negres
+pissarra|S'hi escriu amb guix
+policia|Posa multes i persegueix els lladres
+peu|Part del cos on es posa la sabata
+panxa|On va a parar el menjar
+pingüí|Ocell que no vola i viu al gel
+papallona|Insecte de colors que abans era una eruga
+porró|Per beure vi a raig
+pebrot|Hortalissa verda o vermella
+pastanaga|Hortalissa taronja i llarga
+primavera|Estació en què floreixen els arbres
+quadre|Pintura penjada a la paret
+queixal|Dent del fons de la boca
+ratolí|Animal petit que menja formatge
+regal|El que es fa per l'aniversari
+rellotge|Diu l'hora
+riu|Aigua que corre cap al mar
+roba|El que portem posat
+roca|Pedra molt grossa
+rosa|Flor de Sant Jordi
+rei|Porta corona i mana al regne
+reina|La dona del rei
+raïm|Fruita de la vinya, en grans
+ruc|Ase, l'animal que porta càrrega
+raqueta|Serveix per jugar a tennis
+sabata|Calçat
+sal|Dona gust al menjar
+sabó|Fa escuma per rentar-se
+serp|Animal sense potes que s'arrossega
+sol|Ens dona llum de dia
+sopa|Plat calent que es menja amb cullera
+sorra|N'hi ha a la platja
+sostre|La part de dalt d'una habitació
+sardana|Dansa catalana en rotllana
+setmana|Té set dies
+síndria|Fruita grossa, vermella per dins i amb pipes negres
+sirena|Meitat dona i meitat peix
+sofà|Seient per a dues o tres persones
+taula|Moble on es menja
+tassa|S'hi beu el cafè amb llet
+teulada|Tapa la casa per dalt
+tigre|Gat gros amb ratlles
+tomàquet|Es refrega al pa
+tren|Va per les vies
+tió|Tronc que es fa cagar per Nadal
+tortuga|Animal lent amb closca
+tisores|Serveixen per retallar
+taronja|Fruita de la qual es fa suc per esmorzar
+tardor|Estació en què cauen les fulles
+tresor|El busquen els pirates
+tambor|Instrument que es toca amb baquetes
+tempesta|Pluja forta amb llamps i trons
+torró|Dolç de Nadal fet d'ametlla
+torre|Construcció alta i estreta
+tovalló|Per eixugar-se la boca a taula
+ull|Serveix per veure-hi
+ungla|Creix a la punta dels dits
+vaca|Animal que dona llet i fa «muu»
+vaixell|Navega pel mar
+vent|Aire que bufa
+vinya|On creix el raïm
+violí|Instrument de corda que es toca amb arquet
+volcà|Muntanya que treu lava
+vermell|El color de la sang
+verd|El color de l'herba
+vidre|Material transparent de les finestres
+xocolata|Dolç fet de cacau
+xai|Cria de l'ovella
+xemeneia|Per on surt el fum
+xarop|Medicament dolç per a la tos
+zebra|Animal africà a ratlles blanques i negres
+ballar|Moure's al ritme de la música
+cantar|Fer sonar la veu amb una cançó
+córrer|Anar molt de pressa a peu
+dormir|Passar la nit al llit amb els ulls tancats
+llegir|Passar els ulls per les lletres d'un llibre
+riure|Fer «ha, ha, ha»
+plorar|Treure llàgrimes
+saltar|Aixecar-se de terra d'un bot
+escriure|Posar paraules en un paper
+cuinar|Preparar el menjar
+pintar|Posar color amb un pinzell
+cosir|Ajuntar roba amb fil i agulla
+volar|Anar per l'aire
+xiular|Fer sonar l'aire entre els llavis
+menjar|Posar-se aliments a la boca
+beure|Prendre aigua o un altre líquid
+caminar|Anar a peu
+cridar|Parlar molt fort
+jugar|Divertir-se amb una joguina
+pescar|Treure peixos de l'aigua
+nevar|Caure neu
+ploure|Caure aigua dels núvols
+somiar|Veure coses mentre dorms
+comprar|Pagar per tenir una cosa
+petit|De poca mida
+calent|Que crema
+salat|Amb molta sal
+lent|Que va a poc a poc
+ràpid|Que va molt de pressa
+feliç|Molt content
+trist|Que té ganes de plorar
+vell|Que té molts anys
+buit|Que no té res a dins
+ple|Que no hi cap res més
+alt|Que fa molta alçada
+gras|Que té molt de greix
+fosc|Sense llum
+net|Que no té brutícia
+mullat|Ple d'aigua
+valent|Que no té por
+mandrós|Que no té ganes de treballar
+cansat|Que necessita descansar
+blau|El color del mar
+blanc|El color de la neu
+negre|El color del carbó
+lila|El color de les violetes
+gris|El color dels núvols de pluja
+abril|El quart mes de l'any
+agost|El mes de les vacances
+març|El tercer mes de l'any
+novembre|El mes de Tots Sants
+desembre|El mes de Nadal
+diumenge|L'últim dia de la setmana
+dissabte|El dia de abans de diumenge
+dilluns|El primer dia de la setmana
+divendres|El dia de abans de dissabte
+tarda|Part del dia després de dinar
+migdia|Les dotze del dia
+sopar|Àpat del vespre
+esmorzar|Àpat del matí
+croqueta|Es fa amb beixamel i es fregeix
+truita|Es fa amb ous batuts
+amanida|Plat d'enciam, tomàquet i ceba
+canelons|Pasta enrotllada que es menja per Sant Esteve
+escudella|Sopa de Nadal amb galets
+galets|Pasta en forma de cargol de l'escudella
+panellet|Dolç de massapà de Tots Sants
+botifarra|Embotit que es fa a la brasa amb mongetes
+mongeta|Llegum blanc que acompanya la botifarra
+coca|Es menja per Sant Joan, amb fruita confitada
+gelat|Postres fredes que es llepen
+caramel|Llaminadura dura i dolça
+galeta|Dolç sec i rodó que es suca a la llet
+sucre|Fa dolç el cafè
+cafè|Beguda negra que desperta
+suc|Es fa espremant fruita
+forner|Fa el pa
+pescador|Treu peixos del mar
+carter|Porta les cartes
+pintor|Pinta quadres o parets
+pilot|Condueix un avió
+bomber|Apaga els incendis
+dentista|Cura les dents
+infermer|Ajuda el metge a l'hospital
+cambrer|Serveix les taules al bar
+perruquer|Talla els cabells
+rellotger|Arregla rellotges
+sabater|Arregla sabates
+enxaneta|El nen o la nena que corona el castell
+tortell|Dolç de Reis amb fava
+fava|Llegum que, si et surt al tortell, pagues
+reis|Porten regals la nit del 5 de gener
+pessebre|Representació del naixement de Jesús
+estel|Joguina que vola lligada a un fil
+patinet|Joguina amb dues rodes i manillar
+nina|Joguina en forma de persona
+trompa|Nas llarg de l'elefant
+bec|Boca dura dels ocells
+cua|El gos la mou quan està content
+ala|Els ocells en tenen dues
+banya|Els bous en tenen dues
+pota|La taula en té quatre
+closca|Coberta dura de l'ou
+niu|Casa dels ocells
+cova|Forat gran a la muntanya
+roure|Arbre de fusta forta que fa glans
+olivera|Arbre que fa olives
+ciutat|Lloc on viu molta gent
+poble|Més petit que una ciutat
+plaça|Espai obert al mig del poble
+mapa|Dibuix d'un territori
+brúixola|Sempre assenyala el nord
+vela|Fa anar el vaixell amb el vent
+rem|Es fa servir per moure la barca
+port|On amarren els vaixells
+far|Torre amb llum que guia els vaixells
+onze|Deu i u
+dotze|Els mesos de l'any
+cent|Deu vegades deu
+mil|Deu vegades cent
+tres|Dos i u
+quatre|Dos i dos
+cinc|Els dits d'una mà
+set|Sis i u
+vuit|Quatre i quatre
+nou|Tres vegades tres
+deu|Els dits de les dues mans
+festa|Celebració amb música i ball
+ball|Es fa a la festa major
+cançó|Música amb lletra
+poema|Text escrit en versos
+conte|Història que comença «Una vegada...»
+carta|S'envia per correu dins d'un sobre
+segell|S'enganxa al sobre
+sobre|Hi va la carta
+telèfon|Serveix per trucar
+ràdio|Aparell per escoltar notícies i música
+televisió|Aparell per mirar pel·lícules a casa
+ordinador|Té pantalla, teclat i ratolí
+pantalla|On es veu la imatge
+teclat|Té moltes tecles
+foto|Imatge feta amb una càmera
+cine|On es veuen pel·lícules en una pantalla gran
+teatre|On s'hi fan obres amb actors
+circ|Hi ha pallassos i equilibristes
+fira|Hi ha atraccions i cavallets
+gronxador|Es mou endavant i enrere al parc
+tobogan|Per baixar lliscant al parc
+sorral|Lloc del parc ple de sorra per jugar-hi
+neula|Galeta enrotllada que es menja amb el torró
+somni|El que veus mentre dorms
+por|El que fa la foscor a alguns nens
+amic|Algú amb qui t'agrada estar
+veí|Viu a la casa del costat
+germà|Fill dels mateixos pares
+oncle|El germà del pare o de la mare
+cosí|El fill de l'oncle
+padrí|Regala la mona de Pasqua
+`.trim().split('\n').map(l=>{const i=l.indexOf('|');return{be:l.slice(0,i),d:l.slice(i+1)}});
+const pla=s=>s.toLowerCase().replace(/l·l/g,'ll').replace(/·/g,'').replace(/[àá]/g,'a').replace(/[èé]/g,'e').replace(/[íïì]/g,'i').replace(/[òó]/g,'o').replace(/[úüù]/g,'u').replace(/ç/g,'c');
+BANC.forEach(b=>b.w=pla(b.be));
+
+// ===== LES REGLES =====
+// ==REGLES==
+const MAXF=9,MAXC=9,PARAULES=8,CANDIDATS=12;
+function hashText(s){
+  let h=1779033703^s.length;
+  for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+  h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);
+  return (h^h>>>16)>>>0;
+}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function barreja(llista,r){const o=llista.slice();for(let i=o.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o}
+// Uns mots encreuats que es fan sols (com a La Rotllana): la primera paraula,
+// i cada una de les altres s'hi creua per una lletra que ja hi és. Cap lletra
+// no pot tocar de costat una altra paraula, que si no se'n llegirien
+// d'inexistents. Es prova quaranta vegades i es queda la que en posa més, es
+// creua més i ocupa menys, sense passar de 9 × 9.
+function disposa(ps,maxim,rng){
+  let millor=null;
+  for(let intent=0;intent<40;intent++){
+    const cel=new Map(),k=(f,c)=>(f+50)*1000+(c+50);
+    const col=[];
+    const posa=(p,f,c,d)=>{for(let i=0;i<p.w.length;i++){const kk=k(f+(d?i:0),c+(d?0:i));const o=cel.get(kk)||{l:p.w[i],h:0,v:0};o[d?'v':'h']=1;cel.set(kk,o)}col.push({p,f,c,d})};
+    const creua=(w,f,c,d)=>{
+      if(cel.has(k(f-(d?1:0),c-(d?0:1)))||cel.has(k(f+(d?w.length:0),c+(d?0:w.length))))return -1;
+      let n=0;
+      for(let i=0;i<w.length;i++){
+        const ff=f+(d?i:0),cc=c+(d?0:i),o=cel.get(k(ff,cc));
+        if(o){if(o.l!==w[i]||o[d?'v':'h'])return -1;n++}
+        else if(d?(cel.has(k(ff,cc-1))||cel.has(k(ff,cc+1))):(cel.has(k(ff-1,cc))||cel.has(k(ff+1,cc))))return -1;
+      }
+      return n>0&&n<w.length?n:-1;
+    };
+    const ordre=ps.map(p=>[p,rng()]).sort((a,b)=>(intent<20?b[0].w.length-a[0].w.length:0)||a[1]-b[1]).map(a=>a[0]);
+    const d0=intent%2;
+    posa(ordre[0],0,0,d0);
+    let f0=0,f1=d0?ordre[0].w.length-1:0,c0=0,c1=d0?0:ordre[0].w.length-1;
+    for(const p of ordre.slice(1)){
+      if(col.length>=maxim)break;
+      const w=p.w;let bo=null;
+      for(const [kk,o] of cel){
+        const ff=Math.floor(kk/1000)-50,cc=kk%1000-50;
+        for(let i=0;i<w.length;i++){
+          if(w[i]!==o.l)continue;
+          for(const d of [0,1]){
+            if(o[d?'v':'h'])continue;
+            const f=d?ff-i:ff,cg=d?cc:cc-i,n=creua(w,f,cg,d);
+            if(n<0)continue;
+            const nf0=Math.min(f0,f),nf1=Math.max(f1,f+(d?w.length-1:0)),nc0=Math.min(c0,cg),nc1=Math.max(c1,cg+(d?0:w.length-1));
+            const hh=nf1-nf0+1,ww=nc1-nc0+1;
+            if(hh>MAXF||ww>MAXC)continue;
+            const s=n*3-hh*ww/10+rng();
+            if(!bo||s>bo.s)bo={f,c:cg,d,s,nf0,nf1,nc0,nc1};
+          }
+        }
+      }
+      if(!bo)continue;
+      posa(p,bo.f,bo.c,bo.d);f0=bo.nf0;f1=bo.nf1;c0=bo.nc0;c1=bo.nc1;
+    }
+    let creus=0;for(const o of cel.values())if(o.h&&o.v)creus++;
+    const sc=col.length*100+creus*20-(f1-f0+1)*(c1-c0+1);
+    if(!millor||sc>millor.sc)millor={sc,col:col.map(x=>({...x,f:x.f-f0,c:x.c-c0})),files:f1-f0+1,cols:c1-c0+1};
+  }
+  return millor;
+}
+// Les paraules de cada dia: el banc barrejat per tandes (no se'n repeteix
+// cap fins que no han sortit totes), dotze per dia.
+const DIES_TANDA=Math.floor(BANC.length/CANDIDATS);
+// La graella del dia n (o d'una pràctica, amb una altra llavor): les
+// paraules, amb la seva posició, el sentit (d: 0 horitzontal, 1 vertical),
+// el número i la definició
+function graellaDe(ps,llavor){
+  const g=disposa(ps,PARAULES,mulberry(hashText(llavor)));
+  // els números, per ordre de lectura: cada casella on comença una paraula
+  const inicis=[...new Set(g.col.map(x=>x.f*100+x.c))].sort((a,b)=>a-b);
+  const ws=g.col.map(x=>({w:x.p.w,be:x.p.be,d:x.p.d,f:x.f,c:x.c,h:x.d,n:inicis.indexOf(x.f*100+x.c)+1}))
+    .sort((a,b)=>a.h-b.h||a.n-b.n);
+  return{files:g.files,cols:g.cols,ws};
+}
+function graellaDia(n){
+  const t=Math.floor((n-1)/DIES_TANDA),i=(n-1)%DIES_TANDA;
+  const o=barreja(BANC,mulberry(hashText('ENCREUATS-'+t)));
+  return graellaDe(o.slice(i*CANDIDATS,(i+1)*CANDIDATS),'ENCREUATS-DIA-'+n);
+}
+// El temps que es desa a la taula: 3.600 menys els segons (com la Sopa), i
+// cada pista en suma 30
+const MAX_SEGONS=3600,PENA_PISTA=30;
+const puntsDe=s=>Math.max(1,MAX_SEGONS-Math.round(s));
+// ==FI REGLES==
+
+// ===== EL DIA =====
+const JOC='encreuats',taulaDia=d=>JOC+'_dia/'+d;
+const mmss=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+Records.formata(JOC+'_dia',p=>mmss(MAX_SEGONS-p));
+function diaAvui(){
+  try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date())}
+  catch(e){return new Date().toISOString().slice(0,10)}
+}
+// el primer, el #1, és el del 22 de desembre del 2026
+const numeroDe=d=>Math.round((Date.parse(d+'T12:00:00Z')-Date.parse('2026-12-22T12:00:00Z'))/864e5)+1;
+const nomDia=d=>{const[a,m,dd]=d.split('-');return Number(dd)+'/'+Number(m)+'/'+a};
+const esNadal=d=>d>='2026-12-01'&&d<='2026-12-24';
+const llegeix=(k,def)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}};
+const desa=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+
+// ===== LA PARTIDA =====
+// P porta la graella sencera (així la partida desada no canvia mai, encara
+// que s'afegeixin paraules al banc), el que has escrit (ll: casella → lletra),
+// les caselles destapades amb pistes i el temps.
+let P=null,G=null,mode='dia',dia='',numero=0,paused=false,sel=null,pistaT=0;
+const clauCel=(f,c)=>f*100+c;
+const novaP=(m,g)=>({v:1,mode:m,dia,n:numero,g,ll:{},dest:[],pistes:0,temps:0,t:0,comencada:false,fi:false,nou:false});
+const clau=()=>mode==='dia'?'encreuats-'+P.dia:'encreuats-practica';
+// El rellotge no s'atura mai, com a la Sopa: ni amb el menú obert, ni si surts
+// de l'app, ni tancant-la (en tornar se suma el temps que ha estat tancada)
+const corrent=()=>!!(P&&P.comencada&&!P.fi);
+function desaP(){if(P){P.t=corrent()?Date.now():0;desa(clau(),P)}}
+function treuFora(){if(P&&P.t&&!P.fi)P.temps+=Math.max(0,(Date.now()-P.t)/1000)}
+let stats=llegeix('encreuats-stats',{jugades:0,ratxa:0,millor:0,ultim:'',rapid:0});
+
+// el mapa de caselles: cada una, la seva lletra i les paraules on és
+function carregaG(){
+  const g=P.g,cel=new Map();
+  g.ws.forEach((w,i)=>{for(let k=0;k<w.w.length;k++){const f=w.f+(w.h?k:0),c=w.c+(w.h?0:k),kk=clauCel(f,c);
+    const o=cel.get(kk)||{f,c,l:w.w[k],ws:[]};o.ws[w.h]=i;cel.set(kk,o)}});
+  G={...g,cel};
+}
+function obreDia(){
+  mode='dia';dia=diaAvui();numero=numeroDe(dia);
+  const d=llegeix('encreuats-'+dia,null);
+  if(d&&d.v===1&&d.n===numero){P=d;treuFora()}else P=novaP('dia',graellaDia(numero));
+  P.comencada=true;carregaG();triaPrimera();desaP();hideMsg();construeix();pintaLider();
+  if(P.fi)finalPartida();
+}
+function obrePractica(nova){
+  mode='practica';dia=diaAvui();numero=numeroDe(dia);
+  const d=llegeix('encreuats-practica',null);
+  if(!nova&&d&&d.v===1&&!d.fi){P=d;treuFora()}
+  else{
+    // dotze paraules a l'atzar que no siguin les d'avui
+    const avui=new Set(graellaDia(numero).ws.map(w=>w.w));
+    const ps=barreja(BANC.filter(b=>!avui.has(b.w)),Math.random).slice(0,CANDIDATS);
+    P=novaP('practica',graellaDe(ps,'PRACTICA-'+Math.random()));
+  }
+  P.comencada=true;carregaG();triaPrimera();desaP();hideMsg();construeix();pintaLider();
+}
+const jugant=()=>P&&G&&!P.fi&&$('msg').style.display!=='block';
+// la primera paraula que encara no és feta
+function triaPrimera(){
+  const i=G.ws.findIndex((w,i)=>!feta(i));
+  const w=G.ws[i<0?0:i];sel={f:w.f,c:w.c,h:w.h};
+  const b=buidaDe(i<0?0:i);if(b)sel={f:b.f,c:b.c,h:w.h};
+}
+const cel=(f,c)=>G.cel.get(clauCel(f,c));
+const lletraDe=(f,c)=>P.ll[clauCel(f,c)]||'';
+const destapada=(f,c)=>P.dest.includes(clauCel(f,c));
+const casellesDe=i=>{const w=G.ws[i];return Array.from({length:w.w.length},(_,k)=>({f:w.f+(w.h?k:0),c:w.c+(w.h?0:k),l:w.w[k]}))};
+// una paraula és feta quan totes les seves lletres hi són i són bones
+const feta=i=>casellesDe(i).every(x=>lletraDe(x.f,x.c)===x.l);
+const buidaDe=i=>casellesDe(i).find(x=>!lletraDe(x.f,x.c));
+const paraulaSel=()=>{const o=sel&&cel(sel.f,sel.c);if(!o)return -1;return o.ws[sel.h]!==undefined?o.ws[sel.h]:o.ws[1-sel.h]};
+
+// ===== ESCRIURE =====
+function toca(f,c){
+  const o=cel(f,c);if(!o||!jugant())return;
+  if(sel&&sel.f===f&&sel.c===c){if(o.ws[1-sel.h]!==undefined)sel.h=1-sel.h}
+  else{const h0=sel?sel.h:0;sel={f,c,h:o.ws[h0]!==undefined?h0:1-h0}}
+  so.tecla();pinta();
+}
+function lletra(l){
+  if(!jugant()||!sel)return;
+  const i=paraulaSel();if(i<0)return;sel.h=G.ws[i].h;
+  if(!destapada(sel.f,sel.c)){P.ll[clauCel(sel.f,sel.c)]=l;so.tecla()}
+  const ara=feta(i);
+  // a la següent casella de la paraula (la primera buida, si n'hi ha)
+  const cs=casellesDe(i),k=cs.findIndex(x=>x.f===sel.f&&x.c===sel.c);
+  let seg=cs.slice(k+1).find(x=>!lletraDe(x.f,x.c))||cs.slice(0,k).find(x=>!lletraDe(x.f,x.c));
+  if(!seg&&k<cs.length-1)seg=cs[k+1];
+  if(ara){so.paraula();seg=null;
+    // feta: a la següent que encara no ho és
+    const j=[...G.ws.keys()].map(x=>(i+1+x)%G.ws.length).find(x=>!feta(x));
+    if(j!==undefined){const b=buidaDe(j)||casellesDe(j)[0];sel={f:b.f,c:b.c,h:G.ws[j].h}}
+  }
+  if(seg)sel={f:seg.f,c:seg.c,h:G.ws[i].h};
+  desaP();pinta();comprova();
+}
+function esborra(){
+  if(!jugant()||!sel)return;
+  const i=paraulaSel();if(i<0)return;
+  const kk=clauCel(sel.f,sel.c);
+  if(P.ll[kk]&&!destapada(sel.f,sel.c)){delete P.ll[kk]}
+  else{
+    // si és buida, enrere i s'esborra la d'abans
+    const cs=casellesDe(i),k=cs.findIndex(x=>x.f===sel.f&&x.c===sel.c);
+    if(k>0){const a=cs[k-1];sel={f:a.f,c:a.c,h:G.ws[i].h};if(!destapada(a.f,a.c))delete P.ll[clauCel(a.f,a.c)]}
+  }
+  so.treu();desaP();pinta();
+}
+function mouParaula(dir){
+  if(!jugant())return;
+  const n=G.ws.length,i=paraulaSel();
+  const j=((i<0?0:i)+dir+n)%n,b=buidaDe(j)||casellesDe(j)[0];
+  sel={f:b.f,c:b.c,h:G.ws[j].h};so.tecla();pinta();
+}
+// PISTA: destapa la casella triada (+30 s). Pregunta abans: és a tocar del
+// teclat, i un toc sense voler costaria mig minut
+function pista(){
+  if(!jugant()||!sel)return;
+  let x={f:sel.f,c:sel.c};
+  if(destapada(x.f,x.c)||lletraDe(x.f,x.c)===cel(x.f,x.c).l){
+    const i=paraulaSel(),b=casellesDe(i).find(y=>lletraDe(y.f,y.c)!==y.l);
+    if(!b){avisa('Aquesta paraula ja és bona');return}
+    x=b;
+  }
+  if(Date.now()-pistaT>3000){pistaT=Date.now();const b=$('b-pista');b.textContent='SEGUR? +30 s';setTimeout(()=>{if(b)b.textContent='💡 PISTA'},3000);return}
+  pistaT=0;$('b-pista').textContent='💡 PISTA';
+  const kk=clauCel(x.f,x.c);P.ll[kk]=cel(x.f,x.c).l;P.dest.push(kk);P.pistes++;P.temps+=PENA_PISTA;
+  sel={f:x.f,c:x.c,h:sel.h};
+  so.pista();avisa('+30 segons');desaP();pinta();comprova();
+}
+// Plena: si tot és bo, s'ha acabat; si no, diu quantes lletres no hi van
+function comprova(){
+  if(P.fi)return;
+  const totes=[...G.cel.values()];
+  if(totes.some(o=>!lletraDe(o.f,o.c)))return;
+  const mal=totes.filter(o=>lletraDe(o.f,o.c)!==o.l).length;
+  if(mal){avisa(mal===1?'Hi ha 1 lletra que no hi va':'Hi ha '+mal+' lletres que no hi van');so.mal();return}
+  P.fi=true;
+  if(mode==='dia'){P.nou=true;apuntaStats()}
+  desaP();pinta();so.guanya();
+  setTimeout(finalPartida,1200);
+}
+
+// ===== LA PANTALLA =====
+const $=id=>document.getElementById(id);
+function construeix(){
+  const gr=$('graella');gr.innerHTML='';
+  gr.style.setProperty('--cols',G.cols);gr.style.setProperty('--files',G.files);
+  const nums={};G.ws.forEach(w=>nums[clauCel(w.f,w.c)]=w.n);
+  for(let f=0;f<G.files;f++)for(let c=0;c<G.cols;c++){
+    const d=document.createElement('div');const o=cel(f,c);
+    d.className='cel'+(o?' l':'');d.dataset.f=f;d.dataset.c=c;
+    if(o){const n=nums[clauCel(f,c)];if(n){const i=document.createElement('i');i.textContent=n;d.appendChild(i)}d.appendChild(document.createElement('span'))}
+    gr.appendChild(d);
+  }
+  mida();pinta();
+}
+function mida(){
+  if(!G)return;
+  const s=$('screen').getBoundingClientRect();
+  const c=Math.max(20,Math.floor(Math.min((s.width-2*(G.cols-1)-4)/G.cols,(s.height-2*(G.files-1)-4)/G.files,46)));
+  $('graella').style.setProperty('--c',c+'px');
+}
+addEventListener('resize',mida);
+function pinta(){
+  if(!P||!G)return;
+  const i=paraulaSel(),dins=new Set(i>=0?casellesDe(i).map(x=>clauCel(x.f,x.c)):[]);
+  const fetes=new Set();G.ws.forEach((w,j)=>{if(feta(j))casellesDe(j).forEach(x=>fetes.add(clauCel(x.f,x.c)))});
+  for(const d of $('graella').children){
+    const f=+d.dataset.f,c=+d.dataset.c,o=cel(f,c);if(!o)continue;
+    const kk=clauCel(f,c),l=lletraDe(f,c),sp=d.querySelector('span');
+    if(sp.textContent!==l)sp.textContent=l;
+    d.className='cel l'+(fetes.has(kk)?' feta':'')+(dins.has(kk)?' par':'')+(sel&&sel.f===f&&sel.c===c&&!P.fi?' sel':'')+(destapada(f,c)?' dita':'');
+  }
+  if(i>=0){const w=G.ws[i];$('def').innerHTML='<b>'+w.n+(w.h?' ↓':' →')+'</b><span>'+esc(w.d)+' ('+w.w.length+')</span>'}
+  updateHUD();
+}
+const esc=t=>String(t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+$('graella').addEventListener('pointerdown',ev=>{const d=ev.target.closest('.cel.l');if(!d)return;ev.preventDefault();aInit();toca(+d.dataset.f,+d.dataset.c)});
+// el teclat (sense ç: les respostes no en porten), la pista a l'esquerra i esborrar a la dreta
+['qwertyuiop','asdfghjkl','<zxcvbnm>'].forEach(fl=>{
+  const d=document.createElement('div');
+  for(const l of fl){
+    const b=document.createElement('button');
+    if(l==='<'){b.className='ample';b.id='b-pista';b.textContent='💡 PISTA'}
+    else if(l==='>'){b.className='ample';b.id='b-esborra';b.textContent='⌫';b.style.fontSize='18px';b.setAttribute('aria-label','Esborra')}
+    else{b.dataset.l=l;b.textContent=l.toUpperCase()}
+    d.appendChild(b);
+  }
+  $('teclat').appendChild(d);
+});
+$('teclat').addEventListener('pointerdown',ev=>{
+  const b=ev.target.closest('button');if(!b)return;ev.preventDefault();aInit();
+  if(b.dataset.l)lletra(b.dataset.l);else if(b.id==='b-esborra')esborra();else if(b.id==='b-pista')pista();
+});
+$('b-ant').addEventListener('pointerdown',ev=>{ev.preventDefault();aInit();mouParaula(-1)});
+$('b-seg').addEventListener('pointerdown',ev=>{ev.preventDefault();aInit();mouParaula(1)});
+$('def').addEventListener('pointerdown',ev=>{ev.preventDefault();aInit();if(sel&&jugant()){const o=cel(sel.f,sel.c);if(o&&o.ws[1-sel.h]!==undefined){sel.h=1-sel.h;pinta()}}});
+$('b-menu').addEventListener('pointerdown',ev=>{ev.preventDefault();aInit();menu()});
+$('b-llista').addEventListener('pointerdown',ev=>{ev.preventDefault();aInit();if(P&&G&&!P.fi)llista()});
+let avisT=null;
+function avisa(t){const a=$('avis');a.textContent=t;a.classList.add('si');clearTimeout(avisT);avisT=setTimeout(()=>a.classList.remove('si'),2200)}
+// totes les definicions, i tocant-ne una hi vas
+function llista(){
+  const fila=(w,i)=>'<a href="#" data-i="'+i+'" class="'+(feta(i)?'feta':'')+'"><b>'+w.n+'.</b> '+esc(w.d)+' ('+w.w.length+')</a>';
+  msg('<div class="llista"><h4>→ HORITZONTALS</h4>'+G.ws.map((w,i)=>w.h?'':fila(w,i)).join('')+
+    '<h4>↓ VERTICALS</h4>'+G.ws.map((w,i)=>w.h?fila(w,i):'').join('')+'</div>'+
+    '<a href="#" id="l-tanca" style="display:block;margin-top:12px;font:12px monospace;color:#8fb8e8">tanca</a>');
+  potTancar=true;
+  document.querySelectorAll('#msg .llista a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();hideMsg();
+    const j=+a.dataset.i,b=buidaDe(j)||casellesDe(j)[0];sel={f:b.f,c:b.c,h:G.ws[j].h};pinta()}));
+  enllac('l-tanca',hideMsg);
+}
+
+// ===== EL MENU =====
+function menu(){
+  desaP();
+  dia=diaAvui();numero=numeroDe(dia);
+  const d=llegeix('encreuats-'+dia,null),pr=llegeix('encreuats-practica',null);
+  const bt=(id,t,c,sub)=>'<a href="#" class="bt" id="'+id+'" style="'+c+'">'+t+'</a>'+(sub?'<small style="color:#a8b8d0;margin-top:2px">'+sub+'</small>':'');
+  const gris='color:#e8eef6;background:#1c2634;border:1px solid #3c4c62';
+  msg('<div style="color:#7fb4ff;letter-spacing:.1em">ELS MOTS ENCREUATS</div>'+
+    (esNadal(dia)?'<small class="nadal">🎄 És un joc nou i no compta per al concurs de Nadal</small>':'')+
+    '<small>Cada dia, uns mots encreuats petits, els mateixos per a tothom. Toca una casella i escriu la paraula de la definició; tocant-la un altre cop, canvies de sentit (→ o ↓).</small>'+
+    '<small style="color:#c8d4e4">Sense accents: CANÇÓ s\'escriu CANCO. Les paraules bones es posen verdes. 💡 PISTA destapa una lletra i suma 30 segons. <b style="color:#ffd77a">El rellotge no s\'atura</b>, ni si surts de l\'app.</small>'+
+    (d&&d.fi?bt('m-dia','☀ ELS D\'AVUI: '+mmss(d.temps),'color:#cfe0f8;background:#14202e;border:1px solid #3c5a80','#'+numero+' · demà n\'hi haurà uns altres')
+      :bt('m-dia',d&&d.comencada?'☀ CONTINUA ELS D\'AVUI':'☀ ELS MOTS ENCREUATS D\'AVUI ▸','color:#0e1626;background:#7fb4ff','#'+numero+' · '+nomDia(dia)+' · iguals per a tothom'))+
+    (pr&&!pr.fi&&pr.comencada?bt('m-cont','CONTINUA LA PRÀCTICA',gris,'porta '+mmss(pr.temps)):'')+
+    bt('m-prac','PRÀCTICA: UNS ALTRES',gris,'no compta per a res')+
+    '<small style="color:#7a8a9e;margin-top:12px">Els d\'avui van a la taula pel temps: com menys, millor.</small>');
+  enllac('m-dia',obreDia);enllac('m-cont',()=>obrePractica(false));enllac('m-prac',()=>obrePractica(true));
+}
+function enllac(id,fn){const a=document.getElementById(id);if(a)a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();aInit();fn()})}
+
+// ===== EL FINAL =====
+function apuntaStats(){
+  if(stats.ultim===P.dia)return;
+  const ahir=new Date(Date.parse(P.dia+'T12:00:00Z')-864e5).toISOString().slice(0,10);
+  stats.jugades++;stats.ratxa=stats.ultim===ahir?stats.ratxa+1:1;stats.millor=Math.max(stats.millor,stats.ratxa);
+  stats.rapid=stats.rapid?Math.min(stats.rapid,Math.round(P.temps)):Math.round(P.temps);
+  stats.ultim=P.dia;desa('encreuats-stats',stats);
+}
+function textCompartir(){
+  return 'Els Mots Encreuats'+(mode==='dia'?' #'+P.n:' (pràctica)')+' · '+mmss(P.temps)+'\n'+(P.pistes?'💡'.repeat(Math.min(P.pistes,10))+(P.pistes>10?' +'+(P.pistes-10):''):'sense pistes');
+}
+let enFinal=false;
+async function finalPartida(){
+  if(enFinal)return;enFinal=true;
+  try{
+    if(!P||!P.fi)return;
+    const pt=puntsDe(P.temps),dia2=P.dia;
+    let t='<div style="color:#9ec8ff;letter-spacing:.1em">FETS!</div>'+
+      '<div style="font-size:30px;color:#fff;margin:4px 0">'+mmss(P.temps)+'</div>'+
+      '<small style="color:#c8d4e4">'+(P.pistes?P.pistes+(P.pistes===1?' pista':' pistes')+' (ja hi són sumades, a 30 segons cadascuna)':'sense cap pista')+'</small>'+
+      '<div class="sol">'+G.ws.slice().sort((a,b)=>a.n-b.n||a.h-b.h).map(w=>'<div><b>'+w.n+(w.h?'↓':'→')+' '+esc(w.be.toUpperCase())+'</b> · '+esc(w.d)+'</div>').join('')+'</div>';
+    if(mode==='dia'){
+      t+='<small style="color:#aaa">ratxa: '+stats.ratxa+' · la millor: '+stats.millor+' · el més ràpid: '+mmss(stats.rapid)+'</small>';
+      const tx=textCompartir(),enl=location.href.split('#')[0];
+      t+='<div class="reptes"><a target="_blank" rel="noopener" href="https://t.me/share/url?url='+encodeURIComponent(enl)+'&text='+encodeURIComponent(tx)+'">ENVIA A TELEGRAM</a>'+
+        '<a target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(tx+'\n'+enl)+'">A WHATSAPP</a></div>'+
+        '<div id="taula" style="margin:8px 0;color:#888;font-size:12px">…</div>';
+      if(esNadal(dia2))t+='<small class="nadal">🎄 Aquest joc no compta per al concurs de Nadal</small>';
+    }else t+='<small style="color:#a8b8d0">els de pràctica no compten per a la taula</small>';
+    t+='<a href="#" class="bt" id="f-prac" style="color:#e8eef6;background:#1c2634;border:1px solid #3c4c62">PRÀCTICA: UNS ALTRES</a>'+
+      '<a href="#" id="f-veure" style="display:block;margin-top:12px;font:12px monospace;color:#8fb8e8">mira la graella</a>'+
+      '<a href="#" id="f-menu" style="display:block;margin-top:10px;font:12px monospace;color:#8fb8e8">torna al menú del joc</a>';
+    msg(t+Records.peuFinal(mode==='dia'?'demà n\'hi haurà uns altres':'o toca per tancar'));potTancar=true;
+    enllac('f-prac',()=>obrePractica(true));enllac('f-menu',menu);enllac('f-veure',hideMsg);
+    if(mode==='dia'){
+      let r={html:'',posicio:0};
+      if(P.nou){r=await Records.fiPartida(taulaDia(dia2),pt);P.nou=false;desaP()}
+      else r.html=Records.taulaHTML(await Records.llista(taulaDia(dia2)),null,taulaDia(dia2));
+      const el=document.getElementById('taula');
+      if(el)el.innerHTML='<div style="color:#7fb4ff;font-size:13px;margin-top:8px">☀ ELS D\'AVUI</div>'+r.html+
+        (r.posicio===1?'<div style="color:#ff0;font-size:13px">ARA MATEIX GUANYES ELS D\'AVUI!<br><span style="color:#aaa">demà al matí el bot ho dirà al grup</span></div>':
+         r.posicio?'<div style="color:#ff0;font-size:13px">Ets el número '+r.posicio+' d\'avui!</div>':'');
+      refrescaLiders();
+    }
+  }finally{enFinal=false}
+}
+let potTancar=false;
+function msg(t){potTancar=false;const m=$('msg');m.innerHTML=t;m.style.display='block'}
+function hideMsg(){$('msg').style.display='none'}
+function updateHUD(){
+  $('score').textContent=mmss(P?P.temps:0);
+  $('fetes').textContent=(G?G.ws.filter((w,i)=>feta(i)).length:0)+'/'+(G?G.ws.length:PARAULES);
+}
+let lider=null;
+function pintaLider(){
+  $('lider').textContent=mode==='practica'?'PRÀCTICA · no compta per a la taula':'☀ #'+numero+' AVUI: '+(lider?lider.n+' en '+mmss(MAX_SEGONS-lider.p):'ningú encara');
+  Records.marcador(taulaDia(diaAvui()),$('best'),0);
+}
+async function refrescaLiders(){try{lider=await Records.lider(taulaDia(diaAvui()))}catch(e){}pintaLider()}
+
+// ===== EL RELLOTGE =====
+// No s'atura mai (com a la Sopa). Amb l'app amagada no hi ha fotogrames: en
+// tornar se suma el temps que has estat fora.
+let last=performance.now(),desatT=0,segAnt=-1,fora=0;
+function loop(t){
+  const dt=Math.min(.25,Math.max(0,(t-last)/1000));last=t;
+  if(corrent()&&!document.hidden){P.temps+=dt;desatT+=dt;if(desatT>2){desatT=0;desaP()}}
+  if(P&&Math.floor(P.temps)!==segAnt){segAnt=Math.floor(P.temps);$('score').textContent=mmss(P.temps)}
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+// No hi ha pausa: el botó del marcador s'amaga i la P no fa res
+function posaPausa(v){if(v)return;paused=false}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){desaP();fora=corrent()?Date.now():0}
+  else if(fora){const s=Math.max(0,(Date.now()-fora)/1000);fora=0;last=performance.now();if(corrent()){P.temps+=s;desaP()}}
+});
+addEventListener('pagehide',desaP);
+document.addEventListener('contextmenu',e=>e.preventDefault());
+// A l'ordinador, amb el teclat: lletres, esborrar, fletxes i el tabulador
+document.addEventListener('keydown',e=>{
+  aInit();
+  if(e.ctrlKey||e.metaKey||e.altKey||!jugant())return;
+  const l=pla(e.key||'');
+  if(/^[a-z]$/.test(l)){e.preventDefault();lletra(l)}
+  else if(e.key==='Backspace'){e.preventDefault();esborra()}
+  else if(e.key==='Tab'||e.key==='Enter'){e.preventDefault();mouParaula(e.shiftKey?-1:1)}
+  else if(e.key.startsWith('Arrow')&&sel){
+    e.preventDefault();const df=e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0,dc=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
+    let f=sel.f+df,c=sel.c+dc;while(f>=0&&c>=0&&f<G.files&&c<G.cols&&!cel(f,c)){f+=df;c+=dc}
+    if(cel(f,c)){sel={f,c,h:df?1:0};if(cel(f,c).ws[sel.h]===undefined)sel.h=1-sel.h;pinta()}
+  }
+});
+$('msg').addEventListener('click',e=>{if(!e.target.closest('a')&&potTancar)hideMsg()});
+
+// de fons, els d'avui (sense començar) mentre surt el menú
+{
+  dia=diaAvui();numero=numeroDe(dia);
+  const d=llegeix('encreuats-'+dia,null);
+  P=d&&d.v===1&&d.n===numero?d:novaP('dia',graellaDia(numero));
+  if(P.comencada&&!P.fi)treuFora();
+  carregaG();triaPrimera();construeix();
+}
+Records.tema(()=>pinta());
+refrescaLiders();
+menu();
+
+// En entrar al joc, els rècords d'avui uns segons, com les màquines de debò.
+Records.pantallaInicial(taulaDia(diaAvui()),()=>paused=true,()=>{paused=false});
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-const CACHE = 'jocs-v242';
+const CACHE = 'jocs-v243';
 const FILES = [
   '/Jocs/',
   '/Jocs/index.html',
@@ -35,6 +35,8 @@ const FILES = [
   '/Jocs/estel.html',
   '/Jocs/paraula.html',
   '/Jocs/fils.html',
+  '/Jocs/lletres.html',
+  '/Jocs/encreuats.html',
   '/Jocs/ram.html',
   '/Jocs/garbuix.html',
   '/Jocs/dades/paraules.txt',
@@ -56,6 +58,7 @@ const FILES = [
   '/Jocs/temple.html',
   '/Jocs/gofra.html',
   '/Jocs/dades/formes.txt',
+  '/Jocs/dades/formes9.txt',
   '/Jocs/thumbs/tetris.png',
   '/Jocs/thumbs/comecocos.png',
   '/Jocs/thumbs/space_invaders.png',
@@ -87,6 +90,8 @@ const FILES = [
   '/Jocs/thumbs/estel.png',
   '/Jocs/thumbs/paraula.png',
   '/Jocs/thumbs/fils.png',
+  '/Jocs/thumbs/lletres.png',
+  '/Jocs/thumbs/encreuats.png',
   '/Jocs/thumbs/ram.png',
   '/Jocs/thumbs/garbuix.png',
   '/Jocs/thumbs/impremta.png',
