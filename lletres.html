@@ -399,6 +399,8 @@ function menu(){
   const tot=d&&d.rondes?d.rondes.reduce((t,r)=>t+puntsDe(r.millor),0):0;
   msg('<div style="color:#f0b44a;letter-spacing:.1em">LES LLETRES</div>'+
     (esNadal(dia)?'<small class="nadal">🎄 És un joc nou i no compta per al concurs de Nadal</small>':'')+
+    // compta per a la lliga des que torna després del concurs (el Worker: LLIGA_NOUS)
+    '<small style="color:#e8d08a">🏆 '+(dia<'2026-12-28'?'Des del dilluns 28 de desembre, compta per a la lliga de la setmana':'Compta per a la lliga de la setmana')+'</small>'+
     '<small>Com al concurs de la tele: surten nou lletres i tens un minut per fer-ne la paraula més llarga. Cada dia, cinc rondes, les mateixes per a tothom.</small>'+
     mostra('caminants')+
     '<small style="color:#d8ccb4">Toca les lletres i prem ENVIA. Pots provar-ne tantes com vulguis: compta la més llarga. <b style="color:#f0b44a">Un punt per lletra</b>, i la de nou lletres, 18. Valen plurals i verbs conjugats, sense accents.</small>'+

@@ -113,7 +113,8 @@ les deu partides del dia (la Gofra, la Impremta, l'Abecedari, les
 Colles, el Poble del Dia, el Trencaclosques, la Sopa de Lletres, el Penjat,
 els Nou Quadres i L'Estel), cadascuna
 amb **✓ FET**, **A MIG FER** o **PER FER** i qui la guanya avui, i a sota **la
-lliga de la setmana** (el podi i on vas tu). L'estat es llegeix del que cada
+lliga de la setmana** (els 10 primers, en dues columnes com al concurs de
+Nadal, i on vas tu: l'usuari els va voler veure tots; abans era el podi). L'estat es llegeix del que cada
 joc ja desa en aquest mòbil (`gofra-<data>`, `impremta-dia`, `conquesta-fi-<data>`...):
 si algun joc canvia com desa la del dia, s'ha de canviar també aquí. Qui guanya
 i la lliga venen del Worker (`/lliga`); sense connexió la llista surt igual,
@@ -1649,9 +1650,9 @@ surt.
   de nou lletres, la ronda s'acaba sola.
 - **Dues taules**: la d'avui (`lletres_dia/<data>`, de 0 a 90) i els
   **punts de sempre** (`lletres`, acumulats, cadascú una vegada). El bot diu
-  cada matí qui la va guanyar. **No surt a ELS JOCS D'AVUI ni compta per a
-  la lliga ni per al concurs de Nadal** (el menú ho diu); si l'usuari la hi
-  vol, cal afegir-la a `JOCS` de la portada i a `LLIGA` del Worker.
+  cada matí qui la va guanyar. **Compta per a la lliga des del dilluns 28
+  de desembre del 2026** (vegeu la lliga, `LLIGA_NOUS`), i no per al concurs
+  de Nadal (el menú diu totes dues coses).
 - **Al grup s'envien els punts i la llargada de cada ronda** (7️⃣ 9️⃣ ✖️),
   mai les paraules. Es desa a cada paraula (`lletres-<data>`,
   `lletres-practica`). **PRÀCTICA**: unes altres lletres a l'atzar.
@@ -1698,8 +1699,8 @@ L'usuari els va triar el 22 de desembre del 2026 d'una llista d'idees. Són
   **pel temps**, com la Sopa: 3.600 menys els segons, i a la taula surt
   «4:12». No té taula de sempre. **El rellotge no s'atura mai**, com a la
   Sopa: ni amb el menú obert, ni si surts de l'app, ni tancant-la (`t`,
-  `treuFora`). **No surt a ELS JOCS D'AVUI ni compta per a la lliga ni per
-  al concurs de Nadal.**
+  `treuFora`). **Compta per a la lliga des del dilluns 28 de desembre del
+  2026** (`LLIGA_NOUS`), i no per al concurs de Nadal.
 - **Al grup s'envien el temps i les pistes** (💡), mai les paraules. Al
   final s'ensenyen totes ben escrites (CANÇÓ) amb la seva definició.
 - Es desa a cada lletra (`encreuats-<data>`, `encreuats-practica`), **amb
@@ -2938,7 +2939,15 @@ Durant el concurs de Nadal, si el joc nou no és dels del concurs, el missatge
 hi afegeix «🎄 No entra al concurs de Nadal».
 
 **La lliga de la setmana** suma les partides del dia d'ELS JOCS D'AVUI
-(`LLIGA`; la Botifarra, L'Abecedari difícil, La Conquesta i La Caixa Forta
+(`LLIGA`, i **des del dilluns 28 de desembre del 2026, també Les Lletres i
+Els Mots Encreuats**: `LLIGA_NOUS`, amb la mateixa data al Worker i a la
+portada, `lligaDe`. L'usuari els va voler a partir de la setmana que la
+lliga torna després del concurs, i que s'avisés aquell dia: a dalt de la
+portada surt **🏆 TORNA LA LLIGA, AMB DOS JOCS MÉS** fins al 3 de gener o
+fins que toques D'ACORD (`#avis-lliga`, `jocs-avis-lliga`), i el bot ho diu
+al grup una vegada, amb un botó per a cada joc (`anunciaLligaNous`). Abans
+del 28 no hi surten ni hi compten. La data ha de ser un dilluns, que una
+setmana no es compti amb dues llistes; la Botifarra, L'Abecedari difícil, La Conquesta i La Caixa Forta
 no hi compten) de dilluns a diumenge: a cada una, el primer s'emporta 10 punts, el segon 8, i 6, 5, 4, 3,
 2, 1, 1, 1 (`PUNTS_LLIGA`), i qui hi ha jugat sense entrar als 10 millors, 1
 (surt de `jugat:<joc>_dia:<data>`). **Els empats comparteixen la posició,

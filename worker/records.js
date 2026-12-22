@@ -516,6 +516,13 @@ const PUNTS_LLIGA = [10, 8, 6, 5, 4, 3, 2, 1, 1, 1];
 // canviar aquí (la prova ho mira).
 const LLIGA = ['gofra_dia', 'impremta_dia', 'abecedari_dia', 'colles_dia', 'poble_dia',
   'trencaclosques_dia', 'sopa_dia', 'penjat_dia', 'quadres_dia', 'estel_dia'];
+// Des del dilluns 28 de desembre del 2026, quan la lliga torna després del
+// concurs de Nadal, hi compten dos jocs més: Les Lletres i Els Mots
+// Encreuats. L'usuari ho va voler a partir d'aquella setmana, i no abans. Ha
+// de ser un dilluns, que una setmana no es compti amb dues llistes. La
+// portada en porta la mateixa data (LLIGA_NOUS).
+const LLIGA_NOUS = { des: '2026-12-28', jocs: ['lletres_dia', 'encreuats_dia'] };
+const lligaDe = dia => dia >= LLIGA_NOUS.des ? LLIGA.concat(LLIGA_NOUS.jocs) : LLIGA;
 const NOM_DIARI = joc => (ANUNCIA_DIARI[joc] || [joc])[0];
 function sumaDies(dia, n) { return new Date(Date.parse(dia + 'T12:00:00Z') + n * 86400e3).toISOString().slice(0, 10); }
 // el dilluns de la setmana d'aquest dia
@@ -573,7 +580,7 @@ async function detall(env, avui, nom) {
   if (mode === 'previ') return { nom, mode, dies: [], total: 0 };
   const nadal = mode === 'nadal' || mode === 'final';
   const des = nadal ? NADAL.des : dillunsDe(avui), fins = mode === 'final' ? NADAL.fins : avui;
-  const taules = await llegeixDies(env, diesEntre(des, fins), nadal ? NADAL.jocs : LLIGA);
+  const taules = await llegeixDies(env, diesEntre(des, fins), nadal ? NADAL.jocs : lligaDe(des));
   const dies = {};
   for (const { joc, dia, llista, jugat } of taules) {
     const i = llista.findIndex(e => e.n === nom);
@@ -588,7 +595,7 @@ async function detall(env, avui, nom) {
   return { nom, mode: mode === 'lliga' ? 'lliga' : 'nadal', des, fins, dies: llista, total: llista.reduce((t, d) => t + d.p, 0) };
 }
 async function lliga(env, dilluns, fins, nom) {
-  const taules = await llegeixDies(env, diesEntre(dilluns, fins), LLIGA);
+  const taules = await llegeixDies(env, diesEntre(dilluns, fins), lligaDe(dilluns));
   return { setmana: dilluns, fins, classificacio: ordena(suma(taules)), ...estatAvui(taules.filter(t => t.dia === fins), nom) };
 }
 
@@ -646,7 +653,7 @@ async function tancaNadal(env) {
 // el que torna GET /lliga mentre dura la pausa
 async function lligaNadal(env, avui, nom) {
   const mode = modeDe(avui);
-  const jocsAvui = mode === 'nadal' ? NADAL.jocs : LLIGA;
+  const jocsAvui = mode === 'nadal' ? NADAL.jocs : lligaDe(avui);
   const r = { mode, nadal: { des: NADAL.des, fins: NADAL.fins, dies: diesEntre(NADAL.des, NADAL.fins).length, torna: sumaDies(PAUSA_LLIGA.fins, 1) },
     ...estatAvui(await llegeixDies(env, [avui], jocsAvui), nom) };
   if (mode === 'previ') r.classificacio = [];
@@ -768,6 +775,22 @@ async function anunciaLliga(env) {
     copes + '\n\nAvui en comença una de nova: totes les partides del dia hi compten.';
   await telegram(env, 'sendMessage', { chat_id: xat, text, parse_mode: 'HTML', disable_web_page_preview: true,
     reply_markup: { inline_keyboard: [[{ text: '🎮 Els jocs d\'avui', url: WEB }]] } });
+}
+// El dia que la lliga torna amb els dos jocs nous, el bot ho diu al grup una
+// vegada (si aquell dia no hi entra ningú, durant la setmana).
+async function anunciaLligaNous(env) {
+  if (!env.TELEGRAM_TOKEN) return;
+  const avui = diaMadrid(0);
+  if (avui < LLIGA_NOUS.des || avui > sumaDies(LLIGA_NOUS.des, 6)) return;
+  const xat = await env.RECORDS.get('telegram:xat');
+  if (!xat) return;
+  if (!await reclama(env, 'telegram:anunciat:lliga-nous', LLIGA_NOUS.des)) return;
+  const jocs = LLIGA_NOUS.jocs.map(j => ANUNCIA_DIARI[j]);
+  const n = LLIGA.length + LLIGA_NOUS.jocs.length;
+  const text = '🏆 <b>Torna la lliga de la setmana!</b>\n\nI a partir d\'avui hi compten dos jocs més: ' +
+    jocs.map(j => '<b>' + esc(j[0]) + '</b>').join(' i ') + '. Ara són ' + n + ' partides del dia, i a cadascuna el primer s\'emporta 10 punts, el segon 8, el tercer 6... i 1 per haver-hi jugat.';
+  await telegram(env, 'sendMessage', { chat_id: xat, text, parse_mode: 'HTML', disable_web_page_preview: true,
+    reply_markup: { inline_keyboard: jocs.map(j => [{ text: '🎮 ' + j[0], url: WEB + j[1] }]).concat([[{ text: '🎮 Els jocs d\'avui', url: WEB }]]) } });
 }
 function textLliga(l) {
   if (!l.classificacio.length) return '🏆 La lliga d\'aquesta setmana encara no ha començat: ningú no ha jugat cap partida del dia.';
@@ -1105,7 +1128,7 @@ function sospites(joc, l) {
 
 async function textTrampes(env, enrere) {
   const dia = diaMadrid(enrere);
-  const jocs = modeDe(dia) === 'nadal' ? NADAL.jocs : LLIGA;
+  const jocs = modeDe(dia) === 'nadal' ? NADAL.jocs : lligaDe(dia);
   const parts = [];
   for (const joc of jocs) {
     let l = llegeixJugat(await env.RECORDS.get('jugat:' + joc + ':' + dia)).v;
@@ -1186,6 +1209,7 @@ export default {
       const a = tancaNadal(env).catch(() => {}).then(() => tancaSetmana(env)).catch(() => {}).then(() => env.TELEGRAM_TOKEN &&
         anunciaAhir(env).catch(() => {}).then(() => anunciaLliga(env)).catch(() => {})
           .then(() => anunciaNadal(env)).catch(() => {})
+          .then(() => anunciaLligaNous(env)).catch(() => {})
           .then(() => anunciaNous(env))).catch(() => {});
       if (ctx && ctx.waitUntil) ctx.waitUntil(a); else await a;
     }

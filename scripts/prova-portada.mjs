@@ -504,6 +504,7 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
       retols: [...document.querySelectorAll('a.btn .lliga')].map(r => r.textContent + ':' + r.closest('a').getAttribute('href').replace('.html', '')),
       caixa: document.getElementById('lliga').hidden ? '' : document.getElementById('lliga').textContent,
       scroll: document.documentElement.scrollWidth > innerWidth + 1,
+      avisLliga: !document.getElementById('avis-lliga').hidden,
       guanyador: (() => { const g = document.getElementById('guanyador'); if (!g || g.hidden) return null;
         const r = g.getBoundingClientRect(), h1 = document.querySelector('h1').getBoundingClientRect(), av = document.getElementById('avui').getBoundingClientRect();
         return { t: g.textContent, ini: [...g.querySelectorAll('.g-ini span')].map(x => x.textContent),
@@ -615,9 +616,27 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
   }
   {
     const r = await mira('2026-12-28', { setmana: '2026-12-28', fins: '2026-12-28', avui: {}, classificacio: [], palmares: pal });
-    be = r.llista.length === 10 && /LLIGA DE LA SETMANA/.test(r.caixa) && !/NADAL/.test(r.caixa) && /BOB 🎄1/.test(r.caixa);
+    be = r.llista.length === 12 && /LLIGA DE LA SETMANA/.test(r.caixa) && !/NADAL/.test(r.caixa) && /BOB 🎄1/.test(r.caixa);
     if (!be) malament++;
     console.log(`${be ? '✓' : '✗'} el dilluns 28 torna la lliga de la setmana (i la copa de Nadal es queda a les medalles)`);
+    // i hi entren Les Lletres i Els Mots Encreuats, amb un avís a dalt la primera setmana
+    be = r.llista.slice(-2).join() === 'lletres,encreuats' && r.retols.filter(t => /^🏆 LLIGA:(lletres|encreuats)$/.test(t)).length === 2 && r.retols.length === 12 &&
+      r.avisLliga && !r.scroll && !r.errors.length;
+    if (!be) malament++;
+    console.log(`${be ? '✓' : '✗'} des del dilluns 28, Les Lletres i Els Mots Encreuats són a ELS JOCS D'AVUI (${r.llista.length}) amb el rètol LLIGA, i a dalt l'avís TORNA LA LLIGA, AMB DOS JOCS MÉS` + (r.errors.length ? ' ' + r.errors[0] : ''));
+    // la lliga de la setmana també ensenya els 10 primers, en dues columnes (l'usuari ho va demanar)
+    for (const w of [320, 390]) {
+      const dotze = 'BOB ANA CAR DAN EVA FER GIL HUG IVO CRE JOR KIM'.split(' ').map((n, i) => ({ n, p: 60 - i * 4 }));
+      const rl = await mira('2026-12-28', { setmana: '2026-12-28', fins: '2026-12-28', avui: {}, classificacio: dotze, palmares: pal }, w);
+      be = /LLIGA DE LA SETMANA/.test(rl.caixa) && rl.deu.length === 10 && /🥇 BOB 60/.test(rl.deu[0].t) && /^10\. CRE 24/.test(rl.deu[9].t) &&
+        rl.deu.filter(x => x.jo).length === 1 && !/JOR|KIM/.test(rl.caixa) && /Tu, CRE: 10è amb 24 punts/.test(rl.caixa) && !rl.deu.some(x => x.tallat || x.fora) && !rl.scroll && !rl.errors.length;
+      if (!be) malament++;
+      console.log(`${be ? '✓' : '✗'} a ${w}px, la lliga de la setmana ensenya els 10 primers (${rl.deu.map(x => x.t).join(' · ')}), amb tu ressaltat, sense tallar res`);
+    }
+    const r27 = await mira('2026-12-27', { mode: 'final', nadal: nad.nadal, avui: {}, classificacio: nad.classificacio, palmares: pal });
+    be = r27.llista.length === 10 && !r27.llista.includes('lletres') && !r27.avisLliga;
+    if (!be) malament++;
+    console.log(`${be ? '✓' : '✗'} el dia 27 encara no hi són, ni l'avís`);
   }
 }
 
