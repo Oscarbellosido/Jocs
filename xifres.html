@@ -15,8 +15,15 @@ canvas{max-width:96%;max-height:100%;width:auto;height:auto;border:1px solid #33
 #controls{flex:none;display:flex;gap:8px;margin-top:10px}
 button{font:13px monospace;background:#111;color:#fff;border:1px solid #777;border-radius:8px;width:92px;height:46px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:0}
 #segueix{color:#7dff9b}
-#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:20px;line-height:1.7;display:none;background:rgba(0,0,0,.88);border:1px solid #555;border-radius:10px;padding:16px 24px;max-width:80%}
+#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:20px;line-height:1.7;display:none;background:rgba(0,0,0,.93);border:1px solid #555;border-radius:10px;padding:16px 20px;width:86%;max-width:400px;max-height:90%;overflow:auto;box-sizing:border-box;z-index:5}
 #msg small{display:block;margin-top:8px;font-size:13px}
+#msg .bt{display:block;font:bold 15px monospace;text-decoration:none;border-radius:8px;padding:12px 14px;margin:12px auto 0;max-width:280px;line-height:1.3}
+#msg .reptes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+#msg .reptes a{font:13px monospace;color:#fff;text-decoration:none;background:#111;border:1px solid #777;border-radius:8px;padding:8px 12px;white-space:nowrap}
+#msg .rondes{margin:8px auto 0;max-width:280px;font-size:14px;text-align:left}
+#msg .rondes div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #222;padding:2px 0}
+/* la del dia no té pausa: el rellotge va per l'hora de debò */
+body.dia #rec-pausa{display:none!important}
 small{flex:none;max-width:94%;font-size:11px;color:#aaa;text-align:center;padding:4px 0 6px}
 #back{background:transparent;border:1px solid #555;color:#aaa;font-size:12px;padding:4px 8px;border-radius:6px;font-family:monospace;cursor:pointer;white-space:nowrap;flex-shrink:0;width:auto;height:auto}
 </style>
@@ -29,7 +36,7 @@ small{flex:none;max-width:94%;font-size:11px;color:#aaa;text-align:center;paddin
     <button id="desfes">DESFÉS</button><button id="torna">TORNA-HI</button><button id="segueix">PROU</button>
   </div>
   <div id="msg"></div>
-  <small><b style="color:#ddd">Arriba al número de dalt combinant els sis de baix; deu rondes i com més a prop, més punts.</b> toca un número, una operació i un altre número · pausa: P</small>
+  <small><b style="color:#ddd">Arriba al número de dalt combinant els sis de baix: com més a prop, més punts.</b> toca un número, una operació i un altre número</small>
 </div>
 <script src="records.js"></script>
 <script>
@@ -71,13 +78,26 @@ const W=400,H=580;
 // Nomes s'hi val a fer sumes, restes, multiplicacions i divisions, cada
 // fitxa una sola vegada, i cap resultat pot ser negatiu, zero ni decimal.
 const GROSSOS=[25,50,75,100];
-const RONDES=10;
+const RONDES=10,RONDES_DIA=5;
+let mode='lliure';
+const NR=()=>mode==='dia'?RONDES_DIA:RONDES;
 const SEGONS=90;
 // El concurs dona 30 segons, pero alla hi juga gent entrenada i l'usuari no
 // fa un concurs: amb 30 la majoria de rondes quedarien a zero i no seria un
 // joc de pensar sino de patir. Els segons que et sobren son punts, o sigui
 // que qui va de pressa hi guanya igualment.
 const OPS=[['+','+'],['-','−'],['*','×'],['/','÷']];
+// D'on surt l'atzar: a la partida lliure, Math.random; a la del dia, una
+// llavor per a cada ronda (XIFRES-<n>-<ronda>), que la fa igual per a tothom.
+let rnd=Math.random;
+function hashText(s){
+  let h=1779033703^s.length;
+  for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+  h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);
+  return (h^h>>>16)>>>0;
+}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 // ===== EL CERCADOR =====
 // Serveix per a dues coses: per no treure mai una ronda sense solucio (com
@@ -158,9 +178,9 @@ function reparteix(nGrossos){
   const g=[...GROSSOS],p=[];
   for(let i=1;i<=10;i++)p.push(i,i);
   const out=[];
-  for(let i=0;i<nGrossos;i++)out.push(...g.splice(Math.floor(Math.random()*g.length),1));
-  while(out.length<6)out.push(...p.splice(Math.floor(Math.random()*p.length),1));
-  for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
+  for(let i=0;i<nGrossos;i++)out.push(...g.splice(Math.floor(rnd()*g.length),1));
+  while(out.length<6)out.push(...p.splice(Math.floor(rnd()*p.length),1));
+  for(let i=out.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
   return out;
 }
 // Fabricar un objectiu: s'agafen K de les sis fitxes i es combinen a la
@@ -169,16 +189,16 @@ function reparteix(nGrossos){
 function combina(sub){
   let llista=sub.map(v=>({v,passos:[]}));
   while(llista.length>1){
-    const i=Math.floor(Math.random()*llista.length);
-    let j=Math.floor(Math.random()*llista.length);
-    while(j===i)j=Math.floor(Math.random()*llista.length);
+    const i=Math.floor(rnd()*llista.length);
+    let j=Math.floor(rnd()*llista.length);
+    while(j===i)j=Math.floor(rnd()*llista.length);
     const a=llista[i],b=llista[j];
     const gran=Math.max(a.v,b.v),petit=Math.min(a.v,b.v);
     const cands=[[a.v+b.v,'+',a.v,b.v]];
     if(a.v!==b.v)cands.push([gran-petit,'-',gran,petit]);
     if(a.v!==1&&b.v!==1)cands.push([a.v*b.v,'*',a.v,b.v]);
     if(petit>1&&gran%petit===0)cands.push([gran/petit,'/',gran,petit]);
-    const [v,op,p,q]=cands[Math.floor(Math.random()*cands.length)];
+    const [v,op,p,q]=cands[Math.floor(rnd()*cands.length)];
     llista=llista.filter((_,t)=>t!==i&&t!==j);
     llista.push({v,passos:[...a.passos,...b.passos,[p,op,q,v]]});
   }
@@ -195,15 +215,15 @@ function objectiuBo(nums,v){
 function objectiuAmb(nums,k){
   for(let intent=0;intent<300;intent++){
     const barreja=[...nums];
-    for(let i=barreja.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[barreja[i],barreja[j]]=[barreja[j],barreja[i]]}
+    for(let i=barreja.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[barreja[i],barreja[j]]=[barreja[j],barreja[i]]}
     const r=combina(barreja.slice(0,k));
     if(objectiuBo(nums,r.v))return r;
   }
   return null;
 }
 
-function novaRonda(){
-  const pf=perfil(ronda);
+function novaRonda(nPerfil){
+  const pf=perfil(nPerfil||ronda);
   if(pf.fitxes){
     for(let intent=0;intent<12;intent++){
       const nums=reparteix(pf.grossos);
@@ -213,7 +233,7 @@ function novaRonda(){
   }
   for(let intent=0;intent<40;intent++){
     const nums=reparteix(pf.grossos);
-    const obj=101+Math.floor(Math.random()*899);
+    const obj=101+Math.floor(rnd()*899);
     if(!objectiuBo(nums,obj))continue;
     const p=busca(nums,obj);
     if(p){posaRonda(nums,obj,p);return}
@@ -234,12 +254,120 @@ let inicials=[];
 
 function mira(v){
   const d=Math.abs(v-objectiu);
-  if(d<millorDist){millorDist=d;millorVal=v}
+  if(d<millorDist){millorDist=d;millorVal=v;if(mode==='dia'&&D&&state==='juga'){D.mv=v;D.md=d;desaD()}}
 }
 
 function start(){
+  mode='lliure';rnd=Math.random;document.body.classList.remove('dia');
   ronda=1;score=0;paused=false;hideMsg();
   novaRonda();updateHUD();
+}
+
+// ===== EL XIFRES D'AVUI =====
+// Cinc rondes, les mateixes per a tothom (cada una surt de la seva llavor),
+// de més fàcil a més difícil: els perfils de les rondes 2, 4, 6, 8 i 10 de
+// la partida lliure. Va a la seva taula del dia (xifres_dia/<data>) i, des
+// del 28 de desembre del 2026, compta per a la lliga de la setmana.
+// El rellotge de cada ronda va per l'hora de debò (D.ini): no s'atura ni
+// sortint de l'app ni tancant-la, com a Les Lletres, que si no es podria
+// pensar amb el rellotge aturat. Entre ronda i ronda sí que es pot descansar.
+let D=null;
+const taulaDia=d=>JOC+'_dia/'+d;
+function diaAvui(){
+  try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date())}
+  catch(e){return new Date().toISOString().slice(0,10)}
+}
+// el primer, el #1, és el del 22 de desembre del 2026
+const numeroDe=d=>Math.round((Date.parse(d+'T12:00:00Z')-Date.parse('2026-12-22T12:00:00Z'))/864e5)+1;
+const nomDia=d=>{const[a,m,dd]=d.split('-');return Number(dd)+'/'+Number(m)+'/'+a};
+const llegeix=(k,def)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}};
+function desaD(){if(D)try{localStorage.setItem('xifres-'+D.dia,JSON.stringify(D))}catch(e){}}
+const totalDia=()=>D?D.punts.reduce((a,b)=>a+(b||0),0):0;
+function carregaDia(){
+  const dia=diaAvui(),n=numeroDe(dia),d=llegeix('xifres-'+dia,null);
+  return d&&d.v===1&&d.n===n?d:{v:1,dia,n,r:1,ini:0,punts:[],dist:[],mv:null,md:null,fi:false,nou:false};
+}
+function obreDia(){
+  mode='dia';document.body.classList.add('dia');paused=false;
+  D=carregaDia();desaD();
+  if(D.fi){finalDia();return}
+  if(D.ini)generaRonda();
+  else preparaRonda();
+}
+// la ronda d'avui (sempre igual), amb el millor que ja hi havies fet
+function generaRonda(){
+  ronda=D.r;
+  rnd=mulberry(hashText('XIFRES-'+D.n+'-'+D.r));
+  novaRonda(D.r*2);
+  rnd=Math.random;
+  if(D.md!==null&&D.md<millorDist){millorDist=D.md;millorVal=D.mv}
+  score=totalDia();hideMsg();
+  temps=Math.max(0,SEGONS-(Date.now()-D.ini)/1000);
+  updateHUD();
+  // s'ha acabat el temps mentre era tancada
+  if(temps<=0){temps=0;acabaRonda('temps')}
+}
+function preparaRonda(){
+  state='menu';
+  msg('<div style="color:#ffd75e;letter-spacing:.08em">EL XIFRES D\'AVUI</div>'+
+    '<div style="font-size:16px">RONDA '+D.r+' DE '+RONDES_DIA+'</div>'+
+    '<small style="color:#b9c7d0">Tens '+SEGONS+' segons. El rellotge no s\'atura, ni si surts de l\'app; entre ronda i ronda pots descansar.</small>'+
+    (D.r>1?'<small style="color:#7f96a5">portes '+totalDia()+' punts</small>':'')+
+    '<a href="#" class="bt" id="r-va" style="color:#0b1014;background:#ffd75e">COMENÇA ▸</a>'+
+    '<a href="#" id="r-menu" style="display:block;margin-top:12px;font:12px monospace;color:#8fb0c4">torna al menú</a>');
+  enllac('r-va',()=>{D.ini=Date.now();D.mv=null;D.md=null;desaD();generaRonda()});
+  enllac('r-menu',menu);
+}
+function acabaRondaDia(){
+  D.punts[D.r-1]=puntsRonda;D.dist[D.r-1]=millorDist;
+  D.ini=0;D.mv=null;D.md=null;
+  if(D.r>=RONDES_DIA){D.fi=true;D.nou=true}
+  score=totalDia();desaD();
+}
+function seguentDia(){
+  if(D.fi){finalDia();return}
+  D.r++;D.ini=Date.now();D.mv=null;D.md=null;desaD();generaRonda();
+}
+function textCompartir(){
+  return 'El Xifres #'+D.n+' · '+totalDia()+' punts\n'+D.dist.map(d=>d===0?'🎯':d<=10?'🟨':'⬜').join(' ');
+}
+let enFinal=false;
+async function finalDia(){
+  if(enFinal)return;enFinal=true;
+  try{
+    state='over';sndFi();
+    const pt=totalDia(),dia=D.dia;
+    const tx=textCompartir(),enl=location.href.split('#')[0];
+    msg('<div style="color:#ffd75e;letter-spacing:.08em">EL XIFRES D\'AVUI</div>'+
+      '<div style="font-size:30px">'+pt+' <span style="font-size:15px;color:#b9c7d0">punts</span></div>'+
+      '<div class="rondes">'+D.punts.map((p,i)=>'<div><span>'+(i+1)+'. '+(D.dist[i]===0?'exacte':D.dist[i]<=10?'a '+D.dist[i]:'massa lluny')+'</span><b>'+p+'</b></div>').join('')+'</div>'+
+      '<div class="reptes"><a target="_blank" rel="noopener" href="https://t.me/share/url?url='+encodeURIComponent(enl)+'&text='+encodeURIComponent(tx)+'">ENVIA A TELEGRAM</a>'+
+      '<a target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(tx+'\n'+enl)+'">A WHATSAPP</a></div>'+
+      '<div id="taula" style="margin:8px 0;color:#888;font-size:12px">…</div>'+
+      '<a href="#" class="bt" id="f-lliure" style="color:#fff;background:#1d2932;border:1px solid #3b5364">PARTIDA LLIURE</a>'+
+      Records.peuFinal('demà n\'hi haurà un altre'));
+    enllac('f-lliure',()=>{start()});
+    let r={html:'',posicio:0};
+    if(D.nou){r=await Records.fiPartida(taulaDia(dia),pt);D.nou=false;desaD()}
+    else r.html=Records.taulaHTML(await Records.llista(taulaDia(dia)),null,taulaDia(dia));
+    const el=document.getElementById('taula');
+    if(el)el.innerHTML='<div style="color:#ffd75e;font-size:13px;margin-top:8px">☀ EL D\'AVUI</div>'+r.html+
+      (r.posicio===1?'<div style="color:#ff0;font-size:13px">ARA MATEIX GUANYES EL D\'AVUI!</div>':r.posicio?'<div style="color:#ff0;font-size:13px">Ets el número '+r.posicio+' d\'avui!</div>':'');
+  }finally{enFinal=false}
+}
+function enllac(id,fn){const a=document.getElementById(id);if(a)a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();aInit();fn()})}
+// ===== EL MENÚ =====
+function menu(){
+  state='menu';paused=false;
+  const d=carregaDia();
+  const bt=(id,t,c,sub)=>'<a href="#" class="bt" id="'+id+'" style="'+c+'">'+t+'</a>'+(sub?'<small style="color:#8fa3b0;margin-top:2px">'+sub+'</small>':'');
+  msg('<div style="color:#ffd75e;letter-spacing:.1em">XIFRES</div>'+
+    '<small style="color:#b9c7d0">Arriba al número de dalt combinant els sis de baix amb sumes, restes, multiplicacions i divisions. Cada fitxa, una sola vegada. Com més a prop, més punts, i encertant-lo, els segons que et sobren.</small>'+
+    '<small style="color:#e8d08a">🏆 '+(d.dia<'2026-12-28'?'Des del dilluns 28 de desembre, el d\'avui compta per a la lliga de la setmana':'El d\'avui compta per a la lliga de la setmana')+'</small>'+
+    (d.fi?bt('m-dia','☀ EL D\'AVUI: '+d.punts.reduce((a,b)=>a+(b||0),0)+' PUNTS','color:#ffe9a8;background:#2a2410;border:1px solid #7a6a30','#'+d.n+' · demà n\'hi haurà un altre')
+      :bt('m-dia',d.ini||d.r>1?'☀ CONTINUA EL D\'AVUI (RONDA '+d.r+')':'☀ EL XIFRES D\'AVUI ▸','color:#0b1014;background:#ffd75e','#'+d.n+' · '+nomDia(d.dia)+' · '+RONDES_DIA+' rondes, iguals per a tothom'))+
+    bt('m-lliure','PARTIDA LLIURE','color:#fff;background:#1d2932;border:1px solid #3b5364',RONDES+' rondes a l\'atzar · amb pausa'));
+  enllac('m-dia',obreDia);enllac('m-lliure',start);
 }
 
 // ===== JUGAR =====
@@ -303,7 +431,8 @@ function acabaRonda(com){
   else resultat='MASSA LLUNY (a '+d+')';
   if(d!==0){if(d<=10)sndProp();else sndRes()}
   document.getElementById('segueix').textContent=
-    ronda>=RONDES?'ACABA':'SEGÜENT';
+    ronda>=NR()?'ACABA':'SEGÜENT';
+  if(mode==='dia')acabaRondaDia();
   esperaSeg=.7;
   updateHUD();
 }
@@ -313,11 +442,13 @@ function segueix(){
   if(state==='over'){start();return}
   if(state!=='fiRonda'||esperaSeg>0)return;
   document.getElementById('segueix').textContent='PROU';
+  if(mode==='dia'){seguentDia();return}
   if(ronda>=RONDES){finalPartida();return}
   ronda++;novaRonda();
 }
 
 async function finalPartida(){
+  if(mode==='dia'){finalDia();return}
   state='over';sndFi();
   msg('S\'HAN ACABAT LES DEU RONDES<br><small>'+score+' punts</small>');
   const r=await Records.fiPartida(JOC,score);
@@ -378,7 +509,7 @@ function draw(){
 
   // ronda i rellotge
   x.fillStyle='#8a9aa5';x.font='12px monospace';x.textAlign='left';
-  x.fillText('RONDA '+ronda+' de '+RONDES,12,22);
+  x.fillText((mode==='dia'?'D\'AVUI · ':'')+'RONDA '+ronda+' de '+NR(),12,22);
   const poc=temps<=15;
   x.fillStyle=poc&&Math.floor(temps*3)%2===0?'#ff6a6a':'#8a9aa5';
   x.textAlign='right';
@@ -503,7 +634,7 @@ function quadreFiRonda(){
   if(esperaSeg<=0){
     x.fillStyle=Math.floor(performance.now()/450)%2?'#7dff9b':'#4a7a5a';
     x.font='13px monospace';
-    x.fillText(ronda>=RONDES?'toca per veure el resultat':'toca per continuar',W/2,516);
+    x.fillText(ronda>=NR()?'toca per veure el resultat':(mode==='dia'?'toca per començar la ronda '+(ronda+1):'toca per continuar'),W/2,516);
   }
   x.textAlign='left';
 }
@@ -511,7 +642,14 @@ function quadreFiRonda(){
 let last=performance.now();
 function loop(t){
   const dt=Math.min(40,t-last)/1000;last=t;
-  if(!paused){
+  if(mode==='dia'&&state==='juga'&&D&&D.ini){
+    const abans=Math.ceil(temps);
+    temps=Math.max(0,SEGONS-(Date.now()-D.ini)/1000);
+    if(temps<=0)acabaRonda('temps');
+    else{const k=Math.ceil(temps);if(k<abans&&k<=10)sndTic(k<=3)}
+  }
+  if(mode==='dia'){if(tremola>0)tremola-=dt;if(brill>0)brill-=dt*1.5;if(esperaSeg>0)esperaSeg-=dt}
+  else if(!paused){
     if(tremola>0)tremola-=dt;
     if(brill>0)brill-=dt*1.5;
     if(esperaSeg>0)esperaSeg-=dt;
@@ -534,7 +672,7 @@ function punt(ev){
 }
 c.addEventListener('pointerdown',ev=>{
   ev.preventDefault();aInit();
-  if(state==='over')return;
+  if(state==='over'||state==='menu')return;
   toca(punt(ev));
 });
 document.addEventListener('contextmenu',e=>e.preventDefault());
@@ -546,27 +684,30 @@ function boto(id,fn){
 boto('desfes',desfes);
 boto('torna',tornaHi);
 boto('segueix',()=>{
-  if(state==='over'){start();document.getElementById('segueix').textContent='PROU';return}
+  if(state==='menu')return;
+  if(state==='over'){if(mode==='dia'){menu();return}start();document.getElementById('segueix').textContent='PROU';return}
   if(state==='fiRonda')segueix();
   else acabaRonda('prou');
 });
 
 document.addEventListener('keydown',e=>{
   aInit();
-  if(e.code==='KeyP'&&state!=='over'){e.preventDefault();paused=!paused;return}
+  if(e.code==='KeyP'&&state!=='over'){e.preventDefault();if(mode!=='dia')paused=!paused;return}
   if(e.code==='KeyZ'){e.preventDefault();desfes()}
   if(e.code==='Space'||e.code==='Enter'){
     e.preventDefault();
-    if(state==='over')start();
+    if(state==='over'&&mode==='lliure')start();
     else if(state==='fiRonda')segueix();
   }
 });
-document.getElementById('msg').addEventListener('click',()=>{if(state==='over'){aInit();start()}});
+document.getElementById('msg').addEventListener('click',e=>{if(state==='over'&&mode==='lliure'&&!e.target.closest('a')){aInit();start()}});
 
 start();
+menu();
 
 // En entrar al joc, els rècords uns segons, com les màquines de debò.
-Records.pantallaInicial(JOC,()=>paused=true,()=>paused=false);
+Records.pantallaInicial(JOC,()=>paused=true,()=>paused=false,
+  [['☀ EL D\'AVUI',taulaDia(diaAvui())],['★ PARTIDA LLIURE',JOC]]);
 </script>
 </body>
 </html>

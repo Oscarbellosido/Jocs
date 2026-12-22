@@ -422,6 +422,8 @@ function menu(){
   const gris='color:#e8ecf0;background:#232a33;border:1px solid #435060';
   msg('<div style="color:#7fd68f;letter-spacing:.1em">LA PARAULA AMAGADA</div>'+
     (esNadal(dia)?'<small class="nadal">🎄 És un joc nou i no compta per al concurs de Nadal</small>':'')+
+    // compta per a la lliga des que torna després del concurs (el Worker: LLIGA_NOUS)
+    '<small style="color:#e8d08a">🏆 '+(dia<'2026-12-28'?'Des del dilluns 28 de desembre, la d\'avui compta per a la lliga de la setmana':'La d\'avui compta per a la lliga de la setmana')+'</small>'+
     '<small>Cada dia hi ha una paraula amagada de cinc lletres, la mateixa per a tothom. Tens sis intents per endevinar-la.</small>'+
     '<small style="color:#c8d0d8">Escriu una paraula i prem ENVIA. Les lletres es pinten:</small>'+
     mostra('serra',[2,0,1,0,0])+

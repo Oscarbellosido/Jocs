@@ -334,6 +334,10 @@
   .avui .lliga .detall li i { font-style: normal; color: #8a9aac; }
   .avui .lliga .detall li span, .avui .lliga .detall .dd span:last-child, .avui .lliga .detall .tot span { color: #ffd27a; white-space: nowrap; }
   .avui .lliga .detall .tot { display: flex; justify-content: space-between; margin-top: 0.4rem; padding-top: 0.3rem; border-top: 1px solid #2c3a4f; }
+  /* els resultats que no són dels 5 millors del dia: hi surten, ratllats, i no sumen */
+  .avui .lliga .detall li.fora i { text-decoration: line-through; color: #5e6a78; }
+  .avui .lliga .detall li.fora span { color: #5e6a78; }
+  .avui .lliga .detall .nota { margin-top: 0.3rem; color: #8a9aac; font-size: 0.85em; }
   /* el concurs de Nadal: la mateixa caixa, amb vora vermella i verda */
   .avui .lliga.nadal { border-top: 2px dashed #c8383f; }
   .avui .lliga.nadal > b:first-child { color: #ff9aa0; }
@@ -642,7 +646,7 @@
   <div class="guanyador" id="guanyador" hidden></div>
   <a class="tg" id="tg" href="https://t.me/jocs_carles_bot" target="_blank" rel="noopener" hidden>🏆 RÈCORDS AL MOMENT A TELEGRAM</a>
   <div class="novetats" id="novetats" hidden></div>
-  <div class="avis-empats" id="avis-lliga" hidden><b>🏆 TORNA LA LLIGA, AMB DOS JOCS MÉS</b>Des del dilluns 28 de desembre, la lliga de la setmana torna a comptar, i hi entren <b style="display:inline;margin:0">Les Lletres</b> i <b style="display:inline;margin:0">Els Mots Encreuats</b>. Ara són dotze partides del dia, a ELS JOCS D'AVUI.<br><a href="#" id="avis-lliga-ok">D'ACORD</a></div>
+  <div class="avis-empats" id="avis-lliga" hidden><b>🏆 TORNA LA LLIGA, AMB QUATRE JOCS MÉS</b>Des del dilluns 28 de desembre, la lliga de la setmana torna a comptar, i hi entren <b style="display:inline;margin:0">Les Lletres</b>, <b style="display:inline;margin:0">Els Mots Encreuats</b>, <b style="display:inline;margin:0">La Paraula Amagada</b> i <b style="display:inline;margin:0">el Xifres del dia</b>. Ara són catorze partides, però <b style="display:inline;margin:0">cada dia només et compten els teus 5 millors resultats</b>: no cal fer-les totes, tria les que més t'agradin.<br><a href="#" id="avis-lliga-ok">D'ACORD</a></div>
   <div class="avis-empats" id="avis-empats" hidden><b>🤝 ELS EMPATS JA NO PERDEN PUNTS</b>Fins ara, si dos feien la mateixa puntuació en una partida del dia, anava davant qui l'havia feta abans, i s'emportava més punts només per haver jugat més d'hora. Ara <b style="display:inline;margin:0">els empatats comparteixen la posició</b>: si tres fan 5 estrelles a la Gofra, tots tres s'emporten 10 punts, i el següent queda quart (5 punts). Per això la classificació del concurs s'ha tornat a calcular des del dia 1, i potser veuràs que t'han canviat uns quants punts.<br><a href="#" id="avis-empats-ok">D'ACORD</a></div>
   <details class="avui" id="avui" open>
     <summary>ELS JOCS D'AVUI <span class="fets" id="avui-fets"></span></summary>
@@ -867,11 +871,15 @@ posaLiders();
     // aquests dos, des del dilluns 28 de desembre del 2026 (LLIGA_NOUS)
     ['lletres_dia','LES LLETRES','lletres.html',()=>{const d=llegeix('lletres-'+avui);return !d?null:d.fi?'fet':(d.rondes&&d.rondes[0]&&d.rondes[0].ini)?'mig':null}],
     ['encreuats_dia','ELS MOTS ENCREUATS','encreuats.html',()=>{const d=llegeix('encreuats-'+avui);return !d?null:d.fi?'fet':d.comencada?'mig':null},temps],
+    ['paraula_dia','LA PARAULA AMAGADA','paraula.html',()=>{const d=llegeix('paraula-'+avui);return !d?null:d.fi?'fet':(d.intents&&d.intents.length)?'mig':null},p=>p?(7-p/100)+'/6':'✗'],
+    ['xifres_dia','EL XIFRES','xifres.html',()=>{const d=llegeix('xifres-'+avui);return !d?null:d.fi?'fet':(d.ini||d.r>1)?'mig':null}],
   ];
-  // Les Lletres i Els Mots Encreuats compten per a la lliga des que torna
-  // després del concurs de Nadal, el dilluns 28 de desembre del 2026 (el
-  // Worker en té la mateixa data: LLIGA_NOUS). Abans, no hi surten.
-  const LLIGA_NOUS={des:'2026-12-28',jocs:['lletres_dia','encreuats_dia']};
+  // Les Lletres, Els Mots Encreuats, La Paraula Amagada i el Xifres del dia
+  // compten per a la lliga des que torna després del concurs de Nadal, el
+  // dilluns 28 de desembre del 2026 (el Worker en té la mateixa data:
+  // LLIGA_NOUS). Abans, no hi surten. I des d'aquell dia, de cadascú només
+  // compten els 5 millors resultats de cada dia (el Worker ho diu: max).
+  const LLIGA_NOUS={des:'2026-12-28',jocs:['lletres_dia','encreuats_dia','paraula_dia','xifres_dia']};
   const JOCS_LLIGA=avui>=LLIGA_NOUS.des?JOCS:JOCS.filter(j=>!LLIGA_NOUS.jocs.includes(j[0]));
   // les que surten a la llista: durant el concurs de Nadal, només les seves
   const DEL_DIA=esNadal?JOCS.filter(j=>NADAL.jocs.includes(j[0])):JOCS_LLIGA;
@@ -944,7 +952,7 @@ posaLiders();
       '<small>Moltes gràcies a tothom i bon Nadal!'+toca+' La lliga de la setmana torna el dilluns 28.</small>'+medalles(l.palmares,jo,esc);
     // els 10 primers, com al concurs de Nadal (l'usuari ho va demanar)
     else box.innerHTML='<b>LLIGA DE LA SETMANA</b>'+deu('Encara no hi ha jugat ningú: comença ara!')+tu+
-      '<small>Cada partida del dia: el primer, 10 punts; el segon, 8; el tercer, 6... i 1 per jugar-hi (els empatats, els mateixos).'+toca+' Dilluns el bot diu qui l\'ha guanyada.</small>'+
+      '<small>Cada partida del dia: el primer, 10 punts; el segon, 8; el tercer, 6... i 1 per jugar-hi (els empatats, els mateixos).'+(l.max?' <b style="color:#ffd27a">Cada dia et compten els teus '+l.max+' millors resultats.</b>':'')+toca+' Dilluns el bot diu qui l\'ha guanyada.</small>'+
       medalles(l.palmares,jo,esc);
     box.hidden=false;
     pintaGuanyador(l,c,jo,esc);
@@ -999,9 +1007,10 @@ posaLiders();
       for(const dia of r.dies.slice().reverse()){
         const dt=new Date(dia.dia+'T12:00:00Z');
         h+='<div class="dd"><span>'+DIES_SET[dt.getUTCDay()]+' '+dt.getUTCDate()+'</span><span>'+dia.p+(dia.p===1?' punt':' punts')+'</span></div><ul>'+
-          dia.jocs.map(f=>'<li><i>'+esc(f.joc)+' · '+(f.pos?ord(f.pos)+(f.res?' ('+esc(f.res)+')':''):'hi ha jugat')+'</i><span>'+f.p+'</span></li>').join('')+'</ul>';
+          dia.jocs.map(f=>'<li'+(f.fora?' class="fora"':'')+'><i>'+esc(f.joc)+' · '+(f.pos?ord(f.pos)+(f.res?' ('+esc(f.res)+')':''):'hi ha jugat')+'</i><span>'+(f.fora?'no compta':f.p)+'</span></li>').join('')+'</ul>';
       }
       h+='<div class="tot"><b>TOTAL</b><span>'+r.total+' punts</span></div>';
+      if(r.max)h+='<div class="nota">Cada dia compten els '+r.max+' millors resultats; els altres hi surten, però no sumen.</div>';
     }
     el.innerHTML=h;
   }

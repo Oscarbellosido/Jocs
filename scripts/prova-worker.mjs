@@ -507,7 +507,7 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
     // la llista de sempre i, des del dilluns 28 de desembre, els dos jocs nous (a la portada, també amb data)
     const delWorker = JSON.parse(codiW.match(/const LLIGA = (\[[^\]]+\])/)[1].replace(/'/g, '"'))
       .concat(JSON.parse(codiW.match(/const LLIGA_NOUS = \{ des: '2026-12-28', jocs: (\[[^\]]+\]) \}/)[1].replace(/'/g, '"'))).sort().join(',');
-    ok(/const LLIGA_NOUS=\{des:'2026-12-28',jocs:\['lletres_dia','encreuats_dia'\]\}/.test(codiP), 'la portada i el Worker posen els dos jocs nous a la lliga el mateix dia');
+    ok(/const LLIGA_NOUS=\{des:'2026-12-28',jocs:\['lletres_dia','encreuats_dia','paraula_dia','xifres_dia'\]\}/.test(codiP), 'la portada i el Worker posen els jocs nous a la lliga el mateix dia');
     const avui = codiP.slice(codiP.indexOf('const JOCS=['), codiP.indexOf("const ul=document.getElementById('avui-llista')"));
     const dePortada = [...new Set([...avui.matchAll(/\['(\w+_dia)'/g)].map(m => m[1]))].sort().join(',');
     ok(delWorker === dePortada, `les partides que compten són les mateixes que surten a ELS JOCS D'AVUI (${delWorker.split(',').length})`);
@@ -735,16 +735,37 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
   const tornen = missatges().filter(x => /Torna la lliga de la setmana/.test(x.cos.text));
   ok(!r.data.mode && r.data.setmana === '2026-12-28' && pal.length === 5 && pal.slice(1).every(e => e.pausa) && !missatges().some(x => /la guanya/.test(x.cos.text)),
      'el dilluns 28 torna la lliga de la setmana, i les quatre setmanes del concurs no tenen podi');
-  ok(tornen.length === 1 && /Les Lletres<\/b> i <b>Els Mots Encreuats/.test(tornen[0].cos.text) && /12 partides del dia/.test(tornen[0].cos.text) &&
-     tornen[0].cos.reply_markup.inline_keyboard.some(f => /lletres\.html$/.test(f[0].url)),
-     'i el bot ho diu al grup una sola vegada: torna la lliga, amb Les Lletres i Els Mots Encreuats (ara 12 partides)');
+  ok(tornen.length === 1 && /Les Lletres<\/b>, <b>Els Mots Encreuats<\/b>, <b>La Paraula Amagada<\/b> i <b>El Xifres/.test(tornen[0].cos.text) && /14 partides del dia/.test(tornen[0].cos.text) &&
+     /5 millors resultats/.test(tornen[0].cos.text) && tornen[0].cos.reply_markup.inline_keyboard.some(f => /xifres\.html$/.test(f[0].url)),
+     'i el bot ho diu al grup una sola vegada: torna la lliga, amb quatre jocs més (ara 14 partides) i la regla dels 5 millors');
   // des del 28, Les Lletres i Els Mots Encreuats compten; abans, no
   posaTaula('lletres_dia', '2026-12-28', ['LLE']);
   posaTaula('encreuats_dia', '2026-12-28', ['ENC', 'LLE']);
   r = await crida(envTg, 'GET', '/lliga?nom=LLE');
   const p28 = n => (r.data.classificacio.find(e => e.n === n) || {}).p;
-  ok(p28('LLE') === 18 && p28('ENC') === 10 && Object.keys(r.data.avui).length === 12 && 'lletres_dia' in r.data.avui && r.data.fets.sort().join() === 'encreuats_dia,lletres_dia',
+  ok(p28('LLE') === 18 && p28('ENC') === 10 && Object.keys(r.data.avui).length === 14 && 'xifres_dia' in r.data.avui && r.data.fets.sort().join() === 'encreuats_dia,lletres_dia',
      `des del dilluns 28, Les Lletres i Els Mots Encreuats compten per a la lliga (LLE ${p28('LLE')}, ENC ${p28('ENC')}) i surten a la llista d'avui (${Object.keys(r.data.avui).length} partides)`);
+  // i de cadascú només compten els 5 millors resultats de cada dia
+  {
+    const set = ['gofra_dia', 'sopa_dia', 'penjat_dia', 'estel_dia', 'paraula_dia', 'xifres_dia', 'colles_dia'];
+    set.forEach((j, i) => posaTaula(j, '2026-12-28', i < 5 ? ['PIL'] : ['ALT', 'PIL']));   // 5 primers (50) i 2 segons (16)
+    store.set('jugat:poble_dia:2026-12-28', JSON.stringify(['PIL']));                       // i un d'haver-hi jugat (1)
+    posaTaula('gofra_dia', '2026-12-29', ['PIL']);                                           // l'endemà, un altre dia
+    posa('2026-12-29');
+    r = await crida(envTg, 'GET', '/lliga?nom=PIL');
+    const pil = r.data.classificacio.find(e => e.n === 'PIL');
+    const det = (await crida(envTg, 'GET', '/lliga/detall?nom=PIL')).data;
+    const d28 = det.dies.find(x => x.dia === '2026-12-28');
+    ok(r.data.max === 5 && pil.p === 60 && pil.primers === 6 && det.total === 60 && d28.p === 50 && d28.jocs.filter(f => f.fora).length === 3 && d28.jocs.slice(0, 5).every(f => !f.fora && f.p === 10),
+       `cada dia, de cadascú només compten els 5 millors resultats: PIL en va fer 8 el dia 28 i li'n compten 5 (50), més 10 de l'endemà (${pil.p}); el detall en marca 3 que no compten`);
+    t = await tg('/lliga');
+    ok(/5 millors resultats/.test(t), 'i /lliga al grup ho explica');
+    posa('2026-11-23');
+    set.forEach(j => posaTaula(j, '2026-11-23', ['ANT']));
+    r = await crida(envTg, 'GET', '/lliga');
+    ok(!r.data.max && r.data.classificacio.find(e => e.n === 'ANT').p >= 50, 'abans del 28 es comptaven tots els resultats');
+    posa('2026-12-28');
+  }
   posa('2026-11-23');
   posaTaula('lletres_dia', '2026-11-23', ['VEL']);
   r = await crida(envTg, 'GET', '/lliga');

@@ -165,6 +165,91 @@ diu(exactes === 10, `les 10 rondes es poden encertar tocant la pantalla (${exact
 diu(fi.state === 'over', `la partida s'acaba sola a la ronda 10 (${fi.score} punts)`);
 diu(errors.length === 0, errors.length ? 'error de JavaScript: ' + errors[0] : 'cap error de JavaScript');
 
+// ---- EL XIFRES D'AVUI: cinc rondes iguals per a tothom, amb el rellotge de debò ----
+{
+  const obre = async (dia, abans) => {
+    const cx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    const enviats = [];
+    await cx.route('**/jocs-records*/**', r => { const q = r.request();
+      if (q.method() === 'POST') enviats.push({ url: q.url(), cos: JSON.parse(q.postData() || '{}') });
+      r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: q.method() === 'POST' ? '{"ok":true,"posicio":1}' : '[]' }); });
+    const pg = await cx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(String(e)));
+    await pg.clock.install({ time: new Date(dia) });
+    await pg.addInitScript(a => { if (sessionStorage.getItem('__fet')) return; sessionStorage.setItem('__fet', '1');
+      localStorage.setItem('jugador', 'TST'); localStorage.setItem('jocs-primer', '0'); if (a) for (const [k, v] of Object.entries(a)) localStorage.setItem(k, v); }, abans || null);
+    await pg.goto('file://' + resolve(ARREL, 'xifres.html')); await pg.waitForTimeout(400);
+    const bx = await pg.locator('#game').boundingBox();
+    const tc = async (x0, y0) => { await pg.mouse.click(bx.x + x0 / 400 * bx.width, bx.y + y0 / ALT * bx.height); await pg.waitForTimeout(30); };
+    // fa la ronda tocant la solució
+    const resol = async () => {
+      for (const [pp, op, qq] of await pg.evaluate(() => solucio)) {
+        const on = await pg.evaluate(([pp, op, qq]) => { const iA = fitxes.findIndex(f => f.v === pp), iB = fitxes.findIndex((f, k) => f.v === qq && k !== iA);
+          if (iA < 0 || iB < 0) return null; const bA = caixaFitxa(iA), bB = caixaFitxa(iB), bO = caixaOp(OPS.findIndex(o => o[0] === op));
+          return [[bA.x + bA.w / 2, bA.y + bA.h / 2], [bO.x + bO.w / 2, bO.y + bO.h / 2], [bB.x + bB.w / 2, bB.y + bB.h / 2]]; }, [pp, op, qq]);
+        if (!on) break; for (const [x0, y0] of on) await tc(x0, y0);
+      }
+    };
+    return { cx, pg, errs, enviats, tc, resol };
+  };
+  let o = await obre('2026-12-28T10:00:00');
+  const m = await o.pg.evaluate(() => document.getElementById('msg').innerText);
+  diu(/EL XIFRES D'AVUI/.test(m) && /PARTIDA LLIURE/.test(m) && /compta per a la lliga/.test(m) && await o.pg.evaluate(() => state === 'menu'),
+    'en entrar surt el menú: EL XIFRES D\'AVUI o la PARTIDA LLIURE, i que el d\'avui compta per a la lliga');
+  await o.pg.click('#m-dia'); await o.pg.waitForTimeout(80);
+  diu(/RONDA 1 DE 5/.test(await o.pg.evaluate(() => document.getElementById('msg').innerText)) && await o.pg.evaluate(() => state === 'menu'),
+    'abans de cada ronda, un quadre per començar-la (el rellotge encara no corre)');
+  await o.pg.click('#r-va'); await o.pg.waitForTimeout(80);
+  const r1 = await o.pg.evaluate(() => ({ f: fitxes.map(f => f.v).join(), obj: objectiu }));
+  // la mateixa ronda en un altre mòbil, i la d'un altre dia
+  const o2 = await obre('2026-12-28T18:00:00'); await o2.pg.click('#m-dia'); await o2.pg.click('#r-va'); await o2.pg.waitForTimeout(60);
+  const r1b = await o2.pg.evaluate(() => ({ f: fitxes.map(f => f.v).join(), obj: objectiu }));
+  await o2.cx.close();
+  const o3 = await obre('2026-12-29T10:00:00'); await o3.pg.click('#m-dia'); await o3.pg.click('#r-va'); await o3.pg.waitForTimeout(60);
+  const r1c = await o3.pg.evaluate(() => ({ f: fitxes.map(f => f.v).join(), obj: objectiu }));
+  await o3.cx.close();
+  diu(r1.f === r1b.f && r1.obj === r1b.obj && (r1.f !== r1c.f || r1.obj !== r1c.obj), `la ronda d'avui és la mateixa per a tothom (${r1.obj} amb ${r1.f}), i demà és una altra`);
+  // la P no para res, i el rellotge corre
+  await o.pg.keyboard.press('p'); await o.pg.clock.runFor(20000); await o.pg.waitForTimeout(100);
+  const t = await o.pg.evaluate(() => ({ paused, temps: Math.round(temps) }));
+  diu(!t.paused && t.temps >= 66 && t.temps <= 70, `no hi ha pausa i el rellotge corre per l'hora de debò (al cap de 20 s en queden ${t.temps})`);
+  // encertar la primera
+  await o.resol(); await o.pg.waitForTimeout(100);
+  let d = await o.pg.evaluate(() => ({ ...D }));
+  diu(d.punts[0] >= 100 && d.dist[0] === 0 && d.ini === 0, `encertant-la, la ronda 1 val ${d.punts[0]} punts (100 i els segons que sobren)`);
+  // la segona comença tocant; tancant l'app a mig fer, el rellotge segueix i la ronda es tanca sola
+  await o.pg.evaluate(() => { esperaSeg = 0; }); await o.tc(200, 300); await o.pg.waitForTimeout(80);
+  d = await o.pg.evaluate(() => ({ r: D.r, ini: D.ini > 0 }));
+  diu(d.r === 2 && d.ini, 'tocant després del resum comença la ronda 2');
+  const desat = await o.pg.evaluate(() => localStorage.getItem('xifres-2026-12-28'));
+  await o.cx.close();
+  o = await obre('2026-12-28T10:10:00', { 'xifres-2026-12-28': desat });
+  await o.pg.click('#m-dia'); await o.pg.waitForTimeout(200);
+  d = await o.pg.evaluate(() => ({ r: D.r, punts: D.punts.slice(), state }));
+  diu(d.r === 2 && d.punts.length === 2 && d.state === 'fiRonda', `tancant l'app a mig fer, en tornar la ronda que corria ja s'ha acabat (${d.punts[1]} punts)`);
+  // fins al final
+  for (let k = 0; k < 3; k++) {
+    await o.pg.evaluate(() => { esperaSeg = 0; }); await o.tc(200, 300); await o.pg.waitForTimeout(60);
+    await o.resol(); await o.pg.waitForTimeout(80);
+  }
+  await o.pg.evaluate(() => { esperaSeg = 0; }); await o.tc(200, 300); await o.pg.waitForTimeout(700);
+  if (await o.pg.$('#rec-ok')) await o.pg.click('#rec-ok');
+  await o.pg.waitForTimeout(400);
+  d = await o.pg.evaluate(() => ({ fi: D.fi, total: totalDia(), state, msg: document.getElementById('msg').innerText, text: textCompartir() }));
+  const env = o.enviats.filter(e => /xifres_dia\/2026-12-28/.test(e.url));
+  diu(d.fi && d.state === 'over' && env.length === 1 && env[0].cos.punts === d.total && /EL XIFRES D'AVUI/.test(d.msg),
+    `en acabar les cinc, el total (${d.total}) va a la taula d'avui una sola vegada`);
+  diu(/El Xifres #7 · \d+ punts/.test(d.text) && /🎯/.test(d.text), 'el que s\'envia al grup: els punts i una 🎯 per ronda encertada: ' + d.text.replace(/\n/g, ' / '));
+  await o.pg.reload(); await o.pg.waitForTimeout(300);
+  const m2 = await o.pg.evaluate(() => document.getElementById('msg').innerText);
+  await o.pg.click('#m-dia'); await o.pg.waitForTimeout(300);
+  diu(/EL D'AVUI: \d+ PUNTS/.test(m2) && o.enviats.filter(e => /xifres_dia/.test(e.url)).length === 1, 'tornant-hi, el menú diu els punts d\'avui i no es torna a enviar res');
+  // la partida lliure segueix com sempre, amb pausa
+  await o.pg.evaluate(() => start()); await o.pg.keyboard.press('p');
+  diu(await o.pg.evaluate(() => mode === 'lliure' && paused && !document.body.classList.contains('dia')), 'la partida lliure segueix com sempre, i té pausa');
+  diu(!o.errs.length, o.errs.length ? 'error de JavaScript: ' + o.errs[0] : 'cap error de JavaScript');
+  await o.cx.close();
+}
+
 console.log(malament ? `\n${malament} coses malament` : '\nel Xifres, bé');
 await b.close();
 process.exit(malament ? 1 : 0);

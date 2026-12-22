@@ -64,7 +64,7 @@ al darrer. Si s'hi afegeix un joc, va al lloc que li toca per data, no al final.
 | `milio.html` | La Màquina del Milió (una màquina de bar de les d'abans, nostra) | 1947 |
 | `sopa.html` | La Sopa de Lletres (la dels diaris i les revistes de passatemps) | 1968 |
 | `caixa.html` | La Caixa Forta (de l'estil del *Mastermind*, amb una del dia) | 1970 |
-| `xifres.html` | Xifres (la prova de números de *Des chiffres et des lettres*) | 1972 |
+| `xifres.html` | Xifres (la prova de números de *Des chiffres et des lettres*, amb un del dia) | 1972 |
 | `quadres.html` | Els Nou Quadres (el sudoku dels diaris, amb un del dia) | 1979 |
 | `temple.html` | El Temple (de l'estil del *Prince of Persia*) | 1989 |
 | `amunt.html` | Amunt (de l'estil del *Doodle Jump*) | 2009 |
@@ -111,7 +111,9 @@ apartat tingui els jocs que li toquen.
 **A dalt de tot, abans dels dos apartats, hi ha ELS JOCS D'AVUI** (`#avui`):
 les deu partides del dia (la Gofra, la Impremta, l'Abecedari, les
 Colles, el Poble del Dia, el Trencaclosques, la Sopa de Lletres, el Penjat,
-els Nou Quadres i L'Estel), cadascuna
+els Nou Quadres i L'Estel; **des del dilluns 28 de desembre del 2026, catorze**:
+també Les Lletres, Els Mots Encreuats, La Paraula Amagada i el Xifres del
+dia, `LLIGA_NOUS`), cadascuna
 amb **✓ FET**, **A MIG FER** o **PER FER** i qui la guanya avui, i a sota **la
 lliga de la setmana** (els 10 primers, en dues columnes com al concurs de
 Nadal, i on vas tu: l'usuari els va voler veure tots; abans era el podi). L'estat es llegeix del que cada
@@ -549,6 +551,31 @@ Dues coses on ens separem del concurs, a posta:
 
 Quan no te n'has sortit, al final de la ronda s'ensenya **una** manera de
 fer-ho: la que el cercador tenia desada. No és forçosament la més curta.
+
+**El Xifres del dia** (l'usuari el va voler a la lliga, el 22 de desembre
+del 2026, per tenir-hi un joc de números al costat dels de paraules). En
+entrar surt un menú: **EL XIFRES D'AVUI** o la **PARTIDA LLIURE** de sempre
+(deu rondes a l'atzar, amb pausa, a la taula `xifres`).
+
+- **Cinc rondes, iguals per a tothom** (cada una surt de la seva llavor,
+  `XIFRES-<n>-<ronda>`, `rnd`; la #1 és la del 22 de desembre del 2026), de
+  més fàcil a més difícil: els perfils de les rondes 2, 4, 6, 8 i 10 de la
+  lliure (`novaRonda(D.r*2)`). Els mateixos punts que la lliure (100 i els
+  segons que sobren encertant-lo; 60 a menys de 5; 40 a menys de 10).
+- **El rellotge de cada ronda va per l'hora de debò** (`D.ini`), com a Les
+  Lletres: no hi ha pausa (`body.dia` amaga el botó) i no s'atura ni sortint
+  de l'app ni tancant-la; si el temps s'acaba mentrestant, en tornar la
+  ronda ja és tancada amb el més a prop que hi havies fet (`D.mv`, `D.md`).
+  Entre ronda i ronda es pot descansar: la primera comença amb COMENÇA, i
+  les altres tocant després del resum.
+- Va a la seva taula del dia (`xifres_dia/<data>`, com a molt 950), el bot
+  diu cada matí qui el va guanyar i **compta per a la lliga des del dilluns
+  28 de desembre del 2026** (el menú ho diu). Al grup s'envia una 🎯 per
+  ronda encertada, 🟨 a menys de 10 i ⬜ si no, i els punts. Es desa a
+  `xifres-<data>`.
+- **Si es toca la manera de fer les rondes (`reparteix`, `combina`,
+  `objectiuAmb`, `novaRonda`), canvien les del dia**: totes treuen l'atzar de
+  `rnd`.
 
 ## La Balança: un joc nostre
 
@@ -1510,9 +1537,8 @@ surt enlloc.
   punts al primer intent i 100 menys per cada intent de més** (100 al sisè);
   si no la trobes, 0 (que també és haver-hi jugat). A la taula surt «3/6». I
   les **paraules endevinades de sempre** (`paraula`, acumulades, cadascú una
-  vegada). El bot diu cada matí qui la va guanyar. **No surt a ELS JOCS
-  D'AVUI ni compta per a la lliga**: si l'usuari la hi vol, cal afegir-la a
-  `JOCS` de la portada i a `LLIGA` del Worker (la prova compara les dues).
+  vegada). El bot diu cada matí qui la va guanyar. **Compta per a la lliga
+  des del dilluns 28 de desembre del 2026** (`LLIGA_NOUS`; el menú ho diu).
 - Es desa a cada lletra (`paraula-<data>`, `paraula-practica`), amb la
   paraula escrita a dins. Les estadístiques (ratxa, quantes, a quin intent)
   van a `paraula-stats`, i el quadre del final les ensenya en barres.
@@ -2939,11 +2965,20 @@ Durant el concurs de Nadal, si el joc nou no és dels del concurs, el missatge
 hi afegeix «🎄 No entra al concurs de Nadal».
 
 **La lliga de la setmana** suma les partides del dia d'ELS JOCS D'AVUI
-(`LLIGA`, i **des del dilluns 28 de desembre del 2026, també Les Lletres i
-Els Mots Encreuats**: `LLIGA_NOUS`, amb la mateixa data al Worker i a la
-portada, `lligaDe`. L'usuari els va voler a partir de la setmana que la
+(`LLIGA`, i **des del dilluns 28 de desembre del 2026, també Les Lletres,
+Els Mots Encreuats, La Paraula Amagada i el Xifres del dia**: `LLIGA_NOUS`,
+amb la mateixa data al Worker i a la portada, `lligaDe`. **I des d'aquell
+dia, a cadascú només li compten els seus 5 millors resultats de cada dia**
+(`MILLORS_DIA`, `millorsDe`, `retallaMillors`): amb catorze jocs, comptant-los
+tots guanyava qui jugava a tot i no qui jugava millor (la setmana del 23 de
+novembre, dos jugadors amb la mateixa mitjana per partida van quedar a 206
+punts només perquè l'un en va fer 21 menys). L'usuari va voler que cadascú
+triés els que li agraden. `/lliga` porta `max`, la portada ho diu a sota de
+la classificació, i el detall d'on surten els punts ensenya ratllats, amb
+«no compta», els que no són dels 5 millors. El concurs de Nadal els va
+comptar tots. L'usuari els va voler a partir de la setmana que la
 lliga torna després del concurs, i que s'avisés aquell dia: a dalt de la
-portada surt **🏆 TORNA LA LLIGA, AMB DOS JOCS MÉS** fins al 3 de gener o
+portada surt **🏆 TORNA LA LLIGA, AMB QUATRE JOCS MÉS** fins al 3 de gener o
 fins que toques D'ACORD (`#avis-lliga`, `jocs-avis-lliga`), i el bot ho diu
 al grup una vegada, amb un botó per a cada joc (`anunciaLligaNous`). Abans
 del 28 no hi surten ni hi compten. La data ha de ser un dilluns, que una
@@ -3267,7 +3302,10 @@ comproven el comportament.
 - `node scripts/prova-cuc.mjs` — que els laberints del Nibbler no tinguin
   racons sense sortida ni passadissos llargs on no puguis girar.
 - `node scripts/prova-xifres.mjs` — que cap ronda del Xifres surti sense
-  solució, que la dificultat pugi de debò i que es pugui jugar tocant.
+  solució, que la dificultat pugi de debò i que es pugui jugar tocant; i el
+  del dia: el menú, que sigui igual per a tothom, el rellotge sense pausa
+  (també tancant l'app), les cinc rondes, la taula una vegada i el missatge
+  per al grup.
 - `node scripts/prova-lander.mjs` — que al Lunar Lander aterrar i estavellar-se
   vagin com toca, que la partida sempre s'acabi (el descens més barat ha de
   costar més que el premi) i que un pilot automàtic hi aterri.
