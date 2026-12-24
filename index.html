@@ -435,7 +435,6 @@
   .reis svg { width: 100%; height: auto; display: block; overflow: visible; }
   .reis small { display: block; margin-top: 1px; font: normal 0.64rem monospace; letter-spacing: 0.06em; color: #e8d08a; }
   html.deco-reis body { padding-top: calc(0.7rem + env(safe-area-inset-top)); }
-  html.deco-reis.caganer-garlanda .reis { margin-bottom: 3.1rem; }
   .reis .cam { animation: camina 1.2s ease-in-out infinite; }
   .reis .cam.c2 { animation-delay: -0.4s; } .reis .cam.c3 { animation-delay: -0.8s; }
   @keyframes camina { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.3px); } }
@@ -606,6 +605,8 @@
   };
   window.CAGANER_LLOC=llocDe;
   function caganer(){
+    // des del 28 de desembre, quan arriben els Reis, ja no s'amaga (l'usuari ho va voler)
+    if(mes===1||dia>=28)return;
     const lloc=llocDe(d);
     const c=document.createElement('span');c.className='caganer c-'+lloc;c.dataset.lloc=lloc;
     c.setAttribute('role','button');c.tabIndex=0;c.setAttribute('aria-label','Un caganer');c.innerHTML=CAGANER;
