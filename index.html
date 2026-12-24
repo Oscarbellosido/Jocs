@@ -830,7 +830,8 @@ posaLiders();
   const AVIS_EMPATS_FINS='2026-12-12';
   // l'avís de la lliga amb els dos jocs nous: la primera setmana, fins que dius D'ACORD
   {const al=document.getElementById('avis-lliga');
-   al.hidden=!(avui>='2026-12-28'&&avui<='2027-01-03'&&cru('jocs-avis-lliga')!=='1');
+   // des del 25, l'endemà del concurs de Nadal (l'usuari ho va voler explicar aquell dia), fins al 3 de gener
+   al.hidden=!(avui>='2026-12-25'&&avui<='2027-01-03'&&cru('jocs-avis-lliga')!=='1');
    document.getElementById('avis-lliga-ok').addEventListener('click',e=>{e.preventDefault();
     try{localStorage.setItem('jocs-avis-lliga','1')}catch(er){}al.hidden=true})}
   document.getElementById('avis-empats-ok').addEventListener('click',e=>{e.preventDefault();

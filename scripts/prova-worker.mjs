@@ -717,9 +717,13 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
      'i el bot anuncia al grup qui l\'ha guanyat, amb el podi');
   ok(an && /🥉 <b>ZZZ<\/b>/.test(an.cos.text) && /\n4\.\s+<b>CAR<\/b> 6 punts/.test(an.cos.text),
      'i, a sota del podi, la resta fins al desè (4. CAR)');
+  const prev = missatges().filter(m => /Com serà la lliga de la setmana/.test(m.cos.text || ''));
+  ok(prev.length === 1 && missatges().indexOf(prev[0]) > missatges().indexOf(an) && /14/.test(prev[0].cos.text) && /un sorteig en tria 5 que compten/.test(prev[0].cos.text) &&
+     /El dilluns 28 compten: La Impremta, Les Lletres, La Paraula Amagada, El Poble del Dia, Els Nou Quadres\./.test(prev[0].cos.text),
+     'i, just després, explica com serà la lliga que torna el dilluns 28 (14 jocs, el sorteig de 5, els punts i quins compten el dia 28)');
   enviats.length = 0;
   await crida(envTg, 'GET', '/records/tetris');
-  ok(!nadals().length, 'i només un cop');
+  ok(!nadals().length && !missatges().some(m => /Com serà la lliga/.test(m.cos.text || '')), 'i només un cop');
   posaTaula('gofra_dia', '2026-12-24', ['CAR']);              // enviada tard: el concurs ja és tancat
   r = await crida(envTg, 'GET', '/lliga');
   ok(r.data.mode === 'final' && r.data.classificacio[0].n === 'BOB' && !r.data.classificacio.some(e => e.n === 'CAR' && e.p > 6) && Object.keys(r.data.avui).length === 10 &&

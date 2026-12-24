@@ -2994,9 +2994,12 @@ càlcul li dona 45 de cada 100 vegades. Com és el sorteig:
     nova), i `/lliga` també.
 L'usuari els va voler a partir de la setmana que la
 lliga torna després del concurs, i que s'avisés aquell dia: a dalt de la
-portada surt **🏆 TORNA LA LLIGA, AMB QUATRE JOCS MÉS** fins al 3 de gener o
+portada surt **🏆 TORNA LA LLIGA, AMB QUATRE JOCS MÉS** des del 25 de desembre
+(l'endemà del concurs: l'usuari ho va voler explicar aquell dia) fins al 3 de gener o
 fins que toques D'ACORD (`#avis-lliga`, `jocs-avis-lliga`), i el bot ho diu
-al grup una vegada, amb un botó per a cada joc (`anunciaLligaNous`). Abans
+al grup una vegada, amb un botó per a cada joc (`anunciaLligaNous`). I el
+dia 25, just després del guanyador del concurs, el bot explica com serà la
+lliga nova i quins 5 compten el dia 28 (`anunciaLligaPrevia`, una vegada). Abans
 del 28 no hi surten ni hi compten. La data ha de ser un dilluns, que una
 setmana no es compti amb dues llistes; la Botifarra, L'Abecedari difícil, La Conquesta i La Caixa Forta
 no hi compten) de dilluns a diumenge: a cada una, el primer s'emporta 10 punts, el segon 8, i 6, 5, 4, 3,

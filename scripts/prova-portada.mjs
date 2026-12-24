@@ -641,9 +641,9 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
       console.log(`${be ? '✓' : '✗'} a ${w}px, la lliga de la setmana ensenya els 10 primers (${rl.deu.map(x => x.t).join(' · ')}), amb tu ressaltat, sense tallar res`);
     }
     const r27 = await mira('2026-12-27', { mode: 'final', nadal: nad.nadal, avui: {}, classificacio: nad.classificacio, palmares: pal });
-    be = r27.llista.length === 10 && !r27.llista.includes('lletres') && !r27.avisLliga;
+    be = r27.llista.length === 10 && !r27.llista.includes('lletres') && r27.avisLliga;
     if (!be) malament++;
-    console.log(`${be ? '✓' : '✗'} el dia 27 encara no hi són, ni l'avís`);
+    console.log(`${be ? '✓' : '✗'} el dia 27 encara no hi són, però ja surt l'avís de la lliga nova (des del 25)`);
   }
 }
 

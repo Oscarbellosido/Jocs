@@ -741,6 +741,28 @@ async function anunciaNadal(env) {
   await telegram(env, 'sendMessage', { chat_id: xat, text, parse_mode: 'HTML', disable_web_page_preview: true,
     reply_markup: { inline_keyboard: [[{ text: '🎮 Els jocs', url: WEB }]] } });
 }
+// El dia 25, després del guanyador del concurs, el bot explica al grup com
+// serà la lliga de la setmana que torna el dilluns 28 (l'usuari ho va voler
+// aquell dia, i no només el 28). Si el 25 no hi entra ningú, el 26 o el 27.
+async function anunciaLligaPrevia(env) {
+  if (!env.TELEGRAM_TOKEN) return;
+  const avui = diaMadrid(0);
+  if (avui <= NADAL.fins || avui >= LLIGA_NOUS.des) return;
+  const xat = await env.RECORDS.get('telegram:xat');
+  if (!xat) return;
+  if (!await reclama(env, 'telegram:anunciat:lliga-previa', LLIGA_NOUS.des)) return;
+  const nous = LLIGA_NOUS.jocs.map(j => '<b>' + esc(NOM_DIARI(j)) + '</b>');
+  const n = LLIGA.length + LLIGA_NOUS.jocs.length;
+  const text = '📣 <b>Com serà la lliga de la setmana, que torna el dilluns ' + Number(LLIGA_NOUS.des.slice(8)) + '</b>\n\n' +
+    '• Hi entren ' + nous.length + ' jocs més: ' + nous.slice(0, -1).join(', ') + ' i ' + nous.at(-1) + '. En total, ' + n + '.\n' +
+    '• <b>Cada dia, un sorteig en tria ' + SORTEIG_N + ' que compten</b>, els mateixos per a tothom. Cada joc hi surt 2 o 3 cops a la setmana. Els altres es poden jugar igual, però aquell dia no sumen.\n' +
+    '• Els ' + SORTEIG_N + ' que compten surten a dalt de la portada, a ELS JOCS D\'AVUI, amb el rètol 🏆 LLIGA, i cada matí el bot ho dirà aquí.\n' +
+    '• A cada joc que compta, el primer s\'emporta 10 punts, el segon 8, el tercer 6, i després 5, 4, 3, 2, 1, 1 i 1. Qui hi juga sense entrar als 10 primers, 1 punt. Els empatats, els mateixos punts.\n' +
+    '• La setmana va de dilluns a diumenge, i cada dilluns el bot diu qui l\'ha guanyada.\n\n' +
+    '🎲 El dilluns ' + Number(LLIGA_NOUS.des.slice(8)) + ' compten: ' + lligaDe(LLIGA_NOUS.des).map(j => esc(NOM_DIARI(j))).join(', ') + '.';
+  await telegram(env, 'sendMessage', { chat_id: xat, text, parse_mode: 'HTML', disable_web_page_preview: true,
+    reply_markup: { inline_keyboard: [[{ text: '🎮 Els jocs', url: WEB }]] } });
+}
 // ===== LA CÒPIA DE SEGURETAT =====
 // Els rècords, les partides del dia, el palmarès, el concurs de Nadal i el xat
 // només eren al KV de Cloudflare: si un dia s'esborraven, no hi havia manera
@@ -1280,6 +1302,7 @@ export default {
       const a = tancaNadal(env).catch(() => {}).then(() => tancaSetmana(env)).catch(() => {}).then(() => env.TELEGRAM_TOKEN &&
         anunciaAhir(env).catch(() => {}).then(() => anunciaLliga(env)).catch(() => {})
           .then(() => anunciaNadal(env)).catch(() => {})
+          .then(() => anunciaLligaPrevia(env)).catch(() => {})
           .then(() => anunciaLligaNous(env)).catch(() => {})
           .then(() => anunciaSorteig(env)).catch(() => {})
           .then(() => anunciaNous(env))).catch(() => {});
