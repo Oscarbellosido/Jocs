@@ -214,11 +214,11 @@ tres coses:
   quants dies falten («Falten 9 dies per Reis», «Aquesta nit arriben els
   Reis!», «Bon dia de Reis!»). L'usuari els va demanar: a Catalunya Reis se
   celebra molt. És un dibuix nostre (SVG dins del codi), no es pot tocar i
-  no tapa res. **Aquells dies ja no hi ha ni el tió ni el caganer**:
-  l'usuari els va voler treure en arribar els Reis. Amb les animacions desactivades, els
+  no tapa res. **Aquells dies ja no hi ha ni el tió ni el caganer**,
+  que s'acaben el 24. Amb les animacions desactivades, els
   camells no es mouen. La prova de la portada ho mira.
-- **El caganer amagat** (`.caganer`, de l'1 al 27 de desembre; des del 28,
-  amb els Reis, l'usuari no el va voler): cada dia en
+- **El caganer amagat** (`.caganer`, de l'1 al 24 de desembre, com el tió:
+  primer arribava fins al 27, i l'usuari el va voler treure el dia de Nadal): cada dia en
   un altre lloc de la portada, **igual per a tothom i mai el mateix que
   ahir** (`llocDe`, que ho calcula dia per dia des de l'1): al costat del
   títol, assegut a la garlanda, a sobre de cada apartat (aquell dia hi ha més

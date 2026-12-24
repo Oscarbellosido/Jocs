@@ -605,8 +605,8 @@
   };
   window.CAGANER_LLOC=llocDe;
   function caganer(){
-    // des del 28 de desembre, quan arriben els Reis, ja no s'amaga (l'usuari ho va voler)
-    if(mes===1||dia>=28)return;
+    // de l'1 al 24 de desembre, com el tió: l'usuari el va voler treure el dia de Nadal
+    if(mes===1||dia>=25)return;
     const lloc=llocDe(d);
     const c=document.createElement('span');c.className='caganer c-'+lloc;c.dataset.lloc=lloc;
     c.setAttribute('role','button');c.tabIndex=0;c.setAttribute('aria-label','Un caganer');c.innerHTML=CAGANER;

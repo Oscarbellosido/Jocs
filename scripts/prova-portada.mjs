@@ -710,7 +710,7 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
   for (const [d, vol] of Object.entries(modes)) {
     const x = await mira(d);
     vistos.push(d + ' ' + x.mode);
-    if (x.mode !== vol || x.scroll || !x.toca || x.errors.length || x.tio !== (d < '2026-12-25') || !x.caganer !== (d >= '2026-12-28')) { malament++; console.log('✗', d, JSON.stringify(x)); }
+    if (x.mode !== vol || x.scroll || !x.toca || x.errors.length || x.tio !== (d < '2026-12-25') || !x.caganer !== (d >= '2026-12-25')) { malament++; console.log('✗', d, JSON.stringify(x)); }
   }
   // els tres Reis, del 28 de desembre al 6 de gener, a dalt de tot (l'usuari els va demanar)
   {
@@ -722,11 +722,11 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
     if (!be) { malament++; console.log(JSON.stringify(rs['2026-12-28'])); }
     console.log(`${be ? '✓' : '✗'} del 28 de desembre a Reis, a dalt de tot surten els tres Reis amb els camells (no el 27 ni el 7), sense tapar la garlanda ni cap botó, i diuen quants dies falten`);
     // i amb els Reis, ni tió ni caganer (l'usuari ho va voler)
-    be = !rs['2026-12-28'].tio && !rs['2026-12-28'].caganer && !rs['2027-01-05'].caganer && !rs['2027-01-06'].caganer && !!rs['2026-12-27'].caganer;
+    be = !rs['2026-12-28'].tio && !rs['2026-12-28'].caganer && !rs['2027-01-05'].caganer && !rs['2027-01-06'].caganer && !rs['2026-12-27'].caganer && !!(await mira('2026-12-24')).caganer && !(await mira('2026-12-25')).caganer;
     if (!be) malament++;
-    console.log(`${be ? '✓' : '✗'} des del 28, amb els Reis, ja no surten ni el tió ni el caganer (el 27, el caganer encara hi és)`);
+    console.log(`${be ? '✓' : '✗'} des del 28, amb els Reis, ja no surten ni el tió ni el caganer, que s'acaba el 24 com el tió`);
   }
-  console.log(`${vistos.every((v, i) => v.endsWith(Object.values(modes)[i])) ? '✓' : '✗'} cada setmana una decoració: ${vistos.join(', ')}; el tió fins al 24 i el caganer fins al 27, sense sortir de la pantalla`);
+  console.log(`${vistos.every((v, i) => v.endsWith(Object.values(modes)[i])) ? '✓' : '✗'} cada setmana una decoració: ${vistos.join(', ')}; el tió i el caganer fins al 24, sense sortir de la pantalla`);
   const dies = { '2026-11-30': false, '2026-12-01': true, '2027-01-06': true, '2027-01-07': false };
   const fets = [];
   for (const [d, vol] of Object.entries(dies)) { const x = await mira(d); fets.push(d + ' ' + (x.deco ? 'sí' : 'no')); if (x.deco !== vol) malament++; }
