@@ -2999,6 +2999,11 @@ càlcul li dona 45 de cada 100 vegades. Com és el sorteig:
     fitxes. Les altres partides del dia es poden jugar igual (i tenen la seva
     taula), però aquell dia no sumen. `/lliga` porta `compten` (les d'avui)
     i, a `avui`, qui guanya totes catorze.
+  - **El llistat de jocs comença sempre pels 5 d'avui** (l'ordre JOCS
+    D'AVUI, amb el títol 🏆 ELS 5 D'AVUI DE LA LLIGA), com durant el concurs
+    de Nadal: l'usuari els va voler sempre a dalt. Si algú tria un altre
+    ordre, només val aquell dia (`jocs-ordre-lliga`, amb la data,
+    `window.ORDRE_LLIGA`), i l'endemà torna a començar pels 5.
   - **Cada matí el bot diu al grup quines 5 compten** (`anunciaSorteig`,
     amb un botó per a cadascuna; el 28 ja ho diu l'anunci de la lliga
     nova), i `/lliga` també.

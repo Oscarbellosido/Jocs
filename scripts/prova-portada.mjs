@@ -489,14 +489,14 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
   if (!be) malament++;
   console.log(`${be ? '✓' : '✗'} el concurs de Nadal té les mateixes dates i els mateixos jocs a la portada i al Worker (${jw})`);
   const DE_NADAL = (jw || '').split(' ');
-  const mira = async (dia, resposta, w = 320) => {
+  const mira = async (dia, resposta, w = 320, desats = {}) => {
     const ctx = await b.newContext({ viewport: { width: w, height: 640 } });
     await ctx.route('**/jocs-records*/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
       body: JSON.stringify(/\/lliga(\?|$)/.test(r.request().url()) ? resposta : {}) }));
     const p = await ctx.newPage();
     const errors = []; p.on('pageerror', e => errors.push(String(e)));
     await p.clock.setFixedTime(new Date(dia + 'T12:00:00'));
-    await p.addInitScript(() => { localStorage.setItem('jugador', 'CRE'); localStorage.setItem('jocs-primer', '0'); });
+    await p.addInitScript(d => { localStorage.setItem('jugador', 'CRE'); localStorage.setItem('jocs-primer', '0'); for (const k in d) localStorage.setItem(k, d[k]); }, desats);
     await p.goto('file://' + resolve(ARREL, 'index.html')); await p.waitForTimeout(300);
     const r = await p.evaluate(() => ({
       llista: [...document.querySelectorAll('#avui-llista li a')].map(a => a.getAttribute('href').replace('.html', '')),
@@ -524,7 +524,7 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
     r.primers = await p.evaluate(() => [...document.querySelectorAll('#avuijocs a.btn')].map(a => a.getAttribute('href').replace('.html', '')));
     // si durant el concurs tries PER ANY, es recorda a part i no toca la tria de sempre
     await p.click('#ordre button[data-ordre="any"]');
-    r.desat = await p.evaluate(() => [localStorage.getItem('jocs-ordre-nadal'), localStorage.getItem('jocs-ordre')]);
+    r.desat = await p.evaluate(() => [localStorage.getItem('jocs-ordre-nadal'), localStorage.getItem('jocs-ordre'), localStorage.getItem('jocs-ordre-lliga')]);
     r.errors = errors;
     await ctx.close();
     return r;
@@ -550,10 +550,23 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
       r.desat[0] === '"any"' && r.desat[1] === null;
     if (!be) malament++;
     console.log(`${be ? '✓' : '✗'} durant el concurs, el llistat de jocs comença pels 6 del concurs sense haver de tocar res (${r.inicial.primers.slice(0, 6).join(', ')}), i si algú tria PER ANY es recorda només mentre dura`);
-    const r2 = await mira('2026-12-28', { setmana: '2026-12-28', fins: '2026-12-28', avui: {}, classificacio: [], palmares: [] });
-    be = r2.inicial.ordre === 'any' && !r2.inicial.titol;
+    const r27 = await mira('2026-12-27', { mode: 'final', nadal: nad.nadal, avui: {}, classificacio: [], palmares: [] });
+    be = r27.inicial.ordre === 'any' && !r27.inicial.titol;
     if (!be) malament++;
-    console.log(`${be ? '✓' : '✗'} acabat el concurs, el llistat torna a sortir com abans (${r2.inicial.ordre})`);
+    console.log(`${be ? '✓' : '✗'} acabat el concurs, del 25 al 27 el llistat torna a sortir com abans (${r27.inicial.ordre})`);
+    // des del 28, els 5 d'avui sempre a dalt (l'usuari ho va voler): cada dia comença per JOCS D'AVUI
+    const l28 = { setmana: '2026-12-28', fins: '2026-12-28', avui: {}, classificacio: [], palmares: [] };
+    const r2 = await mira('2026-12-28', l28, 320, { 'jocs-ordre': '"any"' });
+    const cinc = ['impremta', 'poble', 'quadres', 'lletres', 'paraula'];
+    be = r2.inicial.ordre === 'avui' && /ELS 5 D'AVUI DE LA LLIGA/.test(r2.inicial.titol) && r2.inicial.primers.slice(0, 5).sort().join() === [...cinc].sort().join() &&
+      JSON.parse(r2.desat[2] || 'null')?.o === 'any' && r2.desat[1] === '"any"';
+    if (!be) { malament++; console.log(JSON.stringify(r2.inicial), r2.desat); }
+    console.log(`${be ? '✓' : '✗'} des del 28, el llistat de jocs sempre comença pels 5 d'avui (${r2.inicial.primers.slice(0, 5).join(', ')}), encara que abans haguessis triat PER ANY`);
+    const r3 = await mira('2026-12-28', l28, 320, { 'jocs-ordre-lliga': JSON.stringify({ d: '2026-12-28', o: 'any' }) });
+    const r4 = await mira('2026-12-29', { ...l28, fins: '2026-12-29' }, 320, { 'jocs-ordre-lliga': JSON.stringify({ d: '2026-12-28', o: 'any' }) });
+    be = r3.inicial.ordre === 'any' && r4.inicial.ordre === 'avui' && !r3.errors.length && !r4.errors.length;
+    if (!be) malament++;
+    console.log(`${be ? '✓' : '✗'} si algú tria un altre ordre, val aquell dia (${r3.inicial.ordre}), i l'endemà torna a començar pels 5 d'avui (${r4.inicial.ordre})`);
   }
   {
     // els 10 primers (l'usuari ho va demanar), amb noms i punts llargs a 320 px

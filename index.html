@@ -977,6 +977,10 @@ posaLiders();
   }
   // ==FI SORTEIG==
   const SORTEIG_AVUI=avui>=LLIGA_NOUS.des?sorteigDe(avui):null;
+  // i el llistat de jocs comença pels 5 d'avui (l'ordre JOCS D'AVUI), com
+  // durant el concurs de Nadal: l'usuari ho va voler així per sempre
+  window.ORDRE_LLIGA=!!SORTEIG_AVUI&&!esNadal?avui:null;
+  if(window.ORDRE_LLIGA)document.getElementById('titol-avui').innerHTML='🏆 ELS 5 D\'AVUI DE LA LLIGA <i>primer els que et queden</i>';
   // ---- COM FUNCIONA LA LLIGA (des del 25 de desembre del 2026) ----
   // L'usuari ho va voler explicat a la portada: molts no tenen Telegram.
   const NOMS_LLIGA={gofra_dia:'La Gofra',impremta_dia:'La Impremta',abecedari_dia:"L'Abecedari",colles_dia:'Les Quatre Colles',
@@ -1262,11 +1266,19 @@ posaLiders();
 // JOCS D'AVUI), que la gent no els hagi de buscar: ho va demanar l'usuari. Si
 // algú en tria un altre durant el concurs, es recorda a part
 // (jocs-ordre-nadal), i en acabar el concurs torna el que tenia de sempre.
+// I des del 28 de desembre del 2026, amb el sorteig de la lliga, el mateix
+// cada dia (l'usuari va voler que els 5 d'avui sempre quedessin a dalt): en
+// obrir la portada, JOCS D'AVUI; si algú en tria un altre, només val aquell
+// dia (jocs-ordre-lliga, amb la data), i l'endemà torna a començar pels 5.
 (function(){
   const llegeix=k=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}};
   const desa=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-  const CLAU_ORDRE=window.CONCURS_NADAL?'jocs-ordre-nadal':'jocs-ordre';
-  const ordreDesat=()=>llegeix(CLAU_ORDRE)||(window.CONCURS_NADAL?'avui':null);
+  const CLAU_ORDRE=window.CONCURS_NADAL?'jocs-ordre-nadal':window.ORDRE_LLIGA?'jocs-ordre-lliga':'jocs-ordre';
+  const ordreDesat=()=>{
+    const v=llegeix(CLAU_ORDRE);
+    if(window.ORDRE_LLIGA)return v&&v.d===window.ORDRE_LLIGA?v.o:'avui';
+    return v||(window.CONCURS_NADAL?'avui':null);
+  };
   const fitxes=[...document.querySelectorAll('a.btn')];
   // on era cada fitxa, per tornar-la al seu lloc
   const lloc=new Map(fitxes.map(a=>[a,a.parentNode]));
@@ -1326,7 +1338,7 @@ posaLiders();
   }
   document.getElementById('ordre').addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
-    desa(CLAU_ORDRE,b.dataset.ordre);posa(b.dataset.ordre);
+    desa(CLAU_ORDRE,window.ORDRE_LLIGA?{d:window.ORDRE_LLIGA,o:b.dataset.ordre}:b.dataset.ordre);posa(b.dataset.ordre);
   });
   const ara=ordreDesat();
   if(ara==='jugats'||ara==='avui')posa(ara);
