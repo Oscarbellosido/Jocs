@@ -849,6 +849,22 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
   // sense els camps nous (el records.js vell) també va
   r = await juga('gofra_dia', D, { nom: 'VEL', punts: 3 });
   ok(r.status === 200 && JSON.parse(store.get('jugat:gofra_dia:' + D)).v.at(-1).a === '', 'una partida sense mòbil ni segons (el records.js d\'abans) entra igual');
+  // les adreces de tota la vida fan el mateix resum que abans, que les partides
+  // d'avui enviades abans de canviar el Worker encara es puguin comparar
+  { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('1.2.3.4|' + D + '|' + TOKEN));
+    const abans = [...new Uint8Array(b)].slice(0, 4).map(x => x.toString(16).padStart(2, '0')).join('');
+    ok(JSON.parse(store.get('jugat:gofra_dia:' + D)).v[0].c === abans, 'les adreces de tota la vida (IPv4) fan el mateix resum que abans'); }
+  // les noves (IPv6): cada mòbil de casa en té una de diferent, i només la primera meitat és de la casa
+  await juga('estel_dia', D, { nom: 'SEA', punts: 10, a: 'mobil0010', s: 100 }, '2a02:9130:abcd:12::1');
+  await juga('estel_dia', D, { nom: 'SEB', punts: 12, a: 'mobil0011', s: 100 }, '2A02:9130:ABCD:0012:aaaa:bbbb:cccc:dddd');
+  await juga('estel_dia', D, { nom: 'SEC', punts: 14, a: 'mobil0012', s: 100 }, '2a02:9130:abcd:13::1');
+  // i una de tota la vida escrita a la nova és la mateixa que la de sempre (la de LLL)
+  await juga('abecedari_dia', D, { nom: 'SED', punts: 900, a: 'mobil0013', s: 300 }, '::ffff:7.7.7.7');
+  { const v = JSON.parse(store.get('jugat:estel_dia:' + D)).v;
+    ok(v[0].c === v[1].c && v[0].c !== v[2].c, 'adreces noves: dos mòbils de la mateixa casa fan el mateix resum, i el de la casa del costat, no');
+    ok(!store.get('jugat:estel_dia:' + D).includes('2a02') && !store.get('jugat:estel_dia:' + D).includes('abcd'), 'i tampoc no es guarda res de l\'adreça nova');
+    const w = JSON.parse(store.get('jugat:abecedari_dia:' + D)).v;
+    ok(w[0].n === 'LLL' && w[1].n === 'SED' && w[0].c === w[1].c, 'una de tota la vida escrita a la nova (::ffff:7.7.7.7) és la mateixa de sempre'); }
 
   // al grup no ho diu
   let t = await parla('/trampes', -1001, false);
@@ -859,6 +875,9 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
   ok(/📱 el mateix mòbil: <b>XYZ<\/b>.*<b>ABC<\/b>/.test(t), 'el mateix mòbil amb dues inicials: surt (' + (t.match(/📱.*/) || [''])[0] + ')');
   ok(/📶 la mateixa connexió en poca estona: <b>QQQ<\/b>.*<b>RRR<\/b>/.test(t), 'la mateixa connexió en menys d\'una hora: surt');
   ok(!/MMM|NNN/.test(t), 'la mateixa connexió amb hores de diferència: no surt');
+  ok(/📶 la mateixa connexió en poca estona: <b>SEA<\/b>[^\n]*<b>SEB<\/b>/.test(t) && !/📶[^\n]*SEC/.test(t),
+     'adreces noves: dos mòbils de la mateixa casa surten com la mateixa connexió, i el de la casa del costat, no');
+  ok(/📶 la mateixa connexió en poca estona: <b>LLL<\/b>[^\n]*<b>SED<\/b>/.test(t), 'i la de tota la vida escrita a la nova, també');
   ok(/⚡ <b>LLL<\/b>.* en 50 s/.test(t) && /⚡ <b>SSS<\/b>: 0:41/.test(t), 'massa de pressa (l\'Abecedari en 50 s, la sopa en 0:41): surt');
   ok(!/OKK/.test(t) && !/⚡ <b>ABC/.test(t), 'les partides normals no surten');
   ok(/Són pistes, no proves/.test(t), 'diu que són pistes, no proves');

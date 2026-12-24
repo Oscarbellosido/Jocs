@@ -1183,10 +1183,28 @@ function massaRapid(joc, p, s) {
   return r && p >= r[0] && Number.isFinite(s) && s < r[1] ? s : null;
 }
 
+// La part de l'adreça que és de tota la casa. Amb les de tota la vida (IPv4),
+// tota la casa en té una de sola. Amb les noves (IPv6), cada mòbil en té una
+// de diferent, com «Carrer Major, 12 — 2n 1a»: la primera meitat (els primers
+// 64 bits) és la de la casa, que la companyia dona a l'encaminador, i la
+// segona, la de cada aparell. Comparant-les senceres, dos mòbils de la mateixa
+// wifi semblaven dues connexions diferents. Les de tota la vida van senceres,
+// com abans, i el resum que en surt és el mateix d'abans.
+function laCasa(ip) {
+  ip = String(ip).trim().toLowerCase().split('%')[0];
+  if (!ip.includes(':')) return ip;
+  const v4 = ip.match(/(\d+\.\d+\.\d+\.\d+)$/);
+  if (v4 && /^(::ffff:|0:0:0:0:0:ffff:)/.test(ip)) return v4[1];   // una de tota la vida, escrita a la nova
+  const [esq, dre] = ip.split('::');
+  const a = esq ? esq.split(':') : [], b = dre ? dre.split(':') : [];
+  const grups = dre === undefined ? a : a.concat(Array(Math.max(0, 8 - a.length - b.length)).fill('0'), b);
+  return grups.slice(0, 4).map(h => (parseInt(h, 16) || 0).toString(16)).join(':') + '::/64';
+}
+
 async function connexio(request, env, dia) {
   const ip = request.headers.get('CF-Connecting-IP');
   if (!ip) return '';
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip + '|' + dia + '|' + (env.TELEGRAM_TOKEN || 'jocs')));
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(laCasa(ip) + '|' + dia + '|' + (env.TELEGRAM_TOKEN || 'jocs')));
   return [...new Uint8Array(b)].slice(0, 4).map(x => x.toString(16).padStart(2, '0')).join('');
 }
 

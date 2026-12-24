@@ -3161,6 +3161,13 @@ per veure-les (a la mateixa clau de qui hi ha jugat, `jugat:<joc>_dia:<data>`,
   mateixa connexió en menys d'una hora. **De la connexió no es guarda
   l'adreça**: només un resum de 8 lletres que canvia cada dia (`connexio`),
   que serveix per saber si dues són de la mateixa i prou.
+  **Amb les adreces noves (IPv6), cada mòbil de casa en té una de
+  diferent**, com «Carrer Major, 12 — 2n 1a»: el resum es fa només amb la
+  primera meitat, la de la casa (`laCasa`, els primers 64 bits). Comparant-les
+  senceres, dos mòbils de la mateixa wifi semblaven dues connexions
+  diferents. Les de tota la vida (IPv4) van senceres i fan el mateix resum que
+  abans. Amb les dades del mòbil, cada telèfon té la seva primera meitat, i
+  surten com a connexions diferents.
 - ⚡ **Fer-la massa de pressa**, que és el que passa quan ja saps la solució:
   el `records.js` envia quants segons fa que es va obrir aquell joc per
   primer cop avui en aquell mòbil (`jocs-obert`, `s`), i el Worker té un
