@@ -428,7 +428,19 @@
     border-radius: 10px; color: #e8ffe8; font: normal 0.72rem/1.4 monospace; text-align: center; pointer-events: none;
     opacity: 0; transition: opacity 0.3s; }
   #nadal-avis.vist { opacity: 1; }
-  @media (prefers-reduced-motion: reduce) { .garlanda .b, .salta svg { animation: none; } }
+  /* ELS TRES REIS (del 28 de desembre al 6 de gener), a dalt de tot: Melcior,
+     Gaspar i Baltasar amb els camells, caminant cap a l'estel. L'usuari els va
+     voler perquè a Catalunya Reis se celebra molt. No es poden tocar. */
+  .reis { width: calc(100% - 1.6rem); max-width: 430px; margin: 0 0 1.75rem; pointer-events: none; text-align: center; }
+  .reis svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .reis small { display: block; margin-top: 1px; font: normal 0.64rem monospace; letter-spacing: 0.06em; color: #e8d08a; }
+  html.deco-reis body { padding-top: calc(0.7rem + env(safe-area-inset-top)); }
+  html.deco-reis.caganer-garlanda .reis { margin-bottom: 3.1rem; }
+  .reis .cam { animation: camina 1.2s ease-in-out infinite; }
+  .reis .cam.c2 { animation-delay: -0.4s; } .reis .cam.c3 { animation-delay: -0.8s; }
+  @keyframes camina { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.3px); } }
+  .reis .estel { animation: brilla 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .garlanda .b, .salta svg, .reis .cam, .reis .estel { animation: none; } }
 </style>
 </head>
 <body>
@@ -458,6 +470,44 @@
   }
   h1.insertAdjacentHTML('afterbegin','<span class="garlanda" aria-hidden="true"><svg viewBox="0 0 300 30" preserveAspectRatio="none">'+
     '<path d="M0 6Q37.5 26 75 6T150 6T225 6T300 6" fill="none" stroke="#2f6b3a" stroke-width="1.6"/>'+bom+'</svg></span>');
+  // ELS TRES REIS, del 28 de desembre a Reis, a dalt de tot (l'usuari els va
+  // voler: a Catalunya Reis se celebra molt). Cada rei al seu camell, amb el
+  // seu regal, i l'estel davant. A sota, quants dies falten.
+  if((mes===12&&dia>=28)||mes===1){
+    const rei=(x,cl,mant,pell,barba,regal)=>
+      '<g transform="translate('+x+' 56)"><g class="cam '+cl+'">'+
+      // el camell, mirant a la dreta
+      '<path d="M-10-14l-1 14M-6-14v14M6-14l1 14M10-14v14" stroke="#a57a43" stroke-width="2.2" stroke-linecap="round"/>'+
+      '<path d="M-14-16q-3 2-2 6" stroke="#a57a43" stroke-width="1.4" fill="none" stroke-linecap="round"/>'+
+      '<path d="M-14-14q0-8 8-10q6-6 12 0q6 2 7 8v3q-13 2-27-1z" fill="#c4955a"/>'+
+      '<path d="M12-17q6-3 6-11q0-4 4-4l4 1q1 2-2 3h-3q0 8-7 15z" fill="#c4955a"/><circle cx="22.4" cy="-30" r=".7" fill="#3a2a14"/>'+
+      '<path d="M-7-23q7-5 14 0v5h-14z" fill="'+mant+'" opacity=".9"/>'+
+      // el rei, assegut a sobre, amb el mantell, la barba, la corona i el regal
+      '<path d="M-5.5-24l1.5-14q4-3 8 0l1.5 14z" fill="'+mant+'"/><path d="M-1-37h2l.6 12h-3.2z" fill="#ffd34d" opacity=".5"/>'+
+      '<circle cy="-42" r="3.4" fill="'+pell+'"/>'+
+      (barba?'<path d="M-3.2-41.5q.2 5.5 3.2 6q3-.5 3.2-6q-1.6 1.4-3.2 1.4t-3.2-1.4z" fill="'+barba+'"/>':'')+
+      '<path d="M-3.4-44.6v-3.6l1.7 1.9 1.7-2.6 1.7 2.6 1.7-1.9v3.6z" fill="#ffd34d" stroke="#c8961c" stroke-width=".4"/>'+
+      regal+'</g></g>';
+    const cofre='<rect x="4" y="-34" width="5" height="4" rx=".6" fill="#ffd34d" stroke="#a8781a" stroke-width=".5"/><path d="M4-32.4h5" stroke="#a8781a" stroke-width=".5"/>';
+    const gerra='<path d="M5-35h3l.8 4.6q-2.3 1.2-4.6 0z" fill="#e8e8f0" stroke="#9aa" stroke-width=".4"/><path d="M5.2-35.6h2.6" stroke="#9aa" stroke-width=".8"/>';
+    const encens='<path d="M4.4-34h4.2l-.5 4h-3.2z" fill="#9a6ad6" stroke="#5a3a8a" stroke-width=".4"/><path d="M6.5-35q-1-2 .6-3.4" stroke="#ddd" stroke-width=".5" fill="none" opacity=".8"/>';
+    let estels='';for(const [x,y,r] of [[18,10,.7],[46,22,.5],[70,8,.6],[98,18,.5],[132,6,.6],[160,14,.5],[196,4,.5],[226,16,.6]])estels+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#cfe0ff" opacity=".8"/>';
+    const falten=Math.round((Date.parse((mes===1?d.slice(0,4):(+d.slice(0,4)+1))+'-01-06T12:00:00Z')-Date.parse(d+'T12:00:00Z'))/864e5);
+    const txt=falten<=0?'👑 Bon dia de Reis! 👑':falten===1?'👑 Aquesta nit arriben els Reis! A dormir d\'hora 👑':'👑 Falten '+falten+' dies per Reis 👑';
+    const r=document.createElement('div');r.className='reis';r.setAttribute('aria-hidden','true');
+    r.innerHTML='<svg viewBox="0 0 300 62">'+estels+
+      // les dunes i l'estel d'Orient, amb la cua
+      '<defs><linearGradient id="reis-duna" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3020"/><stop offset="1" stop-color="#3a3020" stop-opacity="0"/></linearGradient></defs>'+
+      '<path d="M0 57q40-6 80-2t90-3t130 1v9H0z" fill="url(#reis-duna)"/>'+
+      '<path d="M278 14L238 2" stroke="#ffe9a0" stroke-width="1.6" stroke-linecap="round" opacity=".35"/><path d="M278 14L246 9" stroke="#ffe9a0" stroke-width="1" stroke-linecap="round" opacity=".3"/>'+
+      '<g class="estel"><path d="M278 5l2.6 6.4 6.4 2.6-6.4 2.6-2.6 6.4-2.6-6.4-6.4-2.6 6.4-2.6z" fill="#ffe27a" style="filter:drop-shadow(0 0 4px #ffd34d)"/></g>'+
+      rei(118,'c1','#c8383f','#f1c9a0','#f4f4f4',cofre)+     // Melcior: l'or
+      rei(170,'c2','#2e8b57','#e8b88a','#6b4423',encens)+    // Gaspar: l'encens
+      rei(222,'c3','#6a3fa0','#7b4a2b','#1e1410',gerra)+     // Baltasar: la mirra
+      '</svg><small>'+txt+'</small>';
+    h1.before(r);
+    document.documentElement.classList.add('deco-reis');
+  }
   // CADA SETMANA, UNA DECORACIÓ DIFERENT (l'usuari ho va demanar, que el
   // concurs dura tot desembre): de l'1 al 7 neva, del 8 al 14 hi ha estels
   // fugaços, del 15 al 21 un fil de llums a les vores de la pantalla, i del 22

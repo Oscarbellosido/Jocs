@@ -674,6 +674,8 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
       titol: document.querySelector('h1').textContent.replace(/\s+/g, ' ').trim(),
       dins: (() => { const g = document.querySelector('.garlanda'); if (!g) return true; const c = g.getBoundingClientRect(); return c.top >= 0 && c.left >= 0 && c.right <= innerWidth; })(),
       scroll: document.documentElement.scrollWidth > innerWidth + 1,
+      reis: (() => { const e = document.querySelector('.reis'); if (!e) return null; const c = e.getBoundingClientRect(), h = document.querySelector('h1').getBoundingClientRect(), g = document.querySelector('.garlanda').getBoundingClientRect();
+        return { reis: e.querySelectorAll('.cam').length, txt: e.querySelector('small').textContent, dins: c.top >= 0 && c.left >= 0 && c.right <= innerWidth, abans: c.bottom <= g.top + 1 && c.bottom <= h.top, toca: getComputedStyle(e).pointerEvents === 'none' }; })(),
     }));
     // la neu és per sobre de tot, però els botons es poden seguir tocant
     await p.click('#ordre button[data-ordre="jugats"]', { timeout: 2000 }).then(() => r.toca = true).catch(() => r.toca = false);
@@ -696,6 +698,28 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
     const x = await mira(d);
     vistos.push(d + ' ' + x.mode);
     if (x.mode !== vol || x.scroll || !x.toca || x.errors.length || x.tio !== (d < '2026-12-25') || !x.caganer) { malament++; console.log('✗', d, JSON.stringify(x)); }
+  }
+  // els tres Reis, del 28 de desembre al 6 de gener, a dalt de tot (l'usuari els va demanar)
+  {
+    const rs = {};
+    for (const d of ['2026-12-27', '2026-12-28', '2027-01-05', '2027-01-06', '2027-01-07']) rs[d] = await mira(d);
+    const ok = x => x.reis && x.reis.reis === 3 && x.reis.dins && x.reis.abans && x.reis.toca && !x.scroll && x.toca && !x.errors.length;
+    be = !rs['2026-12-27'].reis && !rs['2027-01-07'].reis && ok(rs['2026-12-28']) && ok(rs['2027-01-05']) && ok(rs['2027-01-06']) &&
+      /Falten 9 dies per Reis/.test(rs['2026-12-28'].reis.txt) && /Aquesta nit arriben els Reis/.test(rs['2027-01-05'].reis.txt) && /Bon dia de Reis/.test(rs['2027-01-06'].reis.txt);
+    if (!be) { malament++; console.log(JSON.stringify(rs['2026-12-28'])); }
+    console.log(`${be ? '✓' : '✗'} del 28 de desembre a Reis, a dalt de tot surten els tres Reis amb els camells (no el 27 ni el 7), sense tapar la garlanda ni cap botó, i diuen quants dies falten`);
+    // el dia que el caganer seu a la garlanda, els Reis li deixen lloc
+    let dc = null;
+    for (let t = Date.parse('2026-12-28T12:00:00Z'); t <= Date.parse('2027-01-06T12:00:00Z'); t += 864e5) { const di = new Date(t).toISOString().slice(0, 10); if ((await mira(di)).caganer === 'garlanda') { dc = di; break; } }
+    if (dc) {
+      const ctx = await b.newContext({ viewport: { width: 320, height: 640 } });
+      await ctx.route('**/jocs-records*/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
+      const p = await ctx.newPage(); await p.clock.setFixedTime(new Date(dc + 'T12:00:00')); await p.goto('file://' + resolve(ARREL, 'index.html')); await p.waitForTimeout(300);
+      const x = await p.evaluate(() => { const c = document.querySelector('.caganer').getBoundingClientRect(), r = document.querySelector('.reis small').getBoundingClientRect(); return c.top >= r.bottom - 1; });
+      await ctx.close();
+      be = x; if (!be) malament++;
+      console.log(`${be ? '✓' : '✗'} el ${dc}, que el caganer seu a la garlanda, no trepitja els Reis`);
+    }
   }
   console.log(`${vistos.every((v, i) => v.endsWith(Object.values(modes)[i])) ? '✓' : '✗'} cada setmana una decoració: ${vistos.join(', ')}; el tió fins al 24 i el caganer cada dia, sense sortir de la pantalla`);
   const dies = { '2026-11-30': false, '2026-12-01': true, '2027-01-06': true, '2027-01-07': false };
