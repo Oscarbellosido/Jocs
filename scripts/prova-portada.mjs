@@ -506,6 +506,8 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
       caixa: document.getElementById('lliga').hidden ? '' : document.getElementById('lliga').textContent,
       scroll: document.documentElement.scrollWidth > innerWidth + 1,
       avisLliga: !document.getElementById('avis-lliga').hidden,
+      explica: (document.getElementById('avis-lliga-cos') || {}).textContent || '',
+      comLliga: !!document.getElementById('com-lliga') && !document.getElementById('com-lliga').hidden,
       guanyador: (() => { const g = document.getElementById('guanyador'); if (!g || g.hidden) return null;
         const r = g.getBoundingClientRect(), h1 = document.querySelector('h1').getBoundingClientRect(), av = document.getElementById('avui').getBoundingClientRect();
         return { t: g.textContent, ini: [...g.querySelectorAll('.g-ini span')].map(x => x.textContent),
@@ -624,7 +626,7 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
     // des del 28, cada dia 5 jocs sortejats d'entre els 14 (el Worker en fa el mateix sorteig)
     be = r.llista.join() === 'impremta,poble,quadres,lletres,paraula' && r.retols.length === 5 &&
       r.retols.map(t => t.replace('🏆 LLIGA:', '')).sort().join() === [...r.llista].sort().join() && /Avui compten aquests 5, sortejats/.test(r.sorteig) &&
-      /5 jocs sortejats/.test(r.caixa) && r.avisLliga && !r.scroll && !r.errors.length;
+      /5 jocs sortejats/.test(r.caixa) && r.avisLliga && r.comLliga && /Avui compten: /.test(r.explica) && !r.scroll && !r.errors.length;
     if (!be) malament++;
     console.log(`${be ? '✓' : '✗'} des del dilluns 28, a ELS JOCS D'AVUI hi ha els 5 jocs sortejats d'aquell dia (${r.llista.join(', ')}), amb el rètol LLIGA només a les seves fitxes, i a dalt l'avís TORNA LA LLIGA, AMB QUATRE JOCS MÉS` + (r.errors.length ? ' ' + r.errors[0] : ''));
     const r29 = await mira('2026-12-29', { setmana: '2026-12-28', fins: '2026-12-29', avui: {}, classificacio: [], palmares: pal });
@@ -641,8 +643,11 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
       console.log(`${be ? '✓' : '✗'} a ${w}px, la lliga de la setmana ensenya els 10 primers (${rl.deu.map(x => x.t).join(' · ')}), amb tu ressaltat, sense tallar res`);
     }
     const r27 = await mira('2026-12-27', { mode: 'final', nadal: nad.nadal, avui: {}, classificacio: nad.classificacio, palmares: pal });
-    be = r27.llista.length === 10 && !r27.llista.includes('lletres') && r27.avisLliga;
+    be = r27.llista.length === 10 && !r27.llista.includes('lletres') && r27.avisLliga && r27.comLliga &&
+      /Hi ha 14 jocs/.test(r27.explica) && /Xifres/.test(r27.explica) && /un sorteig en tria 5 que compten/.test(r27.explica) && /el 1r, 10/.test(r27.explica) &&
+      /El dilluns 28 compten: La Impremta, Les Lletres, La Paraula Amagada, El Poble del Dia, Els Nou Quadres/.test(r27.explica) && !r27.scroll && !r27.errors.length;
     if (!be) malament++;
+    console.log(`${be ? '✓' : '✗'} i l'avís explica la lliga nova sencera: els 14 jocs, el sorteig de 5, els punts i quins compten el dia 28; a sota de la classificació, COM FUNCIONA LA LLIGA?`);
     console.log(`${be ? '✓' : '✗'} el dia 27 encara no hi són, però ja surt l'avís de la lliga nova (des del 25)`);
   }
 }

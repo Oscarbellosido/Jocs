@@ -199,6 +199,16 @@
   .avis-empats b { color: #ffd86b; display: block; margin-bottom: 0.25rem; letter-spacing: 0.04em; }
   .avis-empats a { display: inline-block; margin-top: 0.45rem; padding: 0.25rem 0.8rem; border-radius: 6px;
     background: #e0b23a; color: #1a1205; font: bold 0.72rem monospace; text-decoration: none; }
+  /* COM FUNCIONA LA LLIGA (des del 25 de desembre del 2026): a l'avís de dalt
+     i, per sempre, plegat a sota de la classificació. L'usuari ho va voler a
+     la portada, que molts no tenen Telegram. */
+  .explica p { margin: 0.35rem 0; }
+  .explica b { display: inline; margin: 0; color: #ffd86b; letter-spacing: 0; }
+  #com-lliga { margin: 0 0.7rem 0.5rem; border-top: 1px solid #1c2636; }
+  #com-lliga > summary { padding: 0.45rem 0 0.2rem; letter-spacing: 0.1em; color: #9fb4cc; font-size: 0.68rem; }
+  #com-lliga > summary::after { content: '▸'; }
+  #com-lliga[open] > summary::after { content: '▾'; }
+  #com-lliga .explica { color: #c8d2dc; font-size: 0.7rem; line-height: 1.45; }
   /* EL GUANYADOR DEL CONCURS DE NADAL: el dia de Nadal (només aquell dia), a
      dalt de tot, les seves inicials en gros. L'usuari ho va demanar. */
   .guanyador { width: calc(100% - 1.6rem); max-width: 430px; box-sizing: border-box; padding: 0.8rem 0.7rem 0.7rem;
@@ -644,12 +654,13 @@
   <div class="guanyador" id="guanyador" hidden></div>
   <a class="tg" id="tg" href="https://t.me/jocs_carles_bot" target="_blank" rel="noopener" hidden>🏆 RÈCORDS AL MOMENT A TELEGRAM</a>
   <div class="novetats" id="novetats" hidden></div>
-  <div class="avis-empats" id="avis-lliga" hidden><b>🏆 TORNA LA LLIGA, AMB QUATRE JOCS MÉS</b>Des del dilluns 28 de desembre, la lliga de la setmana torna a comptar, i hi entren <b style="display:inline;margin:0">Les Lletres</b>, <b style="display:inline;margin:0">Els Mots Encreuats</b>, <b style="display:inline;margin:0">La Paraula Amagada</b> i <b style="display:inline;margin:0">el Xifres del dia</b>. Ara són catorze jocs, però <b style="display:inline;margin:0">cada dia un sorteig en tria 5 que compten</b>, els mateixos per a tothom. Són els que surten a ELS JOCS D'AVUI, amb el rètol 🏆 LLIGA. Els altres es poden jugar igual, però aquell dia no sumen.<br><a href="#" id="avis-lliga-ok">D'ACORD</a></div>
+  <div class="avis-empats" id="avis-lliga" hidden><b>🏆 TORNA LA LLIGA, AMB QUATRE JOCS MÉS</b><div class="explica" id="avis-lliga-cos"></div><a href="#" id="avis-lliga-ok">D'ACORD</a></div>
   <div class="avis-empats" id="avis-empats" hidden><b>🤝 ELS EMPATS JA NO PERDEN PUNTS</b>Fins ara, si dos feien la mateixa puntuació en una partida del dia, anava davant qui l'havia feta abans, i s'emportava més punts només per haver jugat més d'hora. Ara <b style="display:inline;margin:0">els empatats comparteixen la posició</b>: si tres fan 5 estrelles a la Gofra, tots tres s'emporten 10 punts, i el següent queda quart (5 punts). Per això la classificació del concurs s'ha tornat a calcular des del dia 1, i potser veuràs que t'han canviat uns quants punts.<br><a href="#" id="avis-empats-ok">D'ACORD</a></div>
   <details class="avui" id="avui" open>
     <summary>ELS JOCS D'AVUI <span class="fets" id="avui-fets"></span></summary>
     <ul id="avui-llista"></ul>
     <div class="lliga" id="lliga" hidden></div>
+    <details class="com-lliga" id="com-lliga" hidden><summary>COM FUNCIONA LA LLIGA?</summary><div class="explica com-cos"></div></details>
   </details>
   <details class="avui xat" id="xat" open>
     <summary><span>💬 XAT</span><span class="xat-nou" id="xat-nous"></span><span class="xat-ultim" id="xat-ultim"></span></summary>
@@ -915,6 +926,26 @@ posaLiders();
   }
   // ==FI SORTEIG==
   const SORTEIG_AVUI=avui>=LLIGA_NOUS.des?sorteigDe(avui):null;
+  // ---- COM FUNCIONA LA LLIGA (des del 25 de desembre del 2026) ----
+  // L'usuari ho va voler explicat a la portada: molts no tenen Telegram.
+  const NOMS_LLIGA={gofra_dia:'La Gofra',impremta_dia:'La Impremta',abecedari_dia:"L'Abecedari",colles_dia:'Les Quatre Colles',
+    poble_dia:'El Poble del Dia',trencaclosques_dia:'El Trencaclosques',sopa_dia:'La Sopa de Lletres',penjat_dia:'El Penjat',
+    quadres_dia:'Els Nou Quadres',estel_dia:"L'Estel",lletres_dia:'Les Lletres',encreuats_dia:'Els Mots Encreuats',
+    paraula_dia:'La Paraula Amagada',xifres_dia:'El Xifres'};
+  function explicaLliga(){
+    const nom=j=>NOMS_LLIGA[j]||j,nous=LLIGA_NOUS.jocs.map(nom);
+    const abans=avui<LLIGA_NOUS.des,dia=abans?LLIGA_NOUS.des:avui;
+    return '<p>'+(avui<='2027-01-03'?'Des del <b>dilluns 28 de desembre</b> torna la lliga de la setmana. ':'')+'Va de dilluns a diumenge.</p>'+
+      '<p><b>Hi ha 14 jocs:</b> '+LLIGA.map(nom).join(', ')+', i els quatre nous, <b>'+nous.slice(0,-1).join(', ')+' i '+nous.at(-1)+'</b>.</p>'+
+      '<p>🎲 <b>Cada dia, un sorteig en tria 5 que compten</b>, els mateixos per a tothom. Són els que surten a ELS JOCS D\'AVUI, amb el rètol 🏆 LLIGA. Cada joc hi surt 2 o 3 cops a la setmana. Els altres es poden jugar igual, però aquell dia no sumen.</p>'+
+      '<p><b>Els punts</b>, a cada joc que compta: el 1r, 10; el 2n, 8; el 3r, 6; el 4t, 5; el 5è, 4; el 6è, 3; el 7è, 2, i del 8è al 10è, 1. Qui hi juga sense entrar als 10 primers, també 1. Si n\'hi ha d\'empatats, tots s\'emporten els mateixos punts. Com a molt, 50 punts al dia.</p>'+
+      '<p><b>Guanya qui en suma més</b> en tota la setmana (si empaten, qui ha quedat primer més vegades). Cada dilluns es tanca, i els tres primers s\'emporten les medalles.</p>'+
+      '<p>'+(abans?'El dilluns 28 compten':'Avui compten')+': <b>'+sorteigDe(dia).map(nom).join(', ')+'</b>.</p>';
+  }
+  if(avui>='2026-12-25'&&!esNadal){
+    document.getElementById('avis-lliga-cos').innerHTML=explicaLliga();
+    const cl=document.getElementById('com-lliga');cl.querySelector('.com-cos').innerHTML=explicaLliga();cl.hidden=false;
+  }
   const JOCS_LLIGA=SORTEIG_AVUI?JOCS.filter(j=>SORTEIG_AVUI.includes(j[0])):JOCS.filter(j=>!LLIGA_NOUS.jocs.includes(j[0]));
   // les que surten a la llista: durant el concurs de Nadal, només les seves
   const DEL_DIA=esNadal?JOCS.filter(j=>NADAL.jocs.includes(j[0])):JOCS_LLIGA;

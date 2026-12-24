@@ -2999,7 +2999,12 @@ portada surt **🏆 TORNA LA LLIGA, AMB QUATRE JOCS MÉS** des del 25 de desembr
 fins que toques D'ACORD (`#avis-lliga`, `jocs-avis-lliga`), i el bot ho diu
 al grup una vegada, amb un botó per a cada joc (`anunciaLligaNous`). I el
 dia 25, just després del guanyador del concurs, el bot explica com serà la
-lliga nova i quins 5 compten el dia 28 (`anunciaLligaPrevia`, una vegada). Abans
+lliga nova i quins 5 compten el dia 28 (`anunciaLligaPrevia`, una vegada). **A la portada
+també s'explica sencera**, que molts no tenen Telegram (l'usuari ho va dir):
+l'avís de dalt porta els 14 jocs, el sorteig, els punts, qui guanya i quins
+compten el dia 28 (o avui), i a sota de la classificació, per sempre, hi ha
+**COM FUNCIONA LA LLIGA?** plegat amb el mateix (`explicaLliga`,
+`#com-lliga`), des del 25 de desembre. Abans
 del 28 no hi surten ni hi compten. La data ha de ser un dilluns, que una
 setmana no es compti amb dues llistes; la Botifarra, L'Abecedari difícil, La Conquesta i La Caixa Forta
 no hi compten) de dilluns a diumenge: a cada una, el primer s'emporta 10 punts, el segon 8, i 6, 5, 4, 3,
