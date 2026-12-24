@@ -889,6 +889,21 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
     store.set('jugat:gofra_dia:' + dia, JSON.stringify({ n: ['RAP', 'LEN'], v: [
       { n: 'RAP', p: i ? 3 : 5, t: Date.parse(dia + 'T08:00:00Z'), a: 'mobilrap1', c: 'c' + i, s: 30 + 10 * i },
       { n: 'LEN', p: 4, t: Date.parse(dia + 'T20:00:00Z'), a: 'mobillen1', c: 'd' + i, s: 300 + 100 * i }] }));
+  // ⚡ només si va molt més de pressa que de costum i que els altres aquell dia.
+  // FAS sempre fa les Colles en 25 segons; GGG, en més d'un minut, i el dia 8
+  // les fa en 15; el dia 7 eren fàcils i quatre persones les van fer en 25
+  // segons o menys. Amb el límit sol, en sortien vuit; ara, només GGG el dia 8.
+  const COLLES_RAP = {
+    '2026-12-04': { FAS: 25, GGG: 80, H1: 60, H2: 70 },
+    '2026-12-05': { FAS: 28, GGG: 90, H1: 65, H2: 75 },
+    '2026-12-06': { FAS: 30, GGG: 70, H1: 55, H2: 80 },
+    '2026-12-07': { FAS: 26, GGG: 85, H1: 22, H2: 24, E1: 23 },
+    '2026-12-08': { FAS: 24, GGG: 15, H1: 60, H2: 70 },
+  };
+  for (const [dia, qui] of Object.entries(COLLES_RAP)) {
+    const v = Object.entries(qui).map(([n, s], k) => ({ n, p: 600, t: Date.parse(dia + 'T18:00:00Z') + k * 600e3, a: 'mob' + n.toLowerCase() + 'xxxxx', c: n + dia, s }));
+    store.set('jugat:colles_dia:' + dia, JSON.stringify({ n: v.map(e => e.n), v }));
+  }
   posa('2026-12-12');
   t = await parla('/trampes_concurs', 777);
   ok(/Trampes del concurs de Nadal<\/b> \(del 1\/12 al 12\/12\)/.test(t), '/trampes_concurs: tot el concurs, fins avui (' + t.split('\n')[0] + ')');
@@ -902,6 +917,12 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
   ok(/⏱ <b>Quant tarda cadascú<\/b>[^]*<b>Gofra<\/b>: RAP 40 s \(30 s\) · LEN 6:40\n/.test(t),
      'quant tarda cadascú a cada joc, del més ràpid al més lent, i la més ràpida de les bones (' + (t.match(/<b>Gofra<\/b>:.*/) || [''])[0] + ')');
   ok(!/<b>Gofra<\/b>:[^\n]*ABC/.test(t), 'a quant tarda només hi surt qui hi ha jugat 3 vegades o més');
+  const llamps = t.split('\n\n').find(x => x.startsWith('⚡')) || '';
+  ok(/<b>GGG<\/b>, 1 vegada: Quatre Colles 8\/12 \(600 en 15 s\)/.test(llamps),
+     '⚡ qui de cop va molt més de pressa que de costum i que tots els altres aquell dia: surt');
+  ok(!/<b>FAS<\/b>/.test(llamps), '⚡ qui sempre hi va de pressa no surt cada dia, encara que sigui la més ràpida');
+  ok(!/<b>(H1|H2|E1)<\/b>/.test(llamps), '⚡ el dia que el joc era fàcil i molts hi van anar de pressa, no surt ningú');
+  ok(/molt més que de costum i que els altres aquell dia/.test(llamps), '⚡ diu què vol dir');
   ok(/Són pistes, no proves/.test(t) && /\/trampes ABC/.test(t), 'diu que són pistes i com veure-ho d\'una persona');
   t = await parla('/trampes_concurs', 888);
   ok(/només ho pot veure/.test(t) && !/RAP/.test(t), '/trampes_concurs: un altre no veu res');
@@ -926,18 +947,27 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
   ok(/Trampes del 13 de novembre<\/b> \(2026-11-13\)/.test(t), '/trampes 13 quan encara som a dia 12: el del mes passat');
   t = await parla('/trampes 31', 777);
   ok(/no el sé trobar/.test(t), '/trampes 31 (el 31 de novembre no existeix): ho diu');
-  // un missatge massa llarg per a Telegram es parteix en trossos
-  for (let d = 1; d <= 12; d++) {
-    const dia = '2026-12-' + String(d).padStart(2, '0');
-    const v = Array.from({ length: 40 }, (_, k) => ({ n: 'R' + String(k).padStart(2, '0'), p: 3600 - 30, t: Date.parse(dia + 'T09:00:00Z') + k, a: 'mob' + k + 'xxxxx', c: 'c' + k, s: 30 }));
-    store.set('jugat:sopa_dia:' + dia, JSON.stringify({ n: v.map(e => e.n), v }));
-  }
+  t = await parla('/trampes 7', 777);
+  ok(/No hi he vist res d'estrany/.test(t), '/trampes 7: el dia fàcil de les Colles, res d\'estrany');
+  t = await parla('/trampes 8', 777);
+  ok(/⚡ <b>GGG<\/b>: 600 en 15 s/.test(t) && !/FAS/.test(t), '/trampes 8: el ⚡ de GGG, i FAS no, que sempre hi va de pressa');
+  t = await parla('/trampes 4', 777);
+  ok(!/⚡ <b>FAS/.test(t), '/trampes 4: FAS tampoc, que el dia d\'un dia passat es compara amb els d\'abans i els de després');
+  t = await parla('/trampes GGG', 777);
+  ok(/<b>8\/12<\/b> Quatre Colles 600 en 15 s ⚡/.test(t) && /<b>4\/12<\/b> Quatre Colles 600 en 1:20(?! ⚡)/.test(t), '/trampes GGG: el ⚡ només el dia 8');
+  t = await parla('/trampes FAS', 777);
+  ok(/<b>7\/12<\/b> Quatre Colles 600 en 26 s/.test(t) && !/⚡/.test(t.split('\n\n').slice(1, 2).join('')), '/trampes FAS: cap ⚡');
+  // un missatge massa llarg per a Telegram es parteix en trossos: 15 inicials
+  // des de la mateixa connexió en un quart d'hora són 105 parelles
+  { const v = Array.from({ length: 15 }, (_, k) => ({ n: 'P' + String(k).padStart(2, '0'), p: 600, t: Date.parse('2026-12-11T09:00:00Z') + k * 60e3, a: 'mobp' + k + 'xxxxx', c: 'mateixa', s: 100 }));
+    store.set('jugat:colles_dia:2026-12-11', JSON.stringify({ n: v.map(e => e.n), v })); }
   const tots = await parlaTots('/trampes_concurs', 777);
-  ok(tots.length > 1 && tots.every(x => x.length <= 4096) && tots.join('\n').includes('<b>R39</b>') && /Són pistes/.test(tots.at(-1)),
+  ok(tots.length > 1 && tots.every(x => x.length <= 4096) && tots.join('\n').includes('<b>P00</b> i <b>P14</b>') && tots.join('\n').includes('<b>P13</b> i <b>P14</b>') && /Són pistes/.test(tots.at(-1)),
      'un informe massa llarg surt en ' + tots.length + ' missatges, cap de més de 4.096 lletres, i no se\'n perd res');
   ok(tots.every(x => (x.match(/<b>/g) || []).length === (x.match(/<\/b>/g) || []).length && (x.match(/<i>/g) || []).length === (x.match(/<\/i>/g) || []).length),
      'i cap tros no deixa una negreta o una cursiva a mitges');
-  for (let d = 1; d <= 12; d++) store.delete('jugat:sopa_dia:2026-12-' + String(d).padStart(2, '0'));
+  store.delete('jugat:colles_dia:2026-12-11');
+  for (const dia of Object.keys(COLLES_RAP)) store.delete('jugat:colles_dia:' + dia);
   // la resta de proves van com abans, amb el rellotge al dia 10
   posa('2026-12-10');
 

@@ -3194,6 +3194,23 @@ desembre), o sigui que no cal tocar cap joc. Un concurs sencer són unes 140
 lectures del KV. Telegram no deixa passar de 4.096 lletres per missatge: el
 que és més llarg surt en trossos (`trossos`, per paràgrafs).
 
+**El ⚡ es compara amb la persona i amb el dia** (`rapidsDe`). Al principi
+n'hi havia prou de passar el límit de cada joc (`RAPID`, `PEL_TEMPS`), i a
+tot el concurs en van sortir 38, de 9 persones: gairebé tots a les Colles
+(menys de 40 segons) i al Penjat (menys de 20), i els mateixos dies (el 17
+de desembre, sis persones alhora a les Colles). Era que aquell dia el joc
+era fàcil, o que qui el feia sempre hi va de pressa. L'usuari va voler que
+només sortís quan algú va molt més de pressa del que sol anar i del que van
+els altres aquell dia. Ara, a més del límit, cal **menys del 60% del temps
+de la segona més ràpida de les altres que han sortit bé aquell dia**
+(`RAPID_DIA`; la segona, que dues persones que ho sabessin no es tapin l'una
+a l'altra) i **menys de la meitat del que tarda aquella persona, de mitjana,
+els altres dies que li surt bé** (`RAPID_SEU`, com a mínim 3 dies). El que
+no es pot comparar no hi compta, i aleshores mana el límit sol, com abans.
+Per saber què és «de costum», cada ordre llegeix també els 14 dies d'abans
+i, fins avui, els 14 de després (`llegeixPeriode`): /trampes d'un dia són
+unes 200 lectures del KV, i un concurs sencer, unes 300.
+
 **El que no es pot veure enlloc**: qui fa la partida primer en un altre mòbil
 o en una finestra privada **sense enviar-la** (sense posar inicials), i
 després la fa bé amb les seves. Al servidor no hi arriba res d'aquella

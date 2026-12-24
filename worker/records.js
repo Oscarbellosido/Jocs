@@ -1203,7 +1203,7 @@ const horaMadrid = t => { try { return new Intl.DateTimeFormat('ca', { timeZone:
 const durada = s => s < 60 ? s + ' s' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 
 // el que ha vist de cada joc un dia: una llista de linies, o cap
-function sospites(joc, l) {
+function sospites(joc, l, rapid = e => massaRapid(joc, e.p, e.s)) {
   const out = [], qui = e => '<b>' + esc(e.n) + '</b> (' + curt(joc, e.p) + ', ' + horaMadrid(e.t) + ')';
   const vistos = new Set();
   const grups = (camp) => {
@@ -1226,8 +1226,8 @@ function sospites(joc, l) {
       out.push('📶 la mateixa connexió en poca estona: ' + tros.map(qui).join(' → '));
   }
   for (const e of l) {
-    const r = massaRapid(joc, e.p, e.s);
-    if (r !== null) out.push('⚡ <b>' + esc(e.n) + '</b>: ' + curt(joc, e.p) + (joc in PEL_TEMPS ? '' : ' en ' + durada(r) + ' des que va obrir el joc'));
+    const r = rapid(e);
+    if (r != null) out.push('⚡ <b>' + esc(e.n) + '</b>: ' + curt(joc, e.p) + (joc in PEL_TEMPS ? '' : ' en ' + durada(r) + ' des que va obrir el joc'));
   }
   return out;
 }
@@ -1246,12 +1246,13 @@ const quinDia = dia => dia === diaMadrid(0) ? "d'avui" : dia === diaMadrid(1) ? 
 const AJUDA_TRAMPES = 'Avui: /trampes · ahir: /trampes_ahir\nTot el concurs: /trampes_concurs · la setmana: /trampes_setmana\n' +
   'Escrivint-ho: un dia, /trampes 14 · una persona, /trampes ABC';
 const PEU_TRAMPES = '<i>Són pistes, no proves: dues persones de casa poden jugar amb el mateix mòbil o la mateixa wifi. ' +
-  '📱 mateix mòbil · 📶 mateixa connexió, inicials diferents en menys d\'una hora · ⚡ massa de pressa per no saber-ho d\'abans.</i>';
+  '📱 mateix mòbil · 📶 mateixa connexió, inicials diferents en menys d\'una hora · ⚡ massa de pressa: molt més que de costum i que els altres aquell dia.</i>';
 
 async function textTrampes(env, dia) {
-  const parts = [];
-  for (const joc of jocsTrampes(dia)) {
-    const s = sospites(joc, await vigilatDe(env, joc, dia));
+  const jocs = jocsTrampes(dia), { tot, rapids } = await llegeixPeriode(env, [dia], () => jocs), parts = [];
+  for (const joc of jocs) {
+    const l = tot.filter(x => x.joc === joc && x.dia === dia).map(x => x.e);
+    const s = sospites(joc, l, e => rapids.has(e) ? rapids.get(e) : null);
     if (s.length) parts.push('<b>' + esc(NOM_DIARI(joc)) + '</b>\n' + s.join('\n'));
   }
   return '🕵️ <b>Trampes ' + quinDia(dia) + '</b> (' + dia + ')\n\n' +
@@ -1287,8 +1288,8 @@ function periodeTrampes(quin) {
   return { dies, jocs: jocsTrampes, titol: 'dels últims 7 dies' };
 }
 // Cada partida del dia de tots aquests dies: { joc, dia, e } (e: n, p, t, a, c, s)
-async function pistesDe(env, P) {
-  const quines = P.dies.flatMap(dia => P.jocs(dia).map(joc => [joc, dia]));
+async function pistesDe(env, dies, jocs) {
+  const quines = dies.flatMap(dia => jocs(dia).map(joc => [joc, dia]));
   const totes = await Promise.all(quines.map(async ([joc, dia]) => (await vigilatDe(env, joc, dia)).map(e => ({ joc, dia, e }))));
   return totes.flat();
 }
@@ -1303,6 +1304,54 @@ const tardaDe = (joc, e) => joc === 'estel_dia' ? null : joc in PEL_TEMPS ? (e.p
 const surtBe = (joc, p) => joc in PEL_TEMPS ? p > 0 : !!RAPID[joc] && p >= RAPID[joc][0];
 const mediana = v => { const o = v.slice().sort((a, b) => a - b), m = o.length >> 1; return o.length % 2 ? o[m] : Math.round((o[m - 1] + o[m]) / 2); };
 const quantTarda = s => s >= 3600 ? '+1 h' : durada(s);
+
+// ⚡ Massa de pressa. Al principi n'hi havia prou d'anar més de pressa que un
+// límit (RAPID, PEL_TEMPS), i al concurs de Nadal en van sortir 38, de 9
+// persones, gairebé tots a les Colles i al Penjat i tots els mateixos dies:
+// el 17 de desembre, sis persones alhora a les Colles. Aquell dia el joc era
+// fàcil, o qui el feia sempre hi va de pressa. L'usuari va voler que només
+// sortís quan algú va molt més de pressa del que sol anar i del que van els
+// altres aquell dia. Ara, a més del límit, cal:
+//  - menys del 60% del temps de la segona més ràpida de les altres que han
+//    sortit bé aquell dia (la segona, que si dues persones ho saben no es
+//    tapin l'una a l'altra; si només n'hi ha una, aquella), i
+//  - menys de la meitat del que tarda aquella persona, de mitjana, els altres
+//    dies que li surt bé (com a mínim 3 dies).
+// El que no es pot comparar (ningú més aquell dia, o massa pocs dies seus) no
+// hi compta: aleshores mana el límit sol, com abans.
+const RAPID_DIA = 0.6, RAPID_SEU = 0.5;
+function rapidsDe(tot) {
+  const bons = tot.filter(x => surtBe(x.joc, x.e.p) && tardaDe(x.joc, x.e) !== null);
+  const perPartida = new Map(), perPersona = new Map(), out = new Map();
+  const posa = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
+  for (const x of bons) {
+    const s = tardaDe(x.joc, x.e);
+    posa(perPartida, x.joc + '|' + x.dia, { n: x.e.n, s });
+    posa(perPersona, x.joc + '|' + x.e.n, { dia: x.dia, s });
+  }
+  for (const x of bons) {
+    const r = massaRapid(x.joc, x.e.p, x.e.s);
+    if (r === null) continue;
+    const s = tardaDe(x.joc, x.e);
+    const altres = perPartida.get(x.joc + '|' + x.dia).filter(y => y.n !== x.e.n).map(y => y.s).sort((a, b) => a - b);
+    if (altres.length && !(s < RAPID_DIA * altres[Math.min(1, altres.length - 1)])) continue;
+    const seus = perPersona.get(x.joc + '|' + x.e.n).filter(y => y.dia !== x.dia).map(y => y.s);
+    if (seus.length >= 3 && !(s < RAPID_SEU * mediana(seus))) continue;
+    out.set(x.e, r);
+  }
+  return out;
+}
+// Per saber què és «de costum», també es llegeixen els 14 dies d'abans i
+// (fins avui) els 14 de després. periode: només els dies que es volen veure.
+const DIES_HISTORIA = 14;
+async function llegeixPeriode(env, dies, jocs) {
+  const fins = dies[dies.length - 1], avui = diaMadrid(0), tots = [];
+  let fi = sumaDies(fins, DIES_HISTORIA);
+  if (fi > avui) fi = fins > avui ? fins : avui;
+  for (let d = sumaDies(dies[0], -DIES_HISTORIA); d <= fi; d = sumaDies(d, 1)) tots.push(d);
+  const tot = await pistesDe(env, tots, jocs);
+  return { tot, rapids: rapidsDe(tot), periode: tot.filter(x => x.dia >= dies[0] && x.dia <= fins) };
+}
 const vegades = (n, u, us) => n + ' ' + (n === 1 ? u : us);
 // les parelles d'inicials que han jugat la mateixa partida amb el mateix mòbil,
 // o amb la mateixa connexió en poca estona (com sospites, però de tots els dies)
@@ -1325,18 +1374,18 @@ async function textPistes(env, quin) {
   const P = periodeTrampes(quin);
   if (!P.dies.length) return 'El concurs de Nadal encara no ha començat.';
   const cap = '🕵️ <b>Trampes ' + P.titol + '</b> (del ' + diaCurt(P.dies[0]) + ' al ' + diaCurt(P.dies[P.dies.length - 1]) + ')';
-  const tot = await pistesDe(env, P);
+  const { rapids, periode: tot } = await llegeixPeriode(env, P.dies, P.jocs);
   if (!tot.length) return cap + '\n\nNo hi ha cap partida apuntada.\n\n' + AJUDA_TRAMPES;
   const parts = [cap];
   // ⚡
   const rap = new Map();
   for (const { joc, dia, e } of tot) {
-    const r = massaRapid(joc, e.p, e.s);
-    if (r === null) continue;
+    const r = rapids.get(e);
+    if (r == null) continue;
     if (!rap.has(e.n)) rap.set(e.n, []);
     rap.get(e.n).push(esc(nomCurt(joc)) + ' ' + diaCurt(dia) + ' (' + curt(joc, e.p) + (joc in PEL_TEMPS ? '' : ' en ' + durada(r)) + ')');
   }
-  parts.push('⚡ <b>Massa de pressa</b> per no saber-ho d\'abans\n' + (rap.size
+  parts.push('⚡ <b>Massa de pressa</b>: molt més que de costum i que els altres aquell dia\n' + (rap.size
     ? [...rap].sort((a, b) => b[1].length - a[1].length).map(([n, l]) => '• <b>' + esc(n) + '</b>, ' + vegades(l.length, 'vegada', 'vegades') + ': ' + l.join(', ')).join('\n')
     : 'Ningú. 👍'));
   // 📱 i 📶
@@ -1371,7 +1420,8 @@ async function textPistes(env, quin) {
 // després, la setmana.
 async function textPersona(env, nom) {
   const P = periodeTrampes(['nadal', 'final'].includes(modeDe(diaMadrid(0))) ? 'concurs' : 'setmana');
-  const tot = P.dies.length ? await pistesDe(env, P) : [], seves = tot.filter(x => x.e.n === nom);
+  const { rapids, periode: tot } = P.dies.length ? await llegeixPeriode(env, P.dies, P.jocs) : { rapids: new Map(), periode: [] };
+  const seves = tot.filter(x => x.e.n === nom);
   if (!seves.length) return 'No trobo cap partida de <b>' + esc(nom) + '</b> ' + P.titol + '.\n\n' + AJUDA_TRAMPES;
   const perDia = new Map(), med = new Map(), meva = new Map();
   for (const x of seves) { if (!perDia.has(x.dia)) perDia.set(x.dia, []); perDia.get(x.dia).push(x); }
@@ -1384,7 +1434,7 @@ async function textPersona(env, nom) {
     // L'Estel no hi surt: dura tot el dia i el que s'apunta és la primera vegada que envia punts
     const fets = l.filter(x => x.joc !== 'estel_dia').map(({ joc, e }) => {
       const s = tardaDe(joc, e);
-      return esc(nomCurt(joc)) + ' ' + curt(joc, e.p) + (s !== null && !(joc in PEL_TEMPS) ? ' en ' + quantTarda(s) : '') + (massaRapid(joc, e.p, e.s) !== null ? ' ⚡' : '');
+      return esc(nomCurt(joc)) + ' ' + curt(joc, e.p) + (s !== null && !(joc in PEL_TEMPS) ? ' en ' + quantTarda(s) : '') + (rapids.has(e) ? ' ⚡' : '');
     });
     return '<b>' + diaCurt(dia) + '</b> ' + (fets.length ? fets.join(' · ') : "només L'Estel");
   });
