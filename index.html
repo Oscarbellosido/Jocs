@@ -1223,7 +1223,7 @@ posaLiders();
     let jo=cru('jugador')||'';
     if(!jo){
       const v=(ini.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-      if(v.length!==3){diu('Posa les teves inicials (tres lletres) per escriure.',true);ini.focus();return}
+      if(!v){diu('Posa les teves inicials per escriure.',true);ini.focus();return}
       jo=v;posa('jugador',jo);
     }
     enviant=true;bt.disabled=true;
@@ -1233,7 +1233,7 @@ posaLiders();
     const e=r&&r.error;
     diu(e==='depressa'?'Espera una mica: com a molt 3 missatges per minut.'
       :e==='ple'?'Per avui el xat ja és ple. Demà més!'
-      :e==='inicials'?'Les inicials han de ser tres lletres.'
+      :e==='inicials'?'Les inicials han de ser d\'una a tres lletres o números.'
       :e==='xarxa'?'Sense connexió: el missatge no s\'ha enviat.'
       :'Ara no s\'ha pogut enviar. Torna-ho a provar d\'aquí a una estona.',true);
   }

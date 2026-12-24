@@ -1125,7 +1125,8 @@ async function rutaXat(request, env) {
   if (request.method !== 'POST') return json({ error: 'metode no permes' }, 405);
   let cos;
   try { cos = await request.json(); } catch { return json({ error: 'cos invalid' }, 400); }
-  if (!cos || !/^[A-Za-z0-9]{3}$/.test(String(cos.nom || ''))) return json({ error: 'inicials' }, 400);
+  // d'una a tres lletres, com als jocs (netejaNom): qui havia posat AI als jocs no podia escriure-hi
+  if (!cos || !/^[A-Za-z0-9]{1,3}$/.test(String(cos.nom || ''))) return json({ error: 'inicials' }, 400);
   const n = netejaNom(cos.nom), text = netejaText(cos.text);
   if (!text) return json({ error: 'buit' }, 400);
   const x = await llegeixXat(env, false), ara = Date.now(), avui = diaMadrid(0);

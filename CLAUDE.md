@@ -166,7 +166,7 @@ plegat, el títol diu quants n'hi ha de nous (`jocs-xat-vist`). Al Worker,
 llegir-los i una escriptura per escriure'n un. Com a molt **300 al dia entre
 tothom** (`XAT_DIA`; el KV gratuït deixa 1.000 escriptures al dia i les
 partides en fan unes 250), **3 per minut cadascú** (`XAT_MINUT`) i **200
-lletres** (`XAT_LLARG`), i es netegen els caràcters estranys. **Es pot fer
+lletres** (`XAT_LLARG`), i es netegen els caràcters estranys. **Les inicials, d'una a tres lletres**, com als jocs: amb tres justes, qui havia posat dues lletres als jocs no hi podia escriure. **Es pot fer
 petit** tocant-ne el títol, que obert diu **PLEGA ▾** i plegat **DESPLEGA
 ▸**: l'usuari no veia la fletxeta sola i el trobava massa gran. Plegat, el
 títol fa d'avís: un rètol vermell que batega amb els nous (**2 NOUS**) i
