@@ -880,6 +880,67 @@ ok(missatges().length === 0, 'després de /prou, un rècord ja no avisa');
   t = await parla('/trampes ahir', 777);
   ok(/📱 el mateix mòbil: <b>OLA<\/b>.*<b>OLB<\/b>/.test(t), 'i les dels dies d\'abans, guardades a part, encara surten');
 
+  // ---- molts dies alhora: tot el concurs, la setmana, un dia i una persona ----
+  const parlaTots = async (text, chat) => { enviats.length = 0;
+    await crida(envTg, 'POST', '/telegram', priv(text, chat), { 'X-Telegram-Bot-Api-Secret-Token': SECRET });
+    return missatges().map(m => m.cos.text || ''); };
+  // un que ho fa tot molt de pressa i un que s'hi pensa, tres dies seguits
+  for (const [i, dia] of ['2026-12-01', '2026-12-02', '2026-12-03'].entries())
+    store.set('jugat:gofra_dia:' + dia, JSON.stringify({ n: ['RAP', 'LEN'], v: [
+      { n: 'RAP', p: i ? 3 : 5, t: Date.parse(dia + 'T08:00:00Z'), a: 'mobilrap1', c: 'c' + i, s: 30 + 10 * i },
+      { n: 'LEN', p: 4, t: Date.parse(dia + 'T20:00:00Z'), a: 'mobillen1', c: 'd' + i, s: 300 + 100 * i }] }));
+  posa('2026-12-12');
+  t = await parla('/trampes_concurs', 777);
+  ok(/Trampes del concurs de Nadal<\/b> \(del 1\/12 al 12\/12\)/.test(t), '/trampes_concurs: tot el concurs, fins avui (' + t.split('\n')[0] + ')');
+  ok(/⚡ <b>Massa de pressa<\/b>[^]*<b>LLL<\/b>, 1 vegada: Abecedari 10\/12 \(2\.600 en 50 s\)/.test(t) &&
+     /<b>SSS<\/b>, 1 vegada: Sopa de Lletres 10\/12 \(0:41\)/.test(t) && /<b>RAP<\/b>, 1 vegada: Gofra 1\/12 \(★★★★★ en 30 s\)/.test(t),
+     'surten els que han anat massa de pressa, amb el joc, el dia i el temps');
+  ok(/📱 <b>El mateix mòbil<\/b>[^]*<b>ABC<\/b> i <b>XYZ<\/b>: 1 partida, 1 dia/.test(t) && /<b>OLA<\/b> i <b>OLB<\/b>: 1 partida, 1 dia/.test(t),
+     'el mateix mòbil, per parelles (també els dies d\'abans, guardats a part)');
+  ok(/📶 <b>La mateixa connexió<\/b>[^]*<b>QQQ<\/b> i <b>RRR<\/b>: 1 partida, 1 dia/.test(t) && !/MMM|NNN/.test(t),
+     'la mateixa connexió en poca estona, per parelles; amb hores de diferència, no');
+  ok(/⏱ <b>Quant tarda cadascú<\/b>[^]*<b>Gofra<\/b>: RAP 40 s \(30 s\) · LEN 6:40\n/.test(t),
+     'quant tarda cadascú a cada joc, del més ràpid al més lent, i la més ràpida de les bones (' + (t.match(/<b>Gofra<\/b>:.*/) || [''])[0] + ')');
+  ok(!/<b>Gofra<\/b>:[^\n]*ABC/.test(t), 'a quant tarda només hi surt qui hi ha jugat 3 vegades o més');
+  ok(/Són pistes, no proves/.test(t) && /\/trampes ABC/.test(t), 'diu que són pistes i com veure-ho d\'una persona');
+  t = await parla('/trampes_concurs', 888);
+  ok(/només ho pot veure/.test(t) && !/RAP/.test(t), '/trampes_concurs: un altre no veu res');
+  t = await parla('/trampes_concurs', -1001, false);
+  ok(/en privat/.test(t) && !/RAP/.test(t), '/trampes_concurs al grup: tampoc');
+  t = await parla('/trampes_setmana', 777);
+  ok(/Trampes dels últims 7 dies<\/b> \(del 6\/12 al 12\/12\)/.test(t) && /XYZ/.test(t) && /OLA/.test(t) && !/RAP/.test(t),
+     '/trampes_setmana: els últims 7 dies, i prou');
+  t = await parla('/trampes RAP', 777);
+  ok(/<b>RAP<\/b>, dia per dia \(del concurs de Nadal\)/.test(t) && /<b>1\/12<\/b> Gofra ★★★★★ en 30 s ⚡/.test(t) && /<b>3\/12<\/b> Gofra ★★★☆☆ en 50 s/.test(t),
+     '/trampes RAP: les seves partides, dia per dia, amb el temps i el ⚡');
+  ok(/<b>Tothom<\/b>, de mitjana: [^\n]*Gofra/.test(t), 'i per comparar, quant hi tarda tothom');
+  t = await parla('/trampes abc', 777);
+  ok(/<b>ABC<\/b>, dia per dia/.test(t) && /El mateix mòbil que:\n• <b>ABC<\/b> i <b>XYZ<\/b>/.test(t), '/trampes abc (en minúscules): amb qui ha compartit el mòbil');
+  t = await parla('/trampes ZZZ', 777);
+  ok(/No trobo cap partida de <b>ZZZ<\/b>/.test(t), '/trampes ZZZ: qui no hi ha jugat');
+  t = await parla('/trampes 10', 777);
+  ok(/Trampes del 10 de desembre<\/b> \(2026-12-10\)/.test(t) && /XYZ/.test(t), '/trampes 10: un dia d\'aquest mes');
+  t = await parla('/trampes 2026-12-10', 777);
+  ok(/Trampes del 10 de desembre/.test(t) && /XYZ/.test(t), '/trampes 2026-12-10: amb la data sencera');
+  t = await parla('/trampes 13', 777);
+  ok(/Trampes del 13 de novembre<\/b> \(2026-11-13\)/.test(t), '/trampes 13 quan encara som a dia 12: el del mes passat');
+  t = await parla('/trampes 31', 777);
+  ok(/no el sé trobar/.test(t), '/trampes 31 (el 31 de novembre no existeix): ho diu');
+  // un missatge massa llarg per a Telegram es parteix en trossos
+  for (let d = 1; d <= 12; d++) {
+    const dia = '2026-12-' + String(d).padStart(2, '0');
+    const v = Array.from({ length: 40 }, (_, k) => ({ n: 'R' + String(k).padStart(2, '0'), p: 3600 - 30, t: Date.parse(dia + 'T09:00:00Z') + k, a: 'mob' + k + 'xxxxx', c: 'c' + k, s: 30 }));
+    store.set('jugat:sopa_dia:' + dia, JSON.stringify({ n: v.map(e => e.n), v }));
+  }
+  const tots = await parlaTots('/trampes_concurs', 777);
+  ok(tots.length > 1 && tots.every(x => x.length <= 4096) && tots.join('\n').includes('<b>R39</b>') && /Són pistes/.test(tots.at(-1)),
+     'un informe massa llarg surt en ' + tots.length + ' missatges, cap de més de 4.096 lletres, i no se\'n perd res');
+  ok(tots.every(x => (x.match(/<b>/g) || []).length === (x.match(/<\/b>/g) || []).length && (x.match(/<i>/g) || []).length === (x.match(/<\/i>/g) || []).length),
+     'i cap tros no deixa una negreta o una cursiva a mitges');
+  for (let d = 1; d <= 12; d++) store.delete('jugat:sopa_dia:2026-12-' + String(d).padStart(2, '0'));
+  // la resta de proves van com abans, amb el rellotge al dia 10
+  posa('2026-12-10');
+
   // ---- el xat de la portada ----
   store.delete('xat');
   const diu = (nom, text) => crida(envTg, 'POST', '/xat', { nom, text });

@@ -3177,6 +3177,32 @@ l'usuari. No surt a la llista d'ordres ni a l'ajuda. `/trampes_ahir` (o
 es pugui tocar: el missatge deia «/trampes ahir» i, tocant-lo, només
 s'enviava «/trampes» i tornaven a sortir les d'avui (ho va veure l'usuari). Només hi ha dades des que es va enganxar el Worker amb això.
 
+**Molts dies alhora** (l'usuari ho va demanar l'últim dia del concurs de
+Nadal, per saber si algú n'havia fet): `/trampes_concurs` (tot el concurs) i
+`/trampes_setmana` (els últims 7 dies), i escrivint-ho, `/trampes 14` (un
+dia: el 14 d'aquest mes, o del passat si encara no hi hem arribat) i
+`/trampes ABC` (una persona, dia per dia: el concurs fins al 27 de desembre i,
+després, la setmana). Un sol dia pot ser casualitat; el que es repeteix, no
+tant. Per a cada persona: quantes vegades ha anat massa de pressa (⚡), amb
+qui ha compartit el mòbil o la connexió a la mateixa partida (📱, 📶, per
+parelles i quants dies), i **quant tarda a cada joc** (⏱, `tardaDe`: des que
+l'obre aquell dia en aquell mòbil fins que l'acaba, la `s`; a la Sopa i els
+altres pel temps, el temps que fa), la mitjana i, entre parèntesis, la més
+ràpida de les que li han sortit bé (`surtBe`). Són les mateixes dades de
+sempre (`vigilatDe`: `jugat:`, i `vigila:` els dies d'abans del 7 de
+desembre), o sigui que no cal tocar cap joc. Un concurs sencer són unes 140
+lectures del KV. Telegram no deixa passar de 4.096 lletres per missatge: el
+que és més llarg surt en trossos (`trossos`, per paràgrafs).
+
+**El que no es pot veure enlloc**: qui fa la partida primer en un altre mòbil
+o en una finestra privada **sense enviar-la** (sense posar inicials), i
+després la fa bé amb les seves. Al servidor no hi arriba res d'aquella
+primera. L'única pista és que la bona surti massa de pressa (⚡) o que la
+connexió sigui la mateixa que la d'unes altres inicials (📶). **Del que
+surti d'aquí no se n'escriu res al repositori**, que és públic: ni aquí ni al
+codi. Són pistes sobre persones de debò, i només les ha de veure qui porta el
+concurs.
+
 **Les medalles de sempre** (el palmarès): cada dilluns, la setmana passada es
 tanca i el seu podi s'apunta per sempre a `lliga:palmares` (copa al primer,
 plata i bronze als altres dos), **amb bot o sense** (`tancaSetmana`, a la

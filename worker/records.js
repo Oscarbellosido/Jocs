@@ -1016,15 +1016,28 @@ async function ordre(env, msg) {
   }
   // /trampes_ahir: tot junt, que Telegram deixi tocar-lo sencer. Escrivint
   // «/trampes ahir», tocar-lo només enviava «/trampes» i sortien les d'avui
-  // (ho va veure l'usuari).
-  if (o === 'trampes' || o === 'trampes_ahir') {
+  // (ho va veure l'usuari). I tot el concurs (/trampes_concurs), la setmana
+  // (/trampes_setmana) i, escrivint-ho, un dia (/trampes 14) o una persona
+  // (/trampes ABC).
+  if (/^trampes(_ahir|_concurs|_setmana)?$/.test(o)) {
     // nomes en privat, i nomes a qui porta el concurs: el primer que ho demana
     if (msg.chat.type !== 'private') return respon('Això només ho explico en privat. 🤫');
     const vigilant = await env.RECORDS.get('telegram:vigilant');
     if (vigilant && vigilant !== String(xat)) return respon('Això només ho pot veure qui porta el concurs.');
     if (!vigilant) await env.RECORDS.put('telegram:vigilant', String(xat));
-    return respon((vigilant ? '' : 'A partir d\'ara, això només t\'ho diré a tu.\n\n') +
-      await textTrampes(env, o === 'trampes_ahir' || /^ahir$/i.test(resta[0] || '') ? 1 : 0));
+    const arg = resta[0] || '';
+    let text;
+    if (o === 'trampes_concurs' || o === 'trampes_setmana') text = await textPistes(env, o.slice(8));
+    else if (o === 'trampes_ahir' || /^ahir$/i.test(arg)) text = await textTrampes(env, diaMadrid(1));
+    else if (/^\d{1,2}$|^\d{4}-\d{2}-\d{2}$/.test(arg)) {
+      const d = diaTrampes(arg);
+      text = d ? await textTrampes(env, d) : 'Aquest dia no el sé trobar. Escriu el número del dia (/trampes 14) o la data sencera (/trampes 2026-12-14).';
+    }
+    else if (/^[a-z0-9]{1,3}$/i.test(arg)) text = await textPersona(env, netejaNom(arg));
+    else text = await textTrampes(env, diaMadrid(0));
+    let r;
+    for (const t of trossos((vigilant ? '' : 'A partir d\'ara, això només t\'ho diré a tu.\n\n') + text)) r = await respon(t);
+    return r;
   }
   if (o === 'nadal' || (o === 'lliga' && modeDe(diaMadrid(0)) !== 'lliga')) {
     const avui = diaMadrid(0), mode = modeDe(avui);
@@ -1219,22 +1232,187 @@ function sospites(joc, l) {
   return out;
 }
 
-async function textTrampes(env, enrere) {
-  const dia = diaMadrid(enrere);
-  const jocs = modeDe(dia) === 'nadal' ? NADAL.jocs : jocsDe(dia);
+// el que hi ha apuntat de cada partida d'un dia (va amb qui hi ha jugat; els
+// dies d'abans del 7 de desembre del 2026, a vigila:, a part)
+async function vigilatDe(env, joc, dia) {
+  let l = llegeixJugat(await env.RECORDS.get('jugat:' + joc + ':' + dia)).v;
+  if (!l) { l = []; try { l = JSON.parse(await env.RECORDS.get('vigila:' + joc + ':' + dia) || '[]'); } catch {} }
+  return l;
+}
+const jocsTrampes = dia => modeDe(dia) === 'nadal' ? NADAL.jocs : jocsDe(dia);
+const MESOS_DE = ['de gener', 'de febrer', 'de març', "d'abril", 'de maig', 'de juny', 'de juliol', "d'agost", 'de setembre', "d'octubre", 'de novembre', 'de desembre'];
+const quinDia = dia => dia === diaMadrid(0) ? "d'avui" : dia === diaMadrid(1) ? "d'ahir"
+  : 'del ' + Number(dia.slice(8)) + ' ' + MESOS_DE[Number(dia.slice(5, 7)) - 1];
+const AJUDA_TRAMPES = 'Avui: /trampes · ahir: /trampes_ahir\nTot el concurs: /trampes_concurs · la setmana: /trampes_setmana\n' +
+  'Escrivint-ho: un dia, /trampes 14 · una persona, /trampes ABC';
+const PEU_TRAMPES = '<i>Són pistes, no proves: dues persones de casa poden jugar amb el mateix mòbil o la mateixa wifi. ' +
+  '📱 mateix mòbil · 📶 mateixa connexió, inicials diferents en menys d\'una hora · ⚡ massa de pressa per no saber-ho d\'abans.</i>';
+
+async function textTrampes(env, dia) {
   const parts = [];
-  for (const joc of jocs) {
-    let l = llegeixJugat(await env.RECORDS.get('jugat:' + joc + ':' + dia)).v;
-    // els dies d'abans de juntar-ho, a la clau de sempre
-    if (!l) { l = []; try { l = JSON.parse(await env.RECORDS.get('vigila:' + joc + ':' + dia) || '[]'); } catch {} }
-    const s = sospites(joc, l);
+  for (const joc of jocsTrampes(dia)) {
+    const s = sospites(joc, await vigilatDe(env, joc, dia));
     if (s.length) parts.push('<b>' + esc(NOM_DIARI(joc)) + '</b>\n' + s.join('\n'));
   }
-  return '🕵️ <b>Trampes ' + (enrere ? "d'ahir" : "d'avui") + '</b> (' + dia + ')\n\n' +
+  return '🕵️ <b>Trampes ' + quinDia(dia) + '</b> (' + dia + ')\n\n' +
     (parts.length ? parts.join('\n\n') : 'No hi he vist res d\'estrany. 👍') +
-    '\n\n<i>Són pistes, no proves: dues persones de casa poden jugar amb el mateix mòbil o la mateixa wifi. ' +
-    '📱 mateix mòbil · 📶 mateixa connexió, inicials diferents en menys d\'una hora · ⚡ massa de pressa per no saber-ho d\'abans.</i>' +
-    (enrere ? '\nLes d\'avui: /trampes' : '\nPer veure les d\'ahir: /trampes_ahir');
+    '\n\n' + PEU_TRAMPES + '\n' + AJUDA_TRAMPES;
+}
+
+// «/trampes 14» és el dia 14 d'aquest mes (o del passat, si encara no hi hem
+// arribat); també val la data sencera
+function diaTrampes(arg) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(arg)) return isNaN(Date.parse(arg + 'T12:00:00Z')) ? null : arg;
+  const n = Number(arg), avui = diaMadrid(0);
+  if (!(n >= 1 && n <= 31)) return null;
+  let a = Number(avui.slice(0, 4)), m = Number(avui.slice(5, 7));
+  if (n > Number(avui.slice(8))) { m--; if (!m) { m = 12; a--; } }
+  const d = a + '-' + String(m).padStart(2, '0') + '-' + String(n).padStart(2, '0');
+  return !isNaN(Date.parse(d + 'T12:00:00Z')) && new Date(Date.parse(d + 'T12:00:00Z')).toISOString().slice(0, 10) === d ? d : null;
+}
+
+// Les trampes de molts dies alhora (/trampes_concurs, /trampes_setmana i
+// /trampes ABC). Un sol dia pot ser casualitat; el que es repeteix, no tant.
+// L'usuari ho va demanar l'últim dia del concurs de Nadal: amb /trampes
+// només es podia mirar avui o ahir, i el que vol dir alguna cosa és el que
+// passa dia rere dia. Són les mateixes dades de sempre (les que el Worker ja
+// guarda 60 dies amb qui ha jugat): no cal res de nou als jocs.
+function periodeTrampes(quin) {
+  const avui = diaMadrid(0), dies = [];
+  if (quin === 'concurs') {
+    for (let d = NADAL.des; d <= NADAL.fins && d <= avui; d = sumaDies(d, 1)) dies.push(d);
+    return { dies, jocs: () => NADAL.jocs, titol: 'del concurs de Nadal' };
+  }
+  for (let i = 6; i >= 0; i--) dies.push(diaMadrid(i));
+  return { dies, jocs: jocsTrampes, titol: 'dels últims 7 dies' };
+}
+// Cada partida del dia de tots aquests dies: { joc, dia, e } (e: n, p, t, a, c, s)
+async function pistesDe(env, P) {
+  const quines = P.dies.flatMap(dia => P.jocs(dia).map(joc => [joc, dia]));
+  const totes = await Promise.all(quines.map(async ([joc, dia]) => (await vigilatDe(env, joc, dia)).map(e => ({ joc, dia, e }))));
+  return totes.flat();
+}
+const nomCurt = joc => NOM_DIARI(joc).replace(/^(El |La |Les |Els |L')/, '');
+const diaCurt = d => Number(d.slice(8)) + '/' + Number(d.slice(5, 7));
+// Quant ha tardat: als jocs pel temps, el temps que ha fet; als altres, des
+// que va obrir el joc aquell dia en aquell mòbil fins que el va acabar. A
+// L'Estel no vol dir res: dura tot el dia.
+const tardaDe = (joc, e) => joc === 'estel_dia' ? null : joc in PEL_TEMPS ? (e.p > 0 ? 3600 - e.p : null)
+  : (e.s != null && Number.isFinite(e.s) ? e.s : null);
+// les que surten bé, que són les que delaten qui ja sabia la solució
+const surtBe = (joc, p) => joc in PEL_TEMPS ? p > 0 : !!RAPID[joc] && p >= RAPID[joc][0];
+const mediana = v => { const o = v.slice().sort((a, b) => a - b), m = o.length >> 1; return o.length % 2 ? o[m] : Math.round((o[m - 1] + o[m]) / 2); };
+const quantTarda = s => s >= 3600 ? '+1 h' : durada(s);
+const vegades = (n, u, us) => n + ' ' + (n === 1 ? u : us);
+// les parelles d'inicials que han jugat la mateixa partida amb el mateix mòbil,
+// o amb la mateixa connexió en poca estona (com sospites, però de tots els dies)
+function parellesDe(tot) {
+  const perPartida = new Map(), mobil = new Map(), xarxa = new Map();
+  for (const x of tot) { const k = x.joc + '|' + x.dia; if (!perPartida.has(k)) perPartida.set(k, []); perPartida.get(k).push(x); }
+  const suma = (m, a, b, dia) => { const k = [a, b].sort().join('|'), v = m.get(k) || { n: 0, dies: new Set() }; v.n++; v.dies.add(dia); m.set(k, v); };
+  for (const l of perPartida.values()) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
+    const x = l[i].e, y = l[j].e;
+    if (x.n === y.n) continue;
+    if (x.a && x.a === y.a) suma(mobil, x.n, y.n, l[i].dia);
+    else if (x.c && x.c === y.c && Math.abs(x.t - y.t) < MATEIXA_ESTONA) suma(xarxa, x.n, y.n, l[i].dia);
+  }
+  return { mobil, xarxa };
+}
+const llistaParelles = (m, nom) => [...m].filter(([k]) => !nom || k.split('|').includes(nom)).sort((a, b) => b[1].n - a[1].n)
+  .map(([k, v]) => '• ' + k.split('|').map(n => '<b>' + esc(n) + '</b>').join(' i ') + ': ' + vegades(v.n, 'partida', 'partides') + ', ' + vegades(v.dies.size, 'dia', 'dies'));
+
+async function textPistes(env, quin) {
+  const P = periodeTrampes(quin);
+  if (!P.dies.length) return 'El concurs de Nadal encara no ha començat.';
+  const cap = '🕵️ <b>Trampes ' + P.titol + '</b> (del ' + diaCurt(P.dies[0]) + ' al ' + diaCurt(P.dies[P.dies.length - 1]) + ')';
+  const tot = await pistesDe(env, P);
+  if (!tot.length) return cap + '\n\nNo hi ha cap partida apuntada.\n\n' + AJUDA_TRAMPES;
+  const parts = [cap];
+  // ⚡
+  const rap = new Map();
+  for (const { joc, dia, e } of tot) {
+    const r = massaRapid(joc, e.p, e.s);
+    if (r === null) continue;
+    if (!rap.has(e.n)) rap.set(e.n, []);
+    rap.get(e.n).push(esc(nomCurt(joc)) + ' ' + diaCurt(dia) + ' (' + curt(joc, e.p) + (joc in PEL_TEMPS ? '' : ' en ' + durada(r)) + ')');
+  }
+  parts.push('⚡ <b>Massa de pressa</b> per no saber-ho d\'abans\n' + (rap.size
+    ? [...rap].sort((a, b) => b[1].length - a[1].length).map(([n, l]) => '• <b>' + esc(n) + '</b>, ' + vegades(l.length, 'vegada', 'vegades') + ': ' + l.join(', ')).join('\n')
+    : 'Ningú. 👍'));
+  // 📱 i 📶
+  const { mobil, xarxa } = parellesDe(tot);
+  parts.push('📱 <b>El mateix mòbil</b>, inicials diferents, a la mateixa partida\n' + (mobil.size ? llistaParelles(mobil).join('\n') : 'Ningú. 👍'));
+  parts.push('📶 <b>La mateixa connexió</b>, inicials diferents, en menys d\'una hora\n' + (xarxa.size ? llistaParelles(xarxa).join('\n') : 'Ningú. 👍'));
+  // ⏱ de cada joc, del més ràpid al més lent
+  const perJoc = new Map();
+  for (const { joc, e } of tot) {
+    const s = tardaDe(joc, e);
+    if (s === null) continue;
+    if (!perJoc.has(joc)) perJoc.set(joc, new Map());
+    const m = perJoc.get(joc), x = m.get(e.n) || { v: [], be: [] };
+    x.v.push(s);
+    if (surtBe(joc, e.p)) x.be.push(s);
+    m.set(e.n, x);
+  }
+  const linies = [];
+  for (const [joc, m] of perJoc) {
+    const l = [...m].filter(([, x]) => x.v.length >= 3).sort((a, b) => mediana(a[1].v) - mediana(b[1].v));
+    if (l.length) linies.push('<b>' + esc(nomCurt(joc)) + '</b>: ' + l.map(([n, x]) =>
+      esc(n) + ' ' + quantTarda(mediana(x.v)) + (x.be.length ? ' (' + quantTarda(Math.min(...x.be)) + ')' : '')).join(' · '));
+  }
+  if (linies.length) parts.push('⏱ <b>Quant tarda cadascú</b>, de mitjana, i entre parèntesis la més ràpida de les que li han sortit bé\n' +
+    linies.join('\n') + '\n<i>Des que obre el joc aquell dia en aquell mòbil fins que l\'acaba (a la Sopa, el temps que fa). Si l\'obre i hi torna més tard, compta tot. Només qui hi ha jugat 3 vegades o més.</i>');
+  parts.push(PEU_TRAMPES + '\nUna persona, dia per dia: /trampes ABC');
+  return parts.join('\n\n');
+}
+
+// /trampes ABC: les partides d'una persona, dia per dia, i amb qui ha
+// compartit el mòbil o la connexió. Durant el concurs i fins al 27, el concurs;
+// després, la setmana.
+async function textPersona(env, nom) {
+  const P = periodeTrampes(['nadal', 'final'].includes(modeDe(diaMadrid(0))) ? 'concurs' : 'setmana');
+  const tot = P.dies.length ? await pistesDe(env, P) : [], seves = tot.filter(x => x.e.n === nom);
+  if (!seves.length) return 'No trobo cap partida de <b>' + esc(nom) + '</b> ' + P.titol + '.\n\n' + AJUDA_TRAMPES;
+  const perDia = new Map(), med = new Map(), meva = new Map();
+  for (const x of seves) { if (!perDia.has(x.dia)) perDia.set(x.dia, []); perDia.get(x.dia).push(x); }
+  for (const { joc, e } of tot) {
+    const s = tardaDe(joc, e);
+    if (s === null) continue;
+    for (const m of e.n === nom ? [med, meva] : [med]) { if (!m.has(joc)) m.set(joc, []); m.get(joc).push(s); }
+  }
+  const linies = [...perDia].map(([dia, l]) => {
+    // L'Estel no hi surt: dura tot el dia i el que s'apunta és la primera vegada que envia punts
+    const fets = l.filter(x => x.joc !== 'estel_dia').map(({ joc, e }) => {
+      const s = tardaDe(joc, e);
+      return esc(nomCurt(joc)) + ' ' + curt(joc, e.p) + (s !== null && !(joc in PEL_TEMPS) ? ' en ' + quantTarda(s) : '') + (massaRapid(joc, e.p, e.s) !== null ? ' ⚡' : '');
+    });
+    return '<b>' + diaCurt(dia) + '</b> ' + (fets.length ? fets.join(' · ') : "només L'Estel");
+  });
+  const mitjanes = m => [...m].map(([j, v]) => esc(nomCurt(j)) + ' ' + quantTarda(mediana(v))).join(' · ');
+  const { mobil, xarxa } = parellesDe(tot), m = llistaParelles(mobil, nom), x = llistaParelles(xarxa, nom);
+  return '🕵️ <b>' + esc(nom) + '</b>, dia per dia (' + P.titol + ')\n\n' + linies.join('\n') +
+    (meva.size ? '\n\n<b>' + esc(nom) + '</b>, de mitjana: ' + mitjanes(meva) : '') +
+    '\n<b>Tothom</b>, de mitjana: ' + mitjanes(med) +
+    '\n\n📱 ' + (m.length ? 'El mateix mòbil que:\n' + m.join('\n') : 'Cap altre amb el seu mòbil a la mateixa partida.') +
+    '\n📶 ' + (x.length ? 'La mateixa connexió en poca estona que:\n' + x.join('\n') : 'Ningú amb la seva connexió en poca estona.') +
+    '\n\n<i>Els temps són des que obre el joc aquell dia en aquell mòbil fins que l\'acaba (a la Sopa, el temps que fa). Són pistes, no proves.</i>';
+}
+
+// Telegram no deixa passar de 4.096 lletres per missatge: es parteix per
+// paràgrafs (i, si un paràgraf tot sol no hi cap, per ratlles)
+function trossos(text, max = 3900) {
+  const out = [];
+  let ara = '';
+  const posa = (t, sep) => {
+    if (ara && (ara + sep + t).length > max) { out.push(ara); ara = ''; }
+    ara = ara ? ara + sep + t : t;
+  };
+  for (const p of text.split('\n\n')) {
+    if (p.length <= max) posa(p, '\n\n');
+    else p.split('\n').forEach((r, i) => posa(r.slice(0, max), i ? '\n' : '\n\n'));
+  }
+  if (ara) out.push(ara);
+  return out;
 }
 
 // Una partida del dia. Nomes s'hi pot apuntar el mateix dia (amb un dia de
