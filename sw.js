@@ -1,5 +1,5 @@
 // Ho escriu scripts/versio.mjs: la llista i la versió no s'han de tocar a mà.
-const CACHE = 'jocs-v256';
+const CACHE = 'jocs-v257';
 const FILES = {
   '/Jocs/abecedari.html': '4d1c3bdfdcb5',
   '/Jocs/amunt.html': '8a6e6eea1d8c',
@@ -52,7 +52,7 @@ const FILES = {
   '/Jocs/temple.html': '6cdc9e00d9f5',
   '/Jocs/tetris.html': 'e8cf79c2e762',
   '/Jocs/track_field.html': 'f9ba0de47183',
-  '/Jocs/trencaclosques.html': 'fb93eda628cc',
+  '/Jocs/trencaclosques.html': 'a4b274a92d37',
   '/Jocs/tresor.html': 'ec6e3d73e3c0',
   '/Jocs/xifres.html': '0a10d743c8cd',
   '/Jocs/records.js': '483a33981e5d',
