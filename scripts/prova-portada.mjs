@@ -351,6 +351,13 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
     && await p.evaluate(() => [...document.querySelectorAll('#novetats a.nou-joc:not(.nova)')].every(a => /^JOC NOU!/.test(a.textContent) && a.scrollWidth <= a.clientWidth + 1));
   if (!be) malament++;
   console.log(`${be ? '✓' : '✗'} JOCS NOUS: els dos d'avui porten el rètol NOU i a dalt de tot diu JOC NOU! (${m.nous} / ${m.avis})`);
+  // com que n'hi ha més d'un, van plegats en una sola ratlla, i tocant-la surten
+  const plec = () => p.evaluate(() => { const d = document.querySelector('#novetats details.plec'); return d && { t: d.querySelector('summary').textContent, obert: d.open,
+    alt: document.getElementById('novetats').getBoundingClientRect().height, veu: [...d.querySelectorAll('a.nou-joc:not(.nova)')].filter(a => a.checkVisibility() && a.scrollWidth <= a.clientWidth + 1).length }; });
+  const tancat = await plec(); await p.click('#novetats summary'); const obert = await plec(); await p.click('#novetats summary');
+  be = tancat && !tancat.obert && /^2 JOCS NOUS/.test(tancat.t) && tancat.alt < 40 && tancat.veu === 0 && obert.obert && obert.veu === 2;
+  if (!be) malament++;
+  console.log(`${be ? '✓' : '✗'} quan n'hi ha més d'un, van plegats en una ratlla («${tancat && tancat.t}», ${tancat && Math.round(tancat.alt)} px), i tocant-la surten tots`);
   await p.click('#ordre button[data-ordre="jugats"]');
   const primers = await p.evaluate(() => [...document.querySelectorAll('#jugats a.btn')].slice(0, 2).map(a => a.getAttribute('href')).sort().join());
   await p.click('#ordre button[data-ordre="any"]');
@@ -435,6 +442,10 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
   let be = m.noves === actius.map(x => x.f).sort().join() && m.avis === actius.slice(0, 3).map(x => x.f).join()
     && (resta > 0 ? new RegExp('^i ' + resta + ' jocs? més').test(m.mes) : !m.mes) && m.cap && m.text;
   if (!be) malament++;
+  const verd = await p.evaluate(() => (document.querySelector('#novetats details.plec > summary') || {}).textContent || '');
+  const beV = actius.length < 2 ? !verd : new RegExp('^' + actius.length + ' JOCS AMB NOVA VERSIÓ').test(verd);
+  if (!beV) malament++;
+  console.log(`${beV ? '✓' : '✗'} i plegats en una ratlla que diu quants són (${verd || 'un de sol, sense plegar'})`);
   console.log(`${be ? '✓' : '✗'} NOVA VERSIÓ: rètol verd als ${actius.length} que han canviat i no has obert des de llavors, i a dalt els tres més nous (${m.avis} · ${m.mes})`);
   // els obres tots menys els dos més nous
   await p.evaluate(o => { const c = JSON.parse(localStorage.getItem('jocs-obertes')); Object.assign(c, o); localStorage.setItem('jocs-obertes', JSON.stringify(c)) },
@@ -506,6 +517,9 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
       caixa: document.getElementById('lliga').hidden ? '' : document.getElementById('lliga').textContent,
       scroll: document.documentElement.scrollWidth > innerWidth + 1,
       avisLliga: !document.getElementById('avis-lliga').hidden,
+      avisObert: document.getElementById('avis-lliga').open, avisAlt: document.getElementById('avis-lliga').getBoundingClientRect().height,
+      // on acaba l'últim dels jocs d'avui: s'han de veure tots només d'entrar
+      ultim: Math.max(0, ...[...document.querySelectorAll('#avui-llista li a')].map(a => a.getBoundingClientRect().bottom + scrollY)),
       explica: (document.getElementById('avis-lliga-cos') || {}).textContent || '',
       comLliga: !!document.getElementById('com-lliga') && !document.getElementById('com-lliga').hidden,
       guanyador: (() => { const g = document.getElementById('guanyador'); if (!g || g.hidden) return null;
@@ -642,6 +656,15 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
       /5 jocs sortejats/.test(r.caixa) && r.avisLliga && r.comLliga && /Avui compten: /.test(r.explica) && !r.scroll && !r.errors.length;
     if (!be) malament++;
     console.log(`${be ? '✓' : '✗'} des del dilluns 28, a ELS JOCS D'AVUI hi ha els 5 jocs sortejats d'aquell dia (${r.llista.join(', ')}), amb el rètol LLIGA només a les seves fitxes, i a dalt l'avís TORNA LA LLIGA, AMB QUATRE JOCS MÉS` + (r.errors.length ? ' ' + r.errors[0] : ''));
+    // els avisos (els jocs nous i la lliga), plegats: abans, el dilluns 28 els 5 jocs quedaven més d'una pantalla avall
+    const vist = [];
+    for (const [w, h] of [[320, 568], [360, 640], [390, 780]]) {
+      const x = await mira('2026-12-28', { setmana: '2026-12-28', fins: '2026-12-28', avui: {}, classificacio: [], palmares: pal }, w);
+      vist.push([w, h, Math.round(x.ultim), x.avisLliga && !x.avisObert && x.avisAlt < 50 && x.ultim <= h]);
+    }
+    be = vist.every(v => v[3]);
+    if (!be) malament++;
+    console.log(`${be ? '✓' : '✗'} el dilluns 28, amb els avisos plegats, els 5 jocs d'avui es veuen només d'entrar (${vist.map(v => `a ${v[0]}×${v[1]} acaben a ${v[2]}`).join(', ')})`);
     const r29 = await mira('2026-12-29', { setmana: '2026-12-28', fins: '2026-12-29', avui: {}, classificacio: [], palmares: pal });
     be = r29.llista.join() === 'colles,trencaclosques,sopa,penjat,xifres' && r29.retols.length === 5 && !r29.errors.length;
     if (!be) malament++;
@@ -656,7 +679,7 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
       console.log(`${be ? '✓' : '✗'} a ${w}px, la lliga de la setmana ensenya els 10 primers (${rl.deu.map(x => x.t).join(' · ')}), amb tu ressaltat, sense tallar res`);
     }
     const r27 = await mira('2026-12-27', { mode: 'final', nadal: nad.nadal, avui: {}, classificacio: nad.classificacio, palmares: pal });
-    be = r27.llista.length === 10 && !r27.llista.includes('lletres') && r27.avisLliga && r27.comLliga &&
+    be = r27.llista.length === 10 && !r27.llista.includes('lletres') && r27.avisLliga && r27.avisObert && r27.comLliga &&
       /Hi ha 14 jocs/.test(r27.explica) && /Xifres/.test(r27.explica) && /un sorteig en tria 5 que compten/.test(r27.explica) && /el 1r, 10/.test(r27.explica) &&
       /El dilluns 28 compten: La Impremta, Les Lletres, La Paraula Amagada, El Poble del Dia, Els Nou Quadres/.test(r27.explica) && !r27.scroll && !r27.errors.length;
     if (!be) malament++;

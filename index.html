@@ -191,12 +191,28 @@
   a.nou-joc.nova { border-color: #1f9d5c; background: #0c2a1c; color: #c8f5dc; }
   a.nou-joc.nova b { background: #1f9d5c; }
   .nou-mes { font: 0.7rem monospace; color: #8fc9a8; text-align: center; }
+  /* Quan n'hi ha més d'un, van plegats en una sola ratlla: amb cinc jocs nous
+     de cop, ELS JOCS D'AVUI quedaven mitja pantalla més avall. */
+  .novetats .plec > summary, #avis-lliga > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.4rem; }
+  .novetats .plec > summary::-webkit-details-marker, #avis-lliga > summary::-webkit-details-marker { display: none; }
+  .novetats .plec > summary::after, #avis-lliga > summary::after { content: '▸'; margin-left: auto; }
+  .novetats .plec[open] > summary::after, #avis-lliga[open] > summary::after { content: '▾'; }
+  .novetats .plec > summary { padding: 0.5rem 0.8rem; border: 1px solid #e0302a; border-radius: 10px;
+    background: #2a0c0a; color: #ffd0c8; font: bold 0.74rem monospace; }
+  .novetats .plec > summary b { color: #fff; background: #e0302a; border-radius: 3px; padding: 0 5px; white-space: nowrap; }
+  .novetats .plec > summary b.nova { background: #1f9d5c; }
+  .novetats .plec > summary span { font-weight: normal; }
+  .novetats .plec.verd > summary { border-color: #1f9d5c; background: #0c2a1c; color: #c8f5dc; }
+  .novetats .plec-files { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.35rem; }
   /* L'avís dels empats: els punts del concurs es van tornar a calcular quan
      els empats van passar a compartir la posició, i la gent ho havia de saber. */
   .avis-empats { width: calc(100% - 1.6rem); max-width: 430px; box-sizing: border-box; padding: 0.6rem 0.8rem;
     border: 1px solid #e0b23a; border-radius: 10px; background: #2a2108; color: #f3e4b8;
     font: 0.74rem/1.45 monospace; text-align: left; }
   .avis-empats b { color: #ffd86b; display: block; margin-bottom: 0.25rem; letter-spacing: 0.04em; }
+  /* L'avís de la lliga: obert els dies que s'explica (del 25 al 27) i, des que
+     ha començat, plegat en una ratlla, que els jocs d'avui es vegin d'entrada. */
+  #avis-lliga > summary { color: #ffd86b; font-weight: bold; letter-spacing: 0.02em; }
   .avis-empats a { display: inline-block; margin-top: 0.45rem; padding: 0.25rem 0.8rem; border-radius: 6px;
     background: #e0b23a; color: #1a1205; font: bold 0.72rem monospace; text-decoration: none; }
   /* COM FUNCIONA LA LLIGA (des del 25 de desembre del 2026): a l'avís de dalt
@@ -705,7 +721,7 @@
   <div class="guanyador" id="guanyador" hidden></div>
   <a class="tg" id="tg" href="https://t.me/jocs_carles_bot" target="_blank" rel="noopener" hidden>🏆 RÈCORDS AL MOMENT A TELEGRAM</a>
   <div class="novetats" id="novetats" hidden></div>
-  <div class="avis-empats" id="avis-lliga" hidden><b>🏆 TORNA LA LLIGA, AMB QUATRE JOCS MÉS</b><div class="explica" id="avis-lliga-cos"></div><a href="#" id="avis-lliga-ok">D'ACORD</a></div>
+  <details class="avis-empats" id="avis-lliga" hidden><summary>🏆 TORNA LA LLIGA, AMB QUATRE JOCS MÉS</summary><div class="explica" id="avis-lliga-cos"></div><a href="#" id="avis-lliga-ok">D'ACORD</a></details>
   <div class="avis-empats" id="avis-empats" hidden><b>🤝 ELS EMPATS JA NO PERDEN PUNTS</b>Fins ara, si dos feien la mateixa puntuació en una partida del dia, anava davant qui l'havia feta abans, i s'emportava més punts només per haver jugat més d'hora. Ara <b style="display:inline;margin:0">els empatats comparteixen la posició</b>: si tres fan 5 estrelles a la Gofra, tots tres s'emporten 10 punts, i el següent queda quart (5 punts). Per això la classificació del concurs s'ha tornat a calcular des del dia 1, i potser veuràs que t'han canviat uns quants punts.<br><a href="#" id="avis-empats-ok">D'ACORD</a></div>
   <details class="avui" id="avui" open>
     <summary>ELS JOCS D'AVUI <span class="fets" id="avui-fets"></span></summary>
@@ -822,6 +838,7 @@ function pintaNous(){
   try{primer=+localStorage.getItem('jocs-primer')||0}catch(e){}
   try{oberts=JSON.parse(localStorage.getItem('jocs-obertes')||'{}')}catch(e){}
   try{vells=JSON.parse(localStorage.getItem('jocs-jugats')||'{}')}catch(e){}
+  const obert=!!caixa.querySelector('details[open]');
   caixa.innerHTML='';
   const noves=[];
   document.querySelectorAll('a.btn').forEach(a=>{
@@ -849,6 +866,15 @@ function pintaNous(){
     l.innerHTML='<b>NOVA VERSIÓ</b>';l.append(nom+': '+text+' ▸');caixa.appendChild(l)});
   if(noves.length>MAX_NOVES){const m=document.createElement('div');m.className='nou-mes';
     const k=noves.length-MAX_NOVES;m.textContent=k===1?'i 1 joc més amb NOVA VERSIÓ (porta el rètol verd)':'i '+k+' jocs més amb NOVA VERSIÓ (porten el rètol verd)';caixa.appendChild(m)}
+  // N'hi ha més d'un? Una sola ratlla que diu quants, i tocant-la surten tots
+  const nNous=caixa.querySelectorAll('a.nou-joc:not(.nova)').length;
+  if(nNous+noves.length>1){
+    const d=document.createElement('details'),files=document.createElement('div');
+    d.className='plec'+(nNous?'':' verd');d.open=obert;files.className='plec-files';files.append(...caixa.childNodes);
+    d.innerHTML='<summary>'+(nNous?'<b>'+(nNous===1?'1 JOC NOU':nNous+' JOCS NOUS')+'</b> ':'')+
+      (noves.length?'<b class="nova">'+(nNous?noves.length+' AMB NOVA VERSIÓ':noves.length+' JOCS AMB NOVA VERSIÓ')+'</b>':'<span>toca per veure\'ls</span>')+'</summary>';
+    d.append(files);caixa.appendChild(d);
+  }
   caixa.hidden=!caixa.children.length;
 }
 pintaNous();
@@ -894,6 +920,10 @@ posaLiders();
   {const al=document.getElementById('avis-lliga');
    // des del 25, l'endemà del concurs de Nadal (l'usuari ho va voler explicar aquell dia), fins al 3 de gener
    al.hidden=!(avui>='2026-12-25'&&avui<='2027-01-03'&&cru('jocs-avis-lliga')!=='1');
+   // Des que la lliga ha començat, plegat en una ratlla: obert fa més d'una
+   // pantalla, i els 5 jocs d'avui quedaven a sota.
+   al.open=avui<'2026-12-28';
+   if(!al.open)al.querySelector('summary').textContent='🏆 TORNA LA LLIGA: COM FUNCIONA';
    document.getElementById('avis-lliga-ok').addEventListener('click',e=>{e.preventDefault();
     try{localStorage.setItem('jocs-avis-lliga','1')}catch(er){}al.hidden=true})}
   document.getElementById('avis-empats-ok').addEventListener('click',e=>{e.preventDefault();
@@ -1166,6 +1196,8 @@ posaLiders();
   // la portada torna a la pantalla, es torna a mirar.
   addEventListener('pageshow',e=>{if(e.persisted){pintaLlista();carregaLliga();posaLiders()}});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pintaLlista()});
+  // i quan s'acaba d'enviar sola una partida que havia quedat pendent (records.js)
+  addEventListener('jocs-enviada',()=>{carregaLliga();posaLiders()});
 })();
 
 // ===== EL XAT =====
