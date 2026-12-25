@@ -70,15 +70,45 @@ diu(await p.evaluate(() => {
 // ---------- 2. la roda del dia ----------
 const roda = await p.evaluate(() => {
   const a = rodaDia(5).map(q => q.resp).join(), b2 = rodaDia(5).map(q => q.resp).join(), c = rodaDia(6).map(q => q.resp).join();
-  // una paraula no torna fins que han sortit totes les de la seva lletra
+  // una paraula no torna fins que han sortit totes les de la seva lletra:
+  // les de la primera tanda mentre nomes hi havia aquelles, i des que n'hi ha
+  // de noves, totes
   let repeteix = 0;
-  for (const L of ORDRE) { const vistes = new Set(); for (let n = 1; n <= POOLS[L].length; n++) { const r = POOLS[L][indexDia(L, n)].resp; if (vistes.has(r)) repeteix++; vistes.add(r); } }
-  const prac = rodaPractica(numero), avui = rodaDia(numero);
-  return { igual: a === b2, diferent: a !== c, repeteix, practica: prac.every((q, i) => q.resp !== avui[i].resp), numero, dia };
+  for (const L of ORDRE) for (let t = 0; t < TANDES.length; t++) {
+    const des = TANDES[t][0], quantes = TANDES.slice(0, t + 1).reduce((s, x) => s + llegeixPools(x[1])[L].length, 0), vistes = new Set();
+    const fins = t + 1 < TANDES.length ? Math.min(des + quantes, TANDES[t + 1][0]) : des + quantes;
+    for (let n = des; n < fins; n++) { const r = POOLS[L][indexDia(L, n)].resp; if (vistes.has(r)) repeteix++; vistes.add(r); }
+    if (t + 1 === TANDES.length && vistes.size !== POOLS[L].length) repeteix++;
+  }
+  // vint practiques: cap paraula de la d'avui ni de les dels 30 dies que venen
+  const properes = ORDRE.map((L, i) => new Set(Array.from({ length: 31 }, (_, k) => rodaDia(numero + k)[i].resp)));
+  const prac = Array.from({ length: 20 }, () => rodaPractica(numero));
+  return { igual: a === b2, diferent: a !== c, repeteix, practica: prac.every(r => r.length === 25 && r.every((q, i) => q.resp && !properes[i].has(q.resp))), numero, dia };
 });
 diu(roda.igual && roda.diferent, 'la roda del dia surt sempre igual (per a tothom) i l\'endemà és una altra');
 diu(roda.repeteix === 0, 'una paraula no torna a sortir fins que no han sortit totes les de la seva lletra');
-diu(roda.practica, 'la de pràctica no porta cap paraula de la d\'avui');
+diu(roda.practica, 'la de pràctica no porta cap paraula de la d\'avui ni de les dels 30 dies que vénen');
+// Les tandes: afegir paraules no pot canviar cap roda que ja s'hagi jugat (la
+// partida desada no porta les paraules escrites). La formula d'aqui es la que
+// hi havia abans de la segona tanda, escrita a part.
+const tandes = await p.evaluate(() => {
+  const mira = (T, P, index) => {
+    const mal = [];
+    const vella = (L, n) => { const ps = llegeixPools(T[0][1])[L], o = barreja(mulberry(hashText(T[0][2] + L)), ps.map((_, i) => i)); return ps[o[(n - 1) % ps.length]].resp; };
+    for (const L of ORDRE) {
+      const surt = n => P[L][index(L, n)].resp;
+      for (let n = 1; n < T[1][0]; n++) if (surt(n) !== vella(L, n)) mal.push(`${L} #${n} ha canviat`);
+      const noves = new Set(llegeixPools(T[1][1])[L].map(q => q.resp)), des = T[1][0];
+      for (let k = 0; k < noves.size; k++) if (!noves.has(surt(des + k))) mal.push(`${L} #${des + k} encara no és nova`);
+      // i acabades les noves, les d'abans segueixen on eren
+      for (let k = 0; k < 10; k++) if (surt(des + noves.size + k) !== vella(L, des + k)) mal.push(`${L}: les d'abans no segueixen on eren`);
+    }
+    return { mal, menys: Math.min(...ORDRE.map(L => llegeixPools(T[1][1])[L].length)), des: T[1][0] };
+  };
+  return [mira(TANDES, POOLS, indexDia), mira(TANDES_D, POOLS_D, indexDif)];
+});
+diu(tandes.every(t => !t.mal.length), `les rodes ja jugades no canvien, i des de la #${tandes[0].des} (la difícil, #${tandes[1].des}) surten primer les paraules noves, com a mínim ${tandes[0].menys} dies (${tandes[1].menys}), i després segueixen les d'abans` +
+  (tandes.some(t => t.mal.length) ? ': ' + tandes.flatMap(t => t.mal).slice(0, 5).join(' | ') : ''));
 diu(roda.numero >= 1, `la d'avui és la #${roda.numero} (${roda.dia})`);
 
 // ---------- 3. jugar tocant ----------
@@ -199,13 +229,14 @@ const dd = await p.evaluate(() => {
     if (vist[n]) mal.push('repetida: ' + q.resp);
     vist[n] = L;
     if (normals.has(n) && n !== 'arc') mal.push('ja és a la normal: ' + q.resp);
-    if (q.alts.length) mal.push('amb una altra resposta: ' + q.resp);
+    // el joc diu quantes lletres te: una altra resposta nomes si en te les mateixes
+    if (q.alts.some(a => pla(a).length !== n.length)) mal.push('amb una altra resposta de més o menys lletres: ' + q.resp);
     const mots = q.def.toLowerCase().split(/[^a-zà-úçïü·]+/).map(pla);
     if (mots.some(m => m === n || (n.length >= 5 && m.startsWith(n.slice(0, 5))))) mal.push('la definició la conté: ' + q.resp);
     if (q.def.length < 8 || q.def.length > 140) mal.push('definició mal feta: ' + q.resp);
   }
   let repeteix = 0;
-  for (const L of ORDRE) { const vistes = new Set(); for (let n = 1; n <= POOLS_D[L].length; n++) { const r = POOLS_D[L][indexDif(L, n)].resp; if (vistes.has(r)) repeteix++; vistes.add(r); } }
+  for (const L of ORDRE) { const vistes = new Set(), des = TANDES_D[TANDES_D.length - 1][0]; for (let n = des; n < des + POOLS_D[L].length; n++) { const r = POOLS_D[L][indexDif(L, n)].resp; if (vistes.has(r)) repeteix++; vistes.add(r); } }
   const a = rodaDificil(4).map(q => q.resp).join();
   return { mal, mides: ORDRE.map(L => POOLS_D[L].length), total: ORDRE.reduce((n, L) => n + POOLS_D[L].length, 0), repeteix,
     igual: a === rodaDificil(4).map(q => q.resp).join() && a !== rodaDificil(5).map(q => q.resp).join(), numero: numeroDif(diaAvui()),
@@ -301,6 +332,8 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844]]) {
   diu(posts.length === 1 && posts[0].nom === 'TST' && /Només compta la primera/.test(fora.html),
     'a la del dia s\'hi envia sempre, i si ja hi havies jugat des d\'un altre lloc, diu que només compta la primera');
   plena = false;
+  // (un altre mòbil: aquest no té apuntat que ja l'ha enviada)
+  await p2.evaluate(() => localStorage.removeItem('jocs-enviades'));
   const dins = p2.evaluate(() => Records.fiPartida('abecedari_dia/' + diaAvui(), 2500));
   for (let i = 0; i < 30 && !await p2.$('#rec-ok'); i++) await p2.waitForTimeout(100);
   await p2.click('#rec-ok');
