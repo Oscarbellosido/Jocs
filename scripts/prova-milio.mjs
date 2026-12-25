@@ -3,9 +3,11 @@
 // partides), que tots els trets surtin del carril, que les paletes facin
 // saltar la bola i que s'hi pugui aturar a sobre, els bolets, les gomes, les
 // dianes (M I L I O), els carrils de dalt i el multiplicador, el forat i la
-// bola extra, el bonus en perdre la bola, el milió, el final de la partida i
-// la taula; i que es jugui amb el dit (les dues meitats alhora, els botons,
-// LLANÇA), la pausa, i que hi capiga a 320 px.
+// bola extra, el bonus en perdre la bola, el funicular que puja a les roses, la
+// barretina que salva la bola dels passadissos, el milió amb els focs
+// artificials, la vibració, el final de la partida i la taula; i que es jugui
+// amb el dit (les dues meitats alhora, els botons, LLANÇA), la pausa, i que hi
+// capiga a 320 px.
 //
 //   node scripts/prova-milio.mjs
 
@@ -64,20 +66,21 @@ const EINES = () => {
 };
 
 // ===== LA BOLA NO S'ESCAPA MAI, I QUANTS PUNTS ES FAN =====
-{
+// Vint-i-quatre partides, en tres tandes alhora (cadascuna a la seva pàgina)
+const tanda = async de => {
   const { ctx, p } = await obre();
   await p.evaluate(EINES);
-  const r = await p.evaluate(() => {
+  const r = await p.evaluate(de => {
     paused = true;
     // l'atzar de la pàgina (la franja del tret, el sorteig) surt d'una llavor:
     // si no, cada vegada que es passa la prova la mitjana és una altra
-    let sr = 4242; Math.random = () => (sr = (sr * 16807) % 2147483647) / 2147483647;
+    let sr = 4242 + de; Math.random = () => (sr = (sr * 16807) % 2147483647) / 2147483647;
     // quant entra la bola dins d'una paret (després de resoldre els xocs)
     const dins = () => {
       let pitjor = 0;
       for (const s of segs) {
         if (s.tipus === 'diana' && !s.actiu) continue;
-        if (s.tipus === 'porta') continue;
+        if (s.tipus === 'porta' || s.tipus === 'barrera' && J.vago.mode === 'baix') continue;
         const dx = s.bx - s.ax, dy = s.by - s.ay, l2 = dx * dx + dy * dy;
         let t = ((bola.x - s.ax) * dx + (bola.y - s.ay) * dy) / l2; t = Math.max(0, Math.min(1, t));
         const d = Math.hypot(bola.x - s.ax - dx * t, bola.y - s.ay - dy * t);
@@ -86,8 +89,8 @@ const EINES = () => {
       for (const c of cercles) pitjor = Math.max(pitjor, R + c.r - Math.hypot(bola.x - c.x, bola.y - c.y));
       return pitjor;
     };
-    const res = { partides: 0, punts: [], durada: [], pitjor: 0, fora: 0, carril: 0, milions: 0, encallada: 0, perMinut: [], cops: { bolet: 0, diana: 0, forat: 0, carril: 0 } };
-    for (let g = 0; g < 24; g++) {
+    const res = { partides: 0, punts: [], durada: [], pitjor: 0, fora: 0, carril: 0, milions: 0, encallada: 0, perMinut: [], cops: { diana: 0, forat: 0, funicular: 0, barret: 0, boles: 0 } };
+    for (let g = de; g < de + 8; g++) {
       nova(); const jug = bot(10 + (g % 4) * 6, g + 1);
       let costat = null, aturadesAbans = 0, estatAnt = 'carril';
       const forces = [.2, .45, .7, .95];
@@ -96,7 +99,7 @@ const EINES = () => {
         // que la bola no es quedi mai 20 segons seguits sense fer cap punt ni perdre's
         if (J.punts !== puntsAnt || J.bola !== bolaAnt || bola.estat !== 'joc') { ultimCanvi = J.t; puntsAnt = J.punts; bolaAnt = J.bola; }
         else if (J.t - ultimCanvi > 20) { res.encallada++; ultimCanvi = J.t; }
-        if (bola.estat === 'carril') { carrega = forces[(g + tir++) % 4]; llanca(); }
+        if (bola.estat === 'carril') { carrega = forces[(g + tir++) % 4]; llanca(); res.cops.boles++; }
         jug();
         if (bola.estat === 'joc') {
           res.pitjor = Math.max(res.pitjor, dins());
@@ -109,9 +112,19 @@ const EINES = () => {
         return J.fi;
       });
       res.partides++; res.punts.push(J.punts); res.durada.push(Math.round(J.t)); if (J.milions) res.milions++; res.perMinut.push(J.punts / J.t * 60);
-      res.cops.diana += J.bancs;
+      res.cops.diana += J.bancs; res.cops.funicular += J.viatges; res.cops.barret += J.salvades;
     }
     return res;
+  }, de);
+  await ctx.close();
+  return r;
+};
+{
+  const r = (await Promise.all([0, 8, 16].map(tanda))).reduce((a, x) => {
+    for (const k of ['partides', 'fora', 'carril', 'milions', 'encallada']) a[k] += x[k];
+    for (const k of ['punts', 'durada', 'perMinut']) a[k].push(...x[k]);
+    for (const k in a.cops) a.cops[k] += x.cops[k];
+    a.pitjor = Math.max(a.pitjor, x.pitjor); return a;
   });
   const ord = r.punts.slice().sort((a, b) => a - b), mitjana = Math.round(r.punts.reduce((a, b) => a + b, 0) / r.punts.length);
   const durMitjana = Math.round(r.durada.reduce((a, b) => a + b, 0) / r.durada.length);
@@ -123,12 +136,12 @@ const EINES = () => {
   diu(r.encallada === 0, `la bola no es queda mai 20 segons seguits sense fer cap punt (${r.encallada} vegades)`);
   const acabades = r.durada.filter(d => d < 300).length;
   diu(acabades >= r.partides * .75, `${acabades} de ${r.partides} partides s'acaben soles abans dels 5 minuts (${durMitjana} s de mitjana)`);
-  // El sostre era de 700.000; el tret d'habilitat, el sorteig i el molinet
-  // hi sumen uns 100.000 (amb aquesta llavor, 772.000 de mitjana).
-  diu(mitjana > 250000 && mitjana < 900000 && r.milions >= 1 && r.milions <= 6,
+  // Amb el funicular i la barretina la bola dura el doble, i es fan més punts
+  // que abans (eren 772.000 de mitjana i el milió en 4 de 24).
+  diu(mitjana > 500000 && mitjana < 1400000 && r.milions >= 4 && r.milions <= 14,
     `sense apuntar, ${mitjana.toLocaleString('ca')} punts de mitjana; el milió, en ${r.milions} partides de ${r.partides}`);
-  console.log(`   la millor ${ord[ord.length - 1].toLocaleString('ca')}, la pitjor ${ord[0].toLocaleString('ca')}; MILIO fet ${r.cops.diana} vegades; forat ${r.cops.forat}`);
-  await ctx.close();
+  console.log(`   la millor ${ord[ord.length - 1].toLocaleString('ca')}, la pitjor ${ord[0].toLocaleString('ca')}; en ${r.cops.boles} boles: MILIO fet ${r.cops.diana} vegades, forat ${r.cops.forat}, funicular ${r.cops.funicular}, barretina ${r.cops.barret}`);
+  diu(r.cops.funicular > r.cops.boles * .2 && r.cops.funicular < r.cops.boles * 1.5 && r.cops.barret > r.cops.boles * .4, 'el funicular i la barretina surten sovint, també sense apuntar');
 }
 
 // ===== LES PECES, UNA PER UNA =====
@@ -176,6 +189,7 @@ const EINES = () => {
     // la segona vegada encén la bola extra, i el forat la dona
     for (let i = 0; i < 5; i++) tomba(i);
     o.extraEncesa = J.extraEncesa;
+    { const abans = [J.bancs, J.encesos, J.extraEncesa]; o.dianesExtra = []; J.bancs = 0; J.encesos = 0; for (let k = 1; k <= 13; k++) { J.extraEncesa = false; bola.estat = 'carril'; sim(1.2); for (let i = 0; i < 5; i++) tomba(i); if (J.extraEncesa) o.dianesExtra.push(k); } [J.bancs, J.encesos, J.extraEncesa] = abans; J.extres = 0; J.mult = 2; J.punts = 0; J.milions = 0; J.regals = 0; }
     bola.estat = 'joc'; bola.x = FORAT.x + 5; bola.y = FORAT.y - 30; bola.vx = 0; bola.vy = 100; const punts0 = J.punts;
     sim(.4); o.forat = { estat: bola.estat, extres: J.extres, extraEncesa: J.extraEncesa, punts: J.punts - punts0 };
     sim(1.2); o.foratSurt = { estat: bola.estat, vx: bola.vx };
@@ -206,13 +220,13 @@ const EINES = () => {
   diu(r.quatre.dretes === 1 && r.quatre.punts === 4 * PT.diana, `cada diana es tomba i dona ${cat(PT.diana)}`);
   diu(r.cinc.dretes === 0 && r.cinc.bancs === 1 && r.cinc.punts === 5 * PT.diana + 2 * PT.milio && r.cinc.rotul === 'MILIO!', `les cinc fan MILIO: ${cat(PT.milio)} pel multiplicador (×2: ${cat(2 * PT.milio)})`);
   diu(r.aixecades === 5, 'al cap d\'un segon les dianes tornen a estar dretes');
-  diu(r.extraEncesa, 'la segona vegada encén la bola extra al forat');
+  diu(r.extraEncesa && r.dianesExtra.join() === '2,6,12', `la segona vegada encén la bola extra al forat, i després cada vegada més separades (${r.dianesExtra.join(', ')})`);
   diu(r.forat.estat === 'forat' && r.forat.extres === 1 && !r.forat.extraEncesa && r.forat.punts === 2 * PT.forat, `el forat xucla la bola, dona ${cat(PT.forat)} pel multiplicador i la bola extra`);
   diu(r.foratSurt.estat === 'joc' && r.foratSurt.vx > 0, 'i al cap d\'un moment la torna a treure cap al mig');
   diu(r.carrils.mult === 2 && r.carrils.bonus === 3, `els tres carrils de dalt pugen el multiplicador del bonus (×${r.carrils.mult})`);
   diu(r.perduda === 'perduda' && r.bonus.guanyat === r.bonus.esperat && r.bonus.bola === 2 && r.bonus.estat === 'carril' && r.bonus.mult === 1 && r.bonus.bonusAra === 0,
     `perdent la bola es compta el bonus (${r.bonus.guanyat}) i surt la segona, amb el multiplicador a 1`);
-  diu(r.milio.extres === 1 && r.milio.milions === 1 && r.milio.rotul === 'EL MILIÓ!', 'el milió dona una bola extra');
+  diu(r.milio.extres === 1 && r.milio.milions === 1 && r.milio.rotul === 'EL MILIÓ!', 'el primer milió dona una bola extra');
   diu(!r.tornaTirar.fi && r.tornaTirar.bola === 3 && r.tornaTirar.extres === 0 && r.tornaTirar.estat === 'carril', 'i perdent la tercera, es torna a tirar en lloc d\'acabar');
   await ctx.close();
 }
@@ -266,6 +280,127 @@ const EINES = () => {
   diu(r.perd.enSorteig.s && !r.perd.enSorteig.fi && r.perd.fi, 'en perdre l\'última bola surt el sorteig i, si no coincideix, s\'acaba la partida');
   diu(r.guanya.enSorteig.s && !r.guanya.fi && r.guanya.bola === 3 && r.guanya.estat === 'carril', 'si coincideix, una bola més');
   diu(r.desprésGuanyar.fi && !r.desprésGuanyar.sorteig, 'i perdent aquella, s\'acaba sense un altre sorteig');
+  await ctx.close();
+}
+
+// ===== EL FUNICULAR =====
+{
+  const { ctx, p } = await obre();
+  await p.evaluate(EINES);
+  const r = await p.evaluate(() => {
+    paused = true; const o = { PT: Object.assign({}, PT) };
+    let sr = 99; Math.random = () => (sr = (sr * 16807) % 2147483647) / 2147483647;
+    const X = ESTACIO.x, Y = ESTACIO.y, posa = (x, y, vx, vy) => { bola.estat = 'joc'; bola.x = x; bola.y = y; bola.vx = vx; bola.vy = vy; };
+    const entra = () => { posa(X - 4, Y + 45, 12, -800); return sim(.3, () => bola.estat === 'funicular') !== null; };
+    // hi entra per sota, puja al vagó, el vagó se l'emporta amunt i la deixa caure
+    nova(); J.franja = null; const p0 = J.punts; entra();
+    o.entra = { estat: bola.estat, punts: J.punts - p0, rotul: J.rotul && J.rotul.t }; dibuixa(); o.boto = document.getElementById('b-llanca').textContent;
+    let lluny = 0, salt = 0, ax = bola.x, ay = bola.y; const t0 = J.t;
+    sim(4, () => { if (bola.estat === 'joc') return true; salt = Math.max(salt, Math.hypot(bola.x - ax, bola.y - ay)); ax = bola.x; ay = bola.y; if (J.vago.mode === 'puja') { const q = viaA(J.vago.d); lluny = Math.max(lluny, Math.hypot(bola.x - q.x, bola.y - q.y)); } });
+    o.viatge = { lluny, salt, s: J.t - t0, x: bola.x, y: bola.y, rosa: CARRILS.findIndex(x => Math.abs(x - bola.x) < 3) }; sim(.45); o.rosa = J.carrils.join('');
+    // l'horari: el vagó es queda una estona a dalt; mentrestant la barrera és abaixada i la bola hi rebota
+    posa(X + 3, Y + 45, 0, -900); let dalt = 999; sim(.25, () => { dalt = Math.min(dalt, bola.y); }); o.barrera = { estat: bola.estat, vy: bola.vy, dalt: dalt - Y };
+    bola.estat = 'forat'; bola.surt = 1e9; sim(20, () => J.vago.mode === 'baix'); o.horari = J.t - t0; o.torna = J.vago.d; o.obre = entra();
+    // amb una bola nova, torna de seguida
+    sim(4, () => bola.estat === 'joc'); posa(188, 700, 0, 600); sim(6, () => bola.estat === 'carril'); const t1 = J.t; sim(3, () => J.vago.mode === 'baix'); o.bolaNova = J.t - t1;
+    // sigui quina sigui la rosa que falta, hi va; i quan és l'última, el bonus puja
+    o.roses = [];
+    for (let m = 0; m < 7; m++) { nova(); J.carrils = [m & 1, (m >> 1) & 1, (m >> 2) & 1]; const abans = J.carrils.slice(); entra(); sim(4, () => bola.estat === 'joc'); const encesa = []; sim(.35, () => { J.carrils.forEach((x, i) => { if (x && !abans[i] && !encesa.includes(i)) encesa.push(i); }); }); o.roses.push({ m, n: encesa.length, mult: J.mult, falta: abans.filter(x => !x).length }); }
+    // la via va enlairada: la bola hi passa per sota sense tocar res
+    nova(); posa(302, 100, 0, 100); sim(.22); o.sota = { x: bola.x, vx: bola.vx };
+    // només s'hi entra per sota: la que hi cau de dalt o hi va de costat rebota
+    o.costat = { n: 0, entren: 0, quietes: 0 };
+    for (let x = X - 46; x <= X + 46; x += 4) for (const vx of [0, 60, -60]) { nova(); posa(x, Y - 70, vx, 0); o.costat.n++; if (sim(6, () => bola.estat !== 'joc' || bola.y > Y + 24) === null) o.costat.quietes++; if (bola.estat === 'funicular') o.costat.entren++; }
+    for (const k of [-1, 1]) for (let y = Y - 16; y <= Y + 4; y += 2) for (const v of [200, 500, 900]) { nova(); posa(X + k * 42, y, -k * v, 0); o.costat.n++; sim(.12, () => bola.estat !== 'joc'); if (bola.estat === 'funicular') o.costat.entren++; }
+    // tirant amb la paleta esquerra: quants mil·lisegons hi ha per encertar-la, segons d'on ve la bola
+    o.marge = {};
+    const arriba = { 'de la dreta': [250, 560, -220, 60], 'de dalt': [150, 420, 0, 100], 'del passadís': [66, 530, 0, 250] };
+    for (const com in arriba) { let hi = 0; for (let ms = 250; ms <= 720; ms += 3) { nova(); J.franja = null; J.barret = false; posa(...arriba[com]); sim(ms / 1000); if (bola.y > 690 || bola.estat !== 'joc') break; if (Math.hypot(bola.x - PALES[0].px, bola.y - PALES[0].py) > LLARG + R + 14) continue; PALES[0].premuda = true; sim(.9, () => bola.estat !== 'joc'); if (bola.estat === 'funicular') hi += 3; } o.marge[com] = hi; }
+    // cada bola, com a molt, un viatge cada deu segons: no hi ha cap bucle
+    let tornen = 0; for (let k = 0; k < 60; k++) { nova(); J.barret = false; J.carrils = [0, 1, 2].map(i => i === k % 3 ? 0 : 1); entra(); sim(4, () => bola.estat === 'joc'); sim(9, () => bola.estat !== 'joc' || bola.y > 600); if (bola.estat === 'funicular') tornen++; }
+    o.tornen = tornen;
+    // el bonus té un màxim
+    nova(); J.bonus = 14; bonusMes(3); o.bonusMax = J.bonus;
+    return o;
+  });
+  diu(r.entra.estat === 'funicular' && r.entra.punts === r.PT.funicular && r.entra.rotul === 'EL FUNICULAR' && r.boto === 'SACSEJA', `la bola que entra a l'estació del funicular fa ${r.PT.funicular.toLocaleString('ca')} punts`);
+  diu(r.viatge.lluny < .5 && r.viatge.salt < 4 && r.viatge.s < 2.2 && r.viatge.y < 80 && r.viatge.rosa === 2 && r.rosa === '001', `el vagó la puja per la via, sense cap saltiró, i la deixa caure a sobre d'una rosa (${r.viatge.s.toFixed(1)} s), que s'encén`);
+  diu(r.barrera.estat === 'joc' && r.barrera.vy > 0 && r.barrera.dalt > 10, 'mentre el vagó és a dalt, la barrera és abaixada i la bola hi rebota');
+  diu(r.torna === 0 && r.obre && r.horari > 7 && r.horari < 14, `al cap de ${r.horari.toFixed(0)} segons el vagó torna a ser a baix i s'hi pot tornar a entrar`);
+  diu(r.bolaNova < 1.5, `amb una bola nova, torna de seguida (${r.bolaNova.toFixed(1)} s)`);
+  diu(r.roses.every(x => x.n === 1 && x.mult === (x.falta === 1 ? 2 : 1)), 'sempre va a una rosa apagada, i amb la tercera el multiplicador puja');
+  diu(Math.abs(r.sota.x - 302) < .01, 'per sota de la via la bola hi passa sense tocar res');
+  diu(r.costat.entren === 0 && r.costat.quietes === 0, `només s'hi entra per sota: de ${r.costat.n} boles que hi cauen de dalt o hi van de costat, ${r.costat.entren} hi entren i ${r.costat.quietes} s'hi queden`);
+  diu(r.marge['de la dreta'] >= 60 && r.marge['de dalt'] >= 30 && r.marge['del passadís'] >= 9, `amb la paleta esquerra s'hi pot apuntar (el marge, segons d'on ve la bola: ${Object.entries(r.marge).map(([k, v]) => k + ' ' + v + ' ms').join(', ')})`);
+  diu(r.tornen <= 9, `i no fa cap bucle: de 60 viatges, ${r.tornen} hi tornen sense passar per les paletes`);
+  diu(r.bonusMax === 15, 'el bonus s\'atura a 15');
+  await ctx.close();
+}
+
+// ===== LA BARRETINA =====
+{
+  const { ctx, p } = await obre();
+  await p.evaluate(EINES);
+  const r = await p.evaluate(() => {
+    paused = true; const o = {};
+    let sr = 7; const rnd = Math.random = () => (sr = (sr * 16807) % 2147483647) / 2147483647;
+    const cau = k => { bola.estat = 'joc'; bola.x = (k ? 341 : 35) + (rnd() - .5) * 8; bola.y = 545; bola.vx = (rnd() - .5) * 80; bola.vy = 100 + rnd() * 700; };
+    // salvada: torna a la zona de les paletes, per la dreta i per l'esquerra
+    o.costats = [0, 1].map(k => { const c = { agafa: 0, torna: 0, n: 60 }; for (let i = 0; i < c.n; i++) { nova(); J.franja = null; cau(k); if (sim(.6, () => bola.estat === 'barret') === null) continue; c.agafa++; sim(.7, () => bola.estat === 'joc'); if (sim(3, () => bola.y > 570 && bola.x > 66 && bola.x < 310) !== null) c.torna++; } return c; });
+    // la segona vegada amb la mateixa bola, es perd; i amb la següent, la barretina hi torna a ser
+    nova(); J.franja = null; cau(0); sim(.6, () => bola.estat === 'barret'); o.rotul = J.rotul && J.rotul.t; o.gastada = J.barret; sim(.6); cau(1); sim(1.2); o.segona = { estat: bola.estat, salvades: J.salvades };
+    sim(2.5); o.bolaNova = { bola: J.bola, barret: J.barret, estat: bola.estat };
+    // la que es perd pel mig no la salva, i amb TILT tampoc cap
+    nova(); bola.estat = 'joc'; bola.x = 188; bola.y = 600; bola.vx = 0; bola.vy = 500; sim(1); o.mig = { estat: bola.estat, salvades: J.salvades };
+    nova(); J.tilt = true; cau(0); sim(1); o.tilt = { estat: bola.estat, salvades: J.salvades };
+    return o;
+  });
+  const [e, d] = r.costats;
+  diu(e.agafa === e.n && d.agafa === d.n && r.rotul === 'SALVADA!', `la barretina agafa la bola que s'escapa per un passadís (${e.agafa + d.agafa} de ${e.n + d.n})`);
+  diu(e.torna >= e.n * .9 && d.torna >= d.n * .9, `i la torna a les paletes: ${e.torna} de ${e.n} per l'esquerra i ${d.torna} de ${d.n} per la dreta`);
+  diu(!r.gastada && r.segona.estat === 'perduda' && r.segona.salvades === 1, 'una sola vegada per bola: la segona, es perd');
+  diu(r.bolaNova.bola === 2 && r.bolaNova.barret && r.bolaNova.estat === 'carril', 'amb la bola següent hi torna a ser');
+  diu(r.mig.estat === 'perduda' && r.mig.salvades === 0 && r.tilt.estat === 'perduda' && r.tilt.salvades === 0, 'la que es perd pel mig no la salva, i amb TILT tampoc');
+  await ctx.close();
+}
+
+// ===== EL MILIÓ: ELS FOCS, LES BOLES EXTRA I LA VIBRACIÓ =====
+{
+  const { ctx, p } = await obre();
+  await p.evaluate(EINES);
+  const r = await p.evaluate(() => {
+    paused = true; const o = { milions: [] };
+    nova(); J.franja = null; bola.estat = 'forat'; bola.surt = 1e9; let abans = 0;
+    for (let m = 1; m <= 21; m++) { const f0 = J.focs.length; J.punts = m * 1e6 - 500; punts(1000); if (J.extres > abans) o.milions.push(m); if (m === 2) o.segon = { t: J.rotul.t, t2: J.rotul.t2 }; if (J.focs.length - f0 < 5) o.senseFocs = m; abans = J.extres; }
+    // d'una tacada (un bonus molt gros): les que toquin
+    nova(); punts(5500000); o.tacada = J.extres;
+    // els focs: tots a dins de la taula, i s'acaben
+    nova(); J.franja = null; bola.estat = 'forat'; bola.surt = 1e9; J.punts = 999500; punts(1000); o.n = J.focs.length;
+    o.fora = J.focs.filter(f => { for (let g = 0; g < 24; g++) { const x = f.x + Math.cos(g / 24 * 6.2832) * f.r, y = f.y + Math.sin(g / 24 * 6.2832) * f.r; if (x < 21 || x > 387 || (y < 170 && ((x - 204) / 184) ** 2 + ((y - 170) / 130) ** 2 > 1)) return true; } return false; }).length;
+    paused = false; let t = performance.now(), k = 0; for (; J.focs.length && k < 200; k++) { sim(.04); dibuixa(); } o.dura = k * .04; o.ms = (performance.now() - t) / k; paused = true;
+    return o;
+  });
+  diu(r.milions.join() === '1,5,10,20' && !r.senseFocs, `cada milió fa focs artificials, i dona bola extra als milions ${r.milions.join(', ')} (cada vegada més separades)`);
+  diu(r.segon.t === '2 MILIONS!' && r.segon.t2 === 'BOLA EXTRA ALS 5 MILIONS' && r.tacada === 2, 'el rètol diu quan ve la pròxima; i d\'una tacada, les que toquin');
+  diu(r.n >= 6 && r.fora === 0 && r.dura > 3 && r.dura < 7, `els focs (${r.n}) esclaten a dins de la taula i duren ${r.dura.toFixed(1)} s`);
+  // la vibració: amb els cops, menys amb el so apagat; i sense el navegador que en sàpiga, res
+  await p.evaluate(() => { paused = false; nova(); }); await p.click('#b-esq'); await p.evaluate(() => { so.campana(0); }); await p.waitForSelector('#rec-so', { timeout: 3000 }).catch(() => { }); await p.evaluate(() => { paused = true; });
+  const v = await p.evaluate(async () => {
+    const crides = []; Object.defineProperty(navigator, 'vibrate', { value: x => { crides.push(x); return true; }, configurable: true, writable: true });
+    Object.defineProperty(navigator, 'userActivation', { value: { hasBeenActive: true }, configurable: true });
+    const bolet = () => { vibraFins = 0; nova(); bola.estat = 'joc'; bola.x = 140; bola.y = 190; bola.vx = 0; bola.vy = 300; const n = crides.length; sim(.12); return crides.length - n; };
+    const o = { amb: bolet() };
+    vibraFins = 0; crides.length = 0; vibra([60, 50, 60]); vibra(10); o.llarga = crides.length;
+    const b = document.getElementById('rec-so'); o.boto = !!b; if (b) b.click(); o.mut = bolet(); if (b) b.click(); o.tornat = bolet();
+    navigator.vibrate = undefined; try { bolet(); o.sense = true; } catch (e) { o.sense = String(e); }
+    return o;
+  });
+  diu(v.amb >= 1 && v.llarga === 1, 'els cops fan vibrar el mòbil, i un copet no talla una vibració llarga');
+  diu(v.boto && v.mut === 0 && v.tornat >= 1 && v.sense === true, 'amb el so apagat no vibra, i als mòbils que no en saben no passa res');
+  // la partida s'acaba amb els focs a mig fer: segueixen fins al final
+  await p.evaluate(() => { nova(); J.focs = []; tiraFocs(1); J.focs[0].t = J.t; J.fi = true; bola.estat = 'fi'; paused = false; });
+  await p.waitForTimeout(3200);
+  diu(await p.evaluate(() => J.fi && J.focs.length === 0), 'si la partida s\'acaba amb focs volant, s\'acaben de cremar');
   await ctx.close();
 }
 

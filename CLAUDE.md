@@ -1427,10 +1427,14 @@ paletes, com els Escacs porten l'any del primer llibre.
   l'usuari no veia l'ENVIA), **tres bolets**, **dos triangles de goma** sobre
   les paletes, **tres carrils a dalt** (passant pels tres, el bonus es
   multiplica, fins a ×5), **cinc dianes que es tomben** (M I L I O; totes
-  cinc, 100.000 pel multiplicador, i a la segona vegada s'encén la bola extra
-  al forat) i **el forat** de l'esquerra, que xucla la bola i la torna a
-  treure. Tres boles; en perdre'n una es compta **el bonus** a campanades.
-- **Cada milió, una bola extra** (les d'abans donaven una partida gratis).
+  cinc, 100.000 pel multiplicador, i a la segona vegada, a la sisena, a la
+  dotzena... s'encén la bola extra al forat, `bancExtra`) i **el forat** de
+  l'esquerra, que xucla la bola i la torna a treure. Tres boles; en perdre'n
+  una es compta **el bonus** a campanades.
+- **Boles extra pels milions, cada vegada més separades** (`milioExtra`): al
+  primer milió, als 5, als 10, als 20... (les d'abans donaven una partida
+  gratis). Al principi n'hi havia una a cada milió, i qui en feia prop d'un
+  per bola no acabava mai.
 - **A dalt, el caixó amb els punts en gros** (`#caixo`), com el vidre de
   les màquines d'abans: set **rodets** de números (`rodets`, `giraA`) que
   giren sempre cap endavant (del 9 passen pel 0 de sota), amb els zeros de
@@ -1481,6 +1485,32 @@ paletes, com els Escacs porten l'any del primer llibre.
   (`PT.molinet`). Vist des de dalt, la planxa s'escurça i s'allarga en girar,
   amb la senyera a una cara i metall a l'altra, i quan s'atura es posa plana
   (penjant), que no es quedi de cantell. La prova mira que no desviï la bola.
+- **El funicular** (`ESTACIO`, `VIA`, `J.vago`), a dalt a la dreta: la bola
+  que entra per sota a l'estació, on diu la fletxa groga, puja amb el vagó i
+  cau a sobre d'una **rosa apagada**, que s'encén (i 10.000 pel viatge). Les
+  roses són les que multipliquen el bonus i només s'encenien per sort: de 430
+  trets de paleta, 3 hi anaven de dret. La via va per sobre de la taula, i la
+  bola hi passa per sota sense tocar res. **Té horari**: després de deixar la
+  bola, el vagó es queda 3 segons a dalt i torna a baixar a poc a poc (uns 10
+  segons en total). Mentrestant la barrera és abaixada, la fletxa apagada i la
+  bola hi rebota. Amb cada bola nova torna de seguida.
+- **La barretina** (`BARRETS`, `J.barret`): als dos passadissos de fora, on es
+  perdien dues boles de cada tres sense poder-hi fer res, n'hi ha una que
+  agafa la bola que s'escapa i la torna a tirar amunt («SALVADA!»). **Una
+  vegada per bola**, entre totes dues: la fletxa verda del passadís diu si
+  encara hi és, i gastada es queda fosca.
+- **Focs artificials a cada milió** (`tiraFocs`, `dibuixaFocs`): surten de darrere
+  la ciutat i, mentre duren, la posta es fa de nit (en ple dia no es veien).
+  Van per sota de les peces i de la bola, que es pugui seguir jugant. Cada foc
+  es pinta un sol cop en un llenç i després només s'enganxa (com les fruites
+  del Síndria): 0,2-0,35 mil·lèsimes per fotograma; espurna per espurna en
+  serien dues mil.
+- **El mòbil vibra amb els cops** (`vibra`; els Android: els iPhone no deixen
+  que ho faci una pàgina). Amb el so apagat no vibra: qui l'apaga vol jugar
+  sense molestar (`Records.so()`).
+- L'usuari va preguntar com es podia millorar la màquina i va triar aquestes
+  quatre coses (i les boles extra més separades) el 25 de desembre del 2026,
+  d'una llista on també hi havia dues boles alhora i una taula de la setmana.
 - **Campanes en lloc de música**, com les màquines electromecàniques.
 - **És una màquina de Catalunya**, com les d'abans, que cadascuna tenia el seu
   tema (l'usuari ho va demanar l'endemà de fer-la). Només és el dibuix
@@ -1506,18 +1536,32 @@ paletes, com els Escacs porten l'any del primer llibre.
   les quatre barres**, les quatre barres a baix de tot, **roses de Sant
   Jordi** als carrils de dalt (s'encenen vermelles) i el forat, que és **LA
   COVA**. Res
-  de l'estelada ni de cap altre símbol de partit: la senyera i prou. Les peces,
-  les mides i els punts són els mateixos, i la prova del jugador automàtic hi
-  va igual.
+  de l'estelada ni de cap altre símbol de partit: la senyera i prou. En
+  posar el tema no es van tocar ni les peces, ni les mides, ni els punts.
 - Els punts de cada cosa són a `PT` (el bolet 5.000, la goma 1.000, cada
-  diana 15.000, MILIO 150.000, la cova 40.000, el bonus 15.000...).
-  Calibrats amb un jugador automàtic que no apunta: unes 660.000 de mitjana i
-  el milió en 3 partides de 24 (amb el tret d'habilitat, el sorteig i el
-  molinet, unes 770.000 i 4 de 24). **L'atzar de la pàgina (la franja, el
-  sorteig) va amb llavor a la prova**: sense, la mitjana canviava cada vegada
-  i de tant en tant passava del sostre. Abans eren uns dos terços d'això, i amb el
-  bucle de la cova en feia unes 490.000. La prova llegeix els punts de `PT`:
-  si es tornen a calibrar, no cal tocar-la.
+  diana, cada rosa i cada viatge amb el funicular 10.000, les tres roses
+  50.000, MILIO 100.000, la cova 25.000, el bonus 10.000 i **com a molt 15**,
+  `BONUS_MAX`: sense topall, una sola bola llarga feia més bonus que tota la
+  resta de la partida). **Són els del primer dia.** En treure el bucle de la
+  cova s'havien pujat (MILIO 150.000, la cova 40.000, dianes, roses i bonus
+  15.000), i amb el funicular i la barretina, que fan que la bola duri
+  gairebé el doble, van tornar on eren. Calibrats amb partides senceres de
+  jugadors automàtics que proven cada tret abans de fer-lo i després
+  s'equivoquen una mica, com una persona:
+
+  | | Abans del 25 de desembre | Ara |
+  |---|---|---|
+  | Un jugador normal, la partida del mig | 0,72 milions, 52 s | 0,97 milions, 80 s |
+  | Un jugador normal, quantes arriben al milió | 27% | la meitat |
+  | Un que en sap molt, quantes passen de 10,8 milions | 12% | 7% |
+
+  És a dir: **arribar al milió és més fàcil, i batre els rècords de més de deu
+  milions, més difícil**. Si es torna a tocar, s'han de mirar totes dues coses.
+  El de la prova, que no apunta, en fa unes 900.000 de mitjana i el milió en 7
+  partides de 24. **L'atzar de la pàgina (la franja, el sorteig) va amb llavor
+  a la prova**: sense, la mitjana canviava cada vegada i de tant en tant
+  passava del sostre. La prova llegeix els punts de `PT`: si es tornen a
+  calibrar, no cal tocar-la.
 
 Coses que no s'han de desfer sense entendre-les:
 
@@ -1546,8 +1590,7 @@ Coses que no s'han de desfer sense entendre-les:
   90% de la molla). Ara cap, i la prova ho mira. La guia vella també feia
   **un bucle amb LA COVA**: la cova treu la bola cap amunt a la dreta, el
   bolet la tornava a tirar a dins, i així unes quantes vegades (324 cops en
-  72 partides del jugador automàtic, a 25.000 punts cada un). Sense el bucle
-  les partides són més curtes, i per això es van pujar els punts (`PT`). I **la guia de sota les dianes** porta la bola cap a la paleta,
+  72 partides del jugador automàtic, a 25.000 punts cada un). I **la guia de sota les dianes** porta la bola cap a la paleta,
   amb una paret darrere les dianes. **S'acaba a 330,474, abans del pal del
   passadís de fora**: acabava a 314,490, més a l'esquerra que el pal, i el
   tapava; per la dreta la bola no s'hi colava mai, i per l'esquerra sí (ho
@@ -1559,12 +1602,26 @@ Coses que no s'han de desfer sense entendre-les:
   segons a 55, o a 28 sense guia.
 - **La porta de sobre el carril del llançador** només fa de paret quan la bola
   baixa i és a sobre (`porta`): deixa sortir, però no tornar a entrar.
+- **L'estació del funicular és petita, tancada pels costats i amb horari, a
+  posta.** És un tret al vol: si la bola ve de la dreta hi ha unes 180
+  mil·lèsimes per encertar-lo (la meitat de dret i l'altra de rebot), si cau
+  de dalt unes 70, i amb la bola parada a la paleta, de dret, només 6. Més
+  amunt i més ampla (301,216) s'hi podia apuntar amb la bola parada, però hi
+  queien tantes boles sense voler que cada una durava 36 segons, i qui en sap
+  passava dels deu milions 7 vegades de 10. Sense les parets dels costats
+  (`costat`), la meitat hi entraven rebotant dels bolets; sense l'horari,
+  s'hi pujava una vegada darrere l'altra. La teulada fa relliscar la bola
+  (`teulada`, a `cop`), que si no s'hi podia quedar en equilibri a la punta.
+- **La barretina tira la bola amb efecte cap al mig**: de dret amunt, per la
+  dreta topava amb la guia de sobre i tornava a caure pel mateix passadís amb
+  qualsevol força. Ara va a parar a la paleta de l'altra banda (120 de 120).
 - Si la bola es queda quieta 3 segons lluny de les paletes, una empenta
   (`aturada`). Si torna a la molla sense sortir, es torna a tirar.
 
 El `scripts/prova-milio.mjs` fa jugar 24 partides a un jugador automàtic
 (que, com una persona, no reacciona sempre igual: fent-ho sempre igual,
-trobava una jugada i la repetia per sempre) i mira que la bola no travessi
+trobava una jugada i la repetia per sempre; en tres pàgines alhora, que si no
+la prova duraria més d'un minut) i mira que la bola no travessi
 mai cap paret ni s'escoli al carril, que no es quedi mai encallada sense fer
 punts i quants punts es fan. Si es toca la taula, els punts o la física, és
 la primera prova que s'ha de mirar.
@@ -3642,8 +3699,11 @@ comproven el comportament.
   travessi mai cap paret, no s'encalli i que la partida s'acabi (un jugador
   automàtic hi juga 24 partides), quants punts es fan, i cada peça: els
   trets, les paletes (també aguantar la bola), els bolets, les gomes, les
-  dianes, el forat, els carrils de dalt, el bonus, el milió, el final i la
-  taula, els dits (les dues paletes alhora), LLANÇA, la pausa i les mides.
+  dianes, el forat, els carrils de dalt, el bonus, el milió, el funicular
+  (quant de temps hi ha per encertar-lo, el viatge, l'horari i que només s'hi
+  entri per sota), la barretina, els focs, la vibració, les boles extra, el
+  final i la taula, els dits (les dues paletes alhora), LLANÇA, la pausa i les
+  mides.
 - `node scripts/prova-paraula.mjs` — els colors de La Paraula Amagada (també
   amb lletres repetides), que la del dia sigui igual per a tothom i no es
   repeteixi, i que es jugui tocant: lletres, esborrar, la paraula que no

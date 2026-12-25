@@ -1,5 +1,5 @@
 // Ho escriu scripts/versio.mjs: la llista i la versió no s'han de tocar a mà.
-const CACHE = 'jocs-v257';
+const CACHE = 'jocs-v259';
 const FILES = {
   '/Jocs/abecedari.html': '4d1c3bdfdcb5',
   '/Jocs/amunt.html': '8a6e6eea1d8c',
@@ -32,7 +32,7 @@ const FILES = {
   '/Jocs/index.html': 'd7ee98d291cd',
   '/Jocs/lletres.html': 'e5a75e494ca8',
   '/Jocs/lunar_lander.html': '88e5736f8227',
-  '/Jocs/milio.html': '646c71a4bbdb',
+  '/Jocs/milio.html': '40c59a09f31e',
   '/Jocs/missile_command.html': '4a83485a8eab',
   '/Jocs/moon_patrol.html': 'c55d8a2f7716',
   '/Jocs/nibbler.html': '44c167cd70e5',
@@ -55,7 +55,7 @@ const FILES = {
   '/Jocs/trencaclosques.html': 'a4b274a92d37',
   '/Jocs/tresor.html': 'ec6e3d73e3c0',
   '/Jocs/xifres.html': '0a10d743c8cd',
-  '/Jocs/records.js': '483a33981e5d',
+  '/Jocs/records.js': '65c9e60e8b62',
   '/Jocs/manifest.json': '532215aab27c',
   '/Jocs/dades/formes.txt': 'e904e24dbdcd',
   '/Jocs/dades/formes9.txt': '4be62fc2e4b9',
@@ -90,7 +90,7 @@ const FILES = {
   '/Jocs/thumbs/impremta.png': '17475eb344de',
   '/Jocs/thumbs/lletres.png': '7c9575cdd35f',
   '/Jocs/thumbs/lunar_lander.png': '4a1e54a50dbe',
-  '/Jocs/thumbs/milio.png': '891494338f2b',
+  '/Jocs/thumbs/milio.png': '3a2087df20ea',
   '/Jocs/thumbs/missile_command.png': 'ceb08f2920f7',
   '/Jocs/thumbs/moon_patrol.png': 'd2933af24994',
   '/Jocs/thumbs/nibbler.png': '391d3dcb1c67',

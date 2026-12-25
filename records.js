@@ -40,7 +40,7 @@ const Records = (() => {
     'gofra.html':         ['2026-11-18T12:50Z', 'si l\'acabes sense cobertura, s\'envia sola a la taula quan en tornes a tenir'],
     'tresor.html':        ['2026-11-07T22:10Z', 'setze proves en lloc de deu, més difícils i amb només dues pistes'],
     'abecedari.html':     ['2026-12-25T23:00Z', '1.466 paraules noves, a la roda i a la difícil'],
-    'milio.html':         ['2026-12-18T10:52Z', 'un molinet, i sacsejar amb TILT, tret d\'habilitat i sorteig'],
+    'milio.html':         ['2026-12-25T23:05Z', 'un funicular, la barretina que salva la bola i focs artificials al milió'],
   };
   const DIES_NOVETAT = 14;
   // ---- qui hi entra per primer cop ----
