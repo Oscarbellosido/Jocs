@@ -637,7 +637,7 @@ function PAGINES(){
       '<p>Toca les lletres que no et serveixen i prem <b style="color:#ff9b8a">DESCARTA</b>: te\'n donen de noves. Ho pots fer <b>3 vegades</b> a cada pàgina.</p>'+
       '<p><b>BARREJA</b> només les canvia de lloc, per veure-hi paraules. No gasta res.</p>'+
       '<p>Valen els <b>plurals i els verbs</b> (CASES, MENJO), i van sense accents. Si la paraula no existeix, no gastes res.</p>'+
-      '<p><b>La pots deixar a mitges</b> i continuar-la més tard'+(P&&P.mode==='dia'?', avui mateix':'')+'. Quan en tinguis prou, toca <b style="color:#ffb58a">acaba la partida i apunta els punts</b>, a sota de tot.</p>'+
+      '<p><b>La pots deixar a mitges</b> i continuar-la més tard'+(P&&P.mode==='dia'?', avui mateix. Si no l\'acabes, compten els punts que portes':'')+'. Quan en tinguis prou, toca <b style="color:#ffb58a">acaba la partida i apunta els punts</b>, a sota de tot.</p>'+
       '<p style="color:#c9b28a">La botiga i el censor te\'ls explicaré quan hi arribis.</p>'},
     {k:'b',tit:'LA BOTIGA',cos:
       '<p>Per cada pàgina que passes et paguen <b style="color:#ffe08a">rals</b>, i aquí els gastes. <b>Un toc i ja és teu.</b></p>'+
@@ -695,6 +695,7 @@ function desaPartida(){
   if(txt===desatAra)return;
   desatAra=txt;
   try{localStorage.setItem(CLAU_PARTIDA,txt)}catch(e){}
+  if(P.mode==='dia'&&!P.fora&&Records.perAra)Records.perAra(taula(),P.total);   // si avui no s'acaba, l'endemà comptaran els que portes
 }
 function esborraPartida(){desatAra='';try{localStorage.removeItem(CLAU_PARTIDA)}catch(e){}}
 // (es mira a cada fotograma de la portada del joc: nomes es torna a llegir si ha canviat)
@@ -704,7 +705,8 @@ function partidaDesada(){
   if(txt!==llegitTxt){llegitTxt=txt;llegitVal=null;try{llegitVal=JSON.parse(txt)}catch(e){}}
   const d=llegitVal;
   if(!d||d.v!==1||!d.P||!QUIETS.has(d.state))return null;
-  // la del dia d'un altre dia ja no es pot apuntar enlloc: no val la pena
+  // la del dia d'un altre dia ja no es pot continuar: els punts que portava
+  // s'han enviat sols (Records.perAra)
   if(d.P.mode==='dia'&&d.P.llavor!=='DIA-'+diaAvui())return null;
   return d;
 }

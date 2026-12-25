@@ -7,12 +7,15 @@
 // faria una persona: acabar i tancar, tancar amb poca cobertura, tornar-hi,
 // canviar les inicials, jugar des d'un altre mòbil... I els divuit jocs amb
 // partida del dia, un per un, apunten el resultat a l'instant d'acabar-la.
+// També les que es queden a mitges: l'endemà hi compten els punts que es
+// portaven, i la d'aquell dia comença de zero.
 //
 //   node scripts/prova-pendents.mjs
 
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+import { AsyncLocalStorage } from 'async_hooks';
 import { fileURLToPath } from 'url';
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import worker from '../worker/records.js';
@@ -27,28 +30,35 @@ const linies = [];
 const diu = (be, text) => { if (!be) malament++; linies.push(`${be ? '✓' : '✗'} ${text}`); };
 const escolta = s => new Promise(ok => s.listen(0, () => ok(s.address().port)));
 
+// Cada mon té el seu rellotge (m.avanca), que el Worker es pensi que ja és
+// demà sense tocar el de les altres escenes, que corren alhora
+const mons = new AsyncLocalStorage(), ARA = Date.now;
+Date.now = () => ARA() + (mons.getStore()?.desf || 0);
+const dia = (dies = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date(ARA() + dies * 864e5));
+
 const b = await chromium.launch();
 
 // Un mon a part per a cada escena: el servidor de records (amb el seu KV), la
 // web i els mobils que calguin.
 async function mon() {
-  const kv = new Map(), reg = [], xarxa = { lent: 0, mort: false };
+  const kv = new Map(), md = new Map(), reg = [], xarxa = { lent: 0, mort: false }, rellotge = { desf: 0 };
   const env = { ESPERA_RECLAMA: 5, MEMORIA: 0, RECORDS: {
     get: async k => { await espera(8); return kv.has(k) ? kv.get(k) : null; },
-    getWithMetadata: async k => { await espera(8); return { value: kv.has(k) ? kv.get(k) : null, metadata: null }; },
-    put: async (k, v) => { await espera(8); kv.set(k, v); },
-    delete: async k => { kv.delete(k); },
-    list: async ({ prefix = '' } = {}) => ({ keys: [...kv.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })), list_complete: true }),
+    getWithMetadata: async k => { await espera(8); return { value: kv.has(k) ? kv.get(k) : null, metadata: md.get(k) || null }; },
+    put: async (k, v, o) => { await espera(8); kv.set(k, v); if (o && o.metadata) md.set(k, o.metadata); else md.delete(k); },
+    delete: async k => { kv.delete(k); md.delete(k); },
+    list: async ({ prefix = '' } = {}) => ({ keys: [...kv.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name, metadata: md.get(name) })), list_complete: true }),
   } };
   const servidor = http.createServer((q, r) => {
     let cos = '';
     q.on('data', d => cos += d).on('end', async () => {
       if (xarxa.mort) return r.destroy();
       const post = q.method === 'POST' && q.url.startsWith('/records/');
-      if (q.method === 'OPTIONS' || post) reg.push({ m: q.method, joc: q.url.slice(9), ...(post ? JSON.parse(cos) : {}) });
+      if (q.method === 'OPTIONS' || post) { const c = post ? JSON.parse(cos) : {}; reg.push({ ...c, mig: c.m, m: q.method, joc: q.url.slice(9) }); }
       if (q.url.startsWith('/lliga')) reg.push({ m: 'GET', joc: 'lliga' });
+      if (q.url.startsWith('/mitges/')) reg.push({ m: 'MIG', joc: q.url.slice(8), ...JSON.parse(cos) });
       if (xarxa.lent && !post) await espera(xarxa.lent);
-      const res = await worker.fetch(new Request('http://localhost' + q.url, { method: q.method, headers: { 'content-type': q.headers['content-type'] || '' }, body: post || q.method === 'POST' ? cos : undefined }), env, { waitUntil() { } });
+      const res = await mons.run(rellotge, () => worker.fetch(new Request('http://localhost' + q.url, { method: q.method, headers: { 'content-type': q.headers['content-type'] || '' }, body: post || q.method === 'POST' ? cos : undefined }), env, { waitUntil() { } }));
       const text = await res.text();
       r.writeHead(res.status, Object.fromEntries(res.headers)); r.end(text);
     });
@@ -65,7 +75,10 @@ async function mon() {
   const portWeb = await escolta(web), ctxs = [], errors = [];
   const m = { kv, reg, xarxa, errors,
     posts: joc => reg.filter(x => x.m === 'POST' && (!joc || x.joc.startsWith(joc + '_dia/'))),
-    taula: joc => JSON.parse(kv.get('joc:' + joc + '_dia:' + AVUI) || '[]'),
+    mitges: joc => reg.filter(x => x.m === 'MIG' && x.joc.startsWith(joc + '_dia/')),
+    taula: (joc, d = AVUI) => JSON.parse(kv.get('joc:' + joc + '_dia:' + d) || '[]'),
+    // d'aquí endavant, per al servidor i per als mòbils (en obrir una pàgina), ja és un altre dia
+    avanca(dies) { rellotge.desf = dies * 864e5; },
     jugat: joc => (JSON.parse(kv.get('jugat:' + joc + '_dia:' + AVUI) || '{"n":[]}').n),
     // un mobil (o un ordinador): amb les seves inicials, o sense
     async mobil(inicials) {
@@ -74,6 +87,10 @@ async function mon() {
       await cx.addInitScript(n => { if (!localStorage.getItem('jocs-primer')) { localStorage.setItem('jocs-primer', '0'); if (n) localStorage.setItem('jugador', n); } }, inicials || '');
       return { cx, async obre(f) {
         const p = await cx.newPage(); p.on('pageerror', e => errors.push(f + ': ' + e));
+        if (rellotge.desf) await p.addInitScript(d => {
+          const D = Date;
+          window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + d); } static now() { return D.now() + d; } };
+        }, rellotge.desf);
         await p.goto('http://localhost:' + portWeb + '/Jocs/' + f); await p.waitForTimeout(350); return p;
       } };
     },
@@ -92,6 +109,11 @@ const acabaXifres = (p, mira = true, punts = [150, 0, 120, 110]) => p.evaluate((
   D = { v: 1, dia, n: numero, r: 5, ini: Date.now(), punts, dist: punts.map(x => x ? 0 : 30), mv: null, md: null };
   puntsRonda = punts.some(x => x) ? 100 : 0; millorDist = puntsRonda ? 0 : 30; acabaRondaDia(); if (mira) seguentDia();
 }, [mira, punts]);
+// deixa el Xifres d'avui a mitges: dues rondes fetes (150 i 120) i, a la
+// tercera, a 4 de l'objectiu (60): 330 punts
+const migXifres = p => p.evaluate(() => { obreDia(); D.r = 3; D.ini = Date.now(); D.punts = [150, 120]; D.dist = [0, 0]; D.mv = 104; D.md = 4; desaD(); });
+const mitges = p => p.evaluate(() => Records.mitges());
+const surt = async p => { await p.goto(p.url().replace(/[a-z_]+\.html$/, 'index.html')); return p; };
 const quadre = p => p.waitForSelector('#rec-ok', { timeout: 5000 }).then(() => true, () => false);
 const taulaFinal = p => p.waitForFunction(() => { const e = document.getElementById('taula'); return e && !e.textContent.startsWith('…') && e.textContent.length > 3; }, null, { timeout: 9000 }).then(() => p.innerText('#taula'), () => '');
 
@@ -207,6 +229,76 @@ const ESCENES = {
     m.xarxa.mort = true; await envia(120); m.xarxa.mort = false; await p.close(); p = await a.obre('index.html');
     diu(await fins(() => m.taula('estel').map(e => e.p).join() === '120'), 'i els que no s\'han pogut enviar, arriben després');
   },
+  // ---- les que es queden a mitges ----
+  async 'a mitges, i l\'endemà'(m) {
+    const a = await m.mobil('ANA'), c = await m.mobil('BOB'); let p = await a.obre('xifres.html');
+    await migXifres(p);
+    diu((await mitges(p))['xifres_dia/' + AVUI]?.p === 330, 'a mitges: el mòbil recorda els punts que portes (330)');
+    await surt(p);
+    diu(await fins(() => m.mitges('xifres').map(x => x.nom + x.punts).join() === 'ANA330'), 'i en sortir del joc els envia a part');
+    await espera(1900);
+    diu(!m.taula('xifres').length && !m.jugat('xifres').length && !m.posts().length, 'però avui encara no és a la taula, que la pots acabar');
+    m.avanca(1); const q = await c.obre('index.html');
+    diu(await fins(() => m.taula('xifres').map(e => e.n + e.p).join() === 'ANA330'), 'l\'endemà, quan algú obre la portada (sigui qui sigui), ja hi compten');
+    await q.close(); await p.close(); p = await a.obre('index.html');
+    diu(await fins(() => m.posts('xifres').length === 1) && m.posts('xifres')[0].mig === 1 && m.posts('xifres')[0].s === null, 'el teu mòbil també ho envia, i diu que era a mitges');
+    diu(await fins(async () => !(await pendents(p)).length && !Object.keys(await mitges(p)).length) && m.taula('xifres').map(e => e.n + e.p).join() === 'ANA330' && m.jugat('xifres').join() === 'ANA', 'sense sortir-hi dos cops ni deixar res pendent');
+    await p.close(); p = await a.obre('xifres.html');
+    diu(await p.evaluate(() => { obreDia(); return D.r === 1 && !D.punts.length && !D.ini && totalDia() === 0; }) && !Object.keys(await mitges(p)).length && !m.taula('xifres', dia(1)).length, 'i el d\'avui comença de zero');
+  },
+  async 'a mitges, amb una altra app oberta'(m) {
+    const a = await m.mobil('CLO'), p = await a.obre('xifres.html');
+    const amaga = v => p.evaluate(v => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }, v);
+    await migXifres(p); await amaga(true);
+    diu(await fins(() => m.mitges('xifres').length === 1, 2500), 'passant a una altra app, també s\'envien');
+    await amaga(false); await amaga(true); await espera(400);
+    diu(m.mitges('xifres').length === 1, 'i no es tornen a enviar si no n\'has fet cap més');
+    await amaga(false); await p.evaluate(() => { D.punts = [150, 120, 100]; D.ini = 0; D.md = null; desaD(); }); await amaga(true);
+    diu(await fins(() => m.mitges('xifres').map(x => x.punts).join() === '330,370'), 'si n\'has fet més, sí');
+  },
+  async 'a mitges sense cobertura'(m) {
+    const a = await m.mobil('DIN'); let p = await a.obre('xifres.html');
+    await migXifres(p); m.xarxa.mort = true; await surt(p); await espera(600); await p.close();
+    m.xarxa.mort = false; m.avanca(1); p = await a.obre('gofra.html');
+    diu(!m.mitges('xifres').length && await fins(() => m.taula('xifres').map(e => e.n + e.p).join() === 'DIN330'), 'si en sortir no hi havia cobertura, s\'envien l\'endemà en obrir qualsevol joc');
+  },
+  async 'a mitges i després acabada'(m) {
+    const a = await m.mobil('EMA'); let p = await a.obre('xifres.html');
+    await migXifres(p); await surt(p); await fins(() => m.mitges('xifres').length === 1); await p.close();
+    p = await a.obre('xifres.html'); await acabaXifres(p); await quadre(p); await p.tap('#rec-ok'); await taulaFinal(p);
+    diu(m.taula('xifres').map(e => e.n + e.p).join() === 'EMA480' && !Object.keys(await mitges(p)).length, 'si hi tornes i l\'acabes, compta l\'acabada');
+    await p.close(); m.avanca(1); p = await a.obre('index.html'); await espera(2200);
+    diu(m.taula('xifres').map(e => e.n + e.p).join() === 'EMA480' && m.jugat('xifres').length === 1 && m.posts('xifres').length === 1, 'i l\'endemà no canvia res');
+  },
+  async 'a mitges sense inicials'(m) {
+    const a = await m.mobil(''); let p = await a.obre('xifres.html');
+    await migXifres(p); await surt(p); await espera(400); await p.close();
+    m.avanca(1); p = await a.obre('index.html');
+    diu(await fins(async () => (await pendents(p)).length === 1) && !m.mitges('xifres').length && !m.posts().length, 'sense inicials no s\'envia res, però es guarda');
+    await p.evaluate(() => localStorage.setItem('jugador', 'FIN')); await p.close(); p = await a.obre('sopa.html');
+    diu(await fins(() => m.taula('xifres').map(e => e.n + e.p).join() === 'FIN330'), 'i hi compten quan en poses');
+  },
+  async 'acabada passada la mitjanit'(m) {
+    const a = await m.mobil('GAL'), c = await m.mobil('BOB'), p = await a.obre('xifres.html');
+    await migXifres(p);
+    await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await fins(() => m.mitges('xifres').length === 1);
+    m.avanca(1); const q = await c.obre('index.html'); await fins(() => m.taula('xifres').length === 1);
+    // el joc s'havia quedat obert: ja és demà, i l'acaba
+    await p.evaluate(() => { const D0 = Date; window.Date = class extends D0 { constructor(...x) { if (x.length) super(...x); else super(D0.now() + 864e5); } static now() { return D0.now() + 864e5; } };
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+    await espera(1500); const abans = m.posts('xifres').length;
+    await p.evaluate(() => { D.r = 5; D.punts = [150, 0, 120, 110]; D.dist = [0, 30, 0, 0]; puntsRonda = 100; millorDist = 0; acabaRondaDia(); seguentDia(); });
+    await quadre(p); await p.tap('#rec-ok'); const t = await taulaFinal(p);
+    diu(!abans && m.taula('xifres').map(e => e.n + e.p).join() === 'GAL480' && !/ja hi havies jugat/.test(t), 'si el joc s\'havia quedat obert i l\'acabes passada la mitjanit, mana l\'acabada');
+  },
+  async 'el que no és del dia'(m) {
+    const a = await m.mobil('HAN'), p = await a.obre('impremta.html');
+    const lliure = await p.evaluate(() => { hideMsg(); novaPartida('lliure', 'PROVA'); P.total = 900; desaPartida(); return Records.mitges(); });
+    // la del dia, repetida: ja no compta
+    const repetida = await p.evaluate(() => { localStorage.setItem('impremta-dia', diaAvui()); novaPartida('dia', 'DIA-' + diaAvui()); P.total = 700; desaPartida(); return Records.mitges(); });
+    diu(!Object.keys(lliure).length && !Object.keys(repetida).length, 'ni les partides lliures ni la del dia repetida no s\'hi apunten');
+  },
   async 'els rècords de sempre'(m) {
     const a = await m.mobil('MAX'), p = await a.obre('tetris.html');
     const r = p.evaluate(async () => { const x = await Records.fiPartida('tetris', 5000); return x.html; });
@@ -252,11 +344,75 @@ async function joc(m, j) {
   await mata(p); const p2 = await a.obre('index.html');
   const arriba = await fins(() => m.jugat(j).join() === 'NIL', 4000);
   diu(be && arriba, `${j}: s'apunta a l'instant d'acabar (${r.ara[0] ? r.ara[0][1] + ' punts' : 'res'}) i arriba encara que es tanqui${be ? '' : ' ' + JSON.stringify(r)}`);
-  await p2.close();
+  await fins(async () => !(await pendents(p2)).length); await p2.close();
+  // els que també es miren a mitges, ja s'hi mira allà
+  if (j in DE_ZERO && !(j in MITGES)) { m.avanca(1); await comencaDeZero(m, a, j); }
+}
+
+// Els jocs on els punts es van sumant, deixats a mitges: el que diu el joc, els
+// punts que ha de tenir, i el que arriba a la taula de l'endemà
+const MITGES = {
+  impremta: ["hideMsg();novaPartida('dia','DIA-'+diaAvui());P.total=1234;desaPartida()", 1234],
+  lletres: ["obreDia();P.rondes.forEach((r,i)=>{if(i<2){r.ini=Date.now();r.millor=i?'casetes':'casa';r.fi=!i}});P.r=1;desaP()", 11],
+  abecedari: ["obre('dia');R.comencada=true;state='joc';for(let i=0;i<7;i++)R.estat[i]=1;R.estat[7]=2;R.cur=8;desaDia()", 700],
+  abecedari_dificil: ["obre('dificil');R.comencada=true;state='joc';for(let i=0;i<5;i++)R.estat[i]=1;R.cur=5;desaDia()", 500],
+  colles: ["obreDia();hideMsg();[2,0].forEach(g=>{R.fets.push(g);desaDia()})", 200],
+  poble: ["obreDia();hideMsg();window.lluny=NOMS.map((_,i)=>i).sort((x,y)=>km(x,R.obj)-km(y,R.obj))[40];intenta(lluny);window.esperats=400-Math.round(km(lluny,R.obj))", 'esperats'],
+  botifarra: ["novaPartida('dia');G.ma=3;G.punts=[17,9];desaPartida()", 17],
+  xifres: ["obreDia();D.r=2;D.punts=[130];D.dist=[0];D.ini=0;D.md=null;desaD()", 130],
+};
+async function aMitges(m, j) {
+  const a = await m.mobil('NEU'); let p = await a.obre(fitxer(j) + '.html');
+  const [codi, punts] = MITGES[j], clau = j + '_dia/' + AVUI;
+  const r = await p.evaluate(async ([codi, punts]) => {
+    document.querySelectorAll('body > div[style*="position: fixed"]').forEach(d => { if (d.id !== 'msg') d.remove(); });
+    let mal = ''; try { await (0, eval)('(async()=>{' + codi + '})()'); } catch (e) { mal = String(e); }
+    return { mal, m: Records.mitges(), punts: typeof punts === 'string' ? window[punts] : punts, res: Records.pendents().length };
+  }, [codi, punts]);
+  const be = !r.mal && !r.res && Object.keys(r.m).join() === clau && r.m[clau].p === r.punts && r.punts > 0;
+  await surt(p); const enviat = await fins(() => m.mitges(j).map(x => x.nom + x.punts).join() === 'NEU' + r.punts, 3000);
+  await p.close(); m.avanca(1); p = await a.obre('index.html');
+  const arriba = await fins(() => m.taula(j).map(e => e.n + e.p).join() === 'NEU' + r.punts, 4000);
+  await fins(() => m.posts(j).length === 1); await espera(300);
+  const unCop = m.taula(j).length === 1 && m.jugat(j).join() === 'NEU';
+  diu(be && enviat && arriba && unCop, `${j}, a mitges: l'endemà hi compten els ${r.punts} punts que portava${be && enviat && arriba && unCop ? '' : ' ' + JSON.stringify({ r, enviat, arriba, unCop })}`);
+  await p.close();
+  if (j in DE_ZERO) await comencaDeZero(m, a, j);
+}
+// La lliga compta aquests jocs. L'usuari va voler que cada partida del dia (i
+// la lliga, cada dilluns) comencés de zero de debò: res de la d'ahir, ni de
+// l'acabada ni de la que es va quedar a mitges, no ha de passar a la d'avui.
+const DE_ZERO = {
+  gofra: "obreDia();return G.queden===20&&!G.fi",
+  impremta: "return !partidaDesada()&&localStorage.getItem('impremta-dia')!==diaAvui()&&fetaAvui(diaAvui())===null&&(novaPartida('dia','DIA-'+diaAvui()),!P.fora&&P.total===0)",
+  abecedari: "obre('dia');return !R.comencada&&!R.fi&&R.estat.every(e=>!e)&&R.temps===TEMPS",
+  colles: "obreDia();return !R.fi&&!R.fets.length&&!R.errors&&punts()===0",
+  poble: "obreDia();return !R.fi&&!R.intents.length",
+  trencaclosques: "await obreDia();return !G.fi&&G.temps<2&&G.peces.every(q=>q.e==='s')",
+  sopa: "obreDia();return !P.fi&&!P.trobades.length&&P.temps<2",
+  penjat: "obreDia();return !P.fi&&!P.errors&&!P.lletres.length",
+  quadres: "obreDia();return !P.fi&&!P.errors&&P.vals.every(v=>!v)&&P.temps<2",
+  estel: "for(let i=0;i<50&&!P;i++)await new Promise(o=>setTimeout(o,100));return P.dia===diaAvui()&&!P.trobades.length&&!P.env",
+  lletres: "obreDia();return !P.fi&&P.r===0&&total()===0&&!R().ini",
+  encreuats: "obreDia();return !P.fi&&!Object.keys(P.ll).length&&P.temps<2",
+  paraula: "obreDia();return !P.fi&&!P.intents.length",
+  xifres: "obreDia();return !D.fi&&D.r===1&&!D.punts.length&&!D.ini",
+};
+async function comencaDeZero(m, a, j) {
+  const abans = m.reg.length, p = await a.obre(fitxer(j) + '.html');
+  const r = await p.evaluate(async codi => {
+    document.querySelectorAll('body > div[style*="position: fixed"]').forEach(d => { if (d.id !== 'msg') d.remove(); });
+    try { return { be: await (0, eval)('(async()=>{' + codi + '})()'), mitges: Object.keys(Records.mitges()).length, pendents: Records.pendents().length }; } catch (e) { return { be: false, mal: String(e) }; }
+  }, DE_ZERO[j]);
+  await espera(1700);
+  const enviades = m.reg.slice(abans).filter(x => x.m === 'POST' || x.m === 'MIG').length;
+  diu(r.be && !r.mitges && !r.pendents && !enviades && !m.taula(j, dia(1)).length, `${j}: l'endemà comença de zero${r.be && !r.mitges && !enviades ? '' : ' ' + JSON.stringify({ ...r, enviades })}`);
+  await p.close();
 }
 
 // unes quantes alhora: gairebé tot és esperar
-const feines = [...Object.entries(ESCENES).map(([nom, f]) => [nom, f]), ...Object.keys(FINALS).map(j => ['el joc ' + j, m => joc(m, j)])];
+const feines = [...Object.entries(ESCENES).map(([nom, f]) => [nom, f]), ...Object.keys(FINALS).map(j => ['el joc ' + j, m => joc(m, j)]),
+  ...Object.keys(MITGES).map(j => ['a mitges ' + j, m => aMitges(m, j)]), ['a zero estel', async m => { m.avanca(1); await comencaDeZero(m, await m.mobil('NIL'), 'estel'); }]];
 const tria = process.argv[2];
 const cua = tria ? feines.filter(([n]) => n.includes(tria)) : feines;
 await Promise.all(Array.from({ length: 6 }, async () => {

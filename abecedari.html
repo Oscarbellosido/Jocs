@@ -3186,6 +3186,8 @@ function desaDia(){
   if(!delDia()||!R)return;
   desa(clauDe(mode,dia),{v:1,estat:R.estat,respostes:R.respostes,cur:R.cur,temps:R.temps,fi:R.fi,comencada:R.comencada,
     t:corrent()?Date.now():0});
+  // si avui no s'acaba, l'endemà comptaran els punts que portes
+  if(R.comencada&&!R.fi&&Records.perAra)Records.perAra(JOC+(mode==='dificil'?'_dificil_dia/':'_dia/')+dia,punts());
 }
 // la roda normal comencada i no acabada: el rellotge li corre sempre
 const corrent=()=>R&&seguit()&&R.comencada&&!R.fi;

@@ -225,7 +225,11 @@ let P=null,mode='dia',dia='',numero=0,paused=false,prouT=0;
 const novaR=ls=>({ls,ini:0,fi:false,millor:'',trobades:[],pos:null});
 const novaP=(m,rondes)=>({v:1,mode:m,dia,n:numero,rondes:rondes.map(novaR),r:0,ara:[],fi:false,nou:false});
 const clau=()=>mode==='dia'?'lletres-'+P.dia:'lletres-practica';
-function desaP(){if(P)desa(clau(),P)}
+function desaP(){
+  if(!P)return;
+  desa(clau(),P);
+  if(mode==='dia'&&!P.fi&&Records.perAra)Records.perAra(taulaDia(P.dia),total());   // si avui no s'acaba, l'endemà comptaran els que portes
+}
 let stats=llegeix('lletres-stats',{jugades:0,punts:0,millor:0,nous:0,ultim:''});
 const R=()=>P&&P.rondes[P.r];
 const total=()=>P?P.rondes.reduce((t,r)=>t+puntsDe(r.millor),0):0;

@@ -580,13 +580,15 @@ async function llegeixDia(env, joc, dia) {
 // Qui ha jugat la partida d'un dia i, al costat, el que fa falta per veure
 // les trampes ({n: [inicials], v: [...]}). Abans eren dues claus (jugat: i
 // vigila:) i cada partida gastava dues escriptures del KV en lloc d'una; les
-// dels dies d'abans encara són una llista d'inicials sola.
+// dels dies d'abans encara són una llista d'inicials sola. m: les inicials de
+// qui la va deixar a mitges (vegeu recullMitges).
 function llegeixJugat(raw) {
   let x = null;
   try { x = JSON.parse(raw || 'null'); } catch {}
-  if (Array.isArray(x)) return { n: x, v: null };
-  return { n: x && Array.isArray(x.n) ? x.n : [], v: x && Array.isArray(x.v) ? x.v : [] };
+  if (Array.isArray(x)) return { n: x, v: null, m: [] };
+  return { n: x && Array.isArray(x.n) ? x.n : [], v: x && Array.isArray(x.v) ? x.v : [], m: x && Array.isArray(x.m) ? x.m : [] };
 }
+const desaJugat = (env, clau, { n, v, m }) => desa(env, 'jugat:' + clau, JSON.stringify(m && m.length ? { n, v, m } : { n, v }), { expirationTtl: DIES_DIARI * 86400 });
 // jocs: una llista, o una funció que diu les de cada dia (lligaDe)
 const llegeixDies = (env, dies, jocs) => Promise.all(dies.flatMap(dia => (typeof jocs === 'function' ? jocs(dia) : jocs).map(joc => llegeixDia(env, joc, dia))));
 function diesEntre(des, fins) { const d = []; for (let x = des; x <= fins; x = sumaDies(x, 1)) d.push(x); return d; }
@@ -863,9 +865,10 @@ async function anunciaLligaNous(env) {
   const jocs = LLIGA_NOUS.jocs.map(j => ANUNCIA_DIARI[j]);
   const n = LLIGA.length + LLIGA_NOUS.jocs.length;
   const noms = jocs.map(j => '<b>' + esc(j[0]) + '</b>');
-  const text = '🏆 <b>Torna la lliga de la setmana!</b>\n\nI a partir d\'avui hi entren ' + jocs.length + ' jocs més: ' +
+  const text = '🏆 <b>Torna la lliga de la setmana!</b> Tothom comença de zero.\n\nI a partir d\'avui hi entren ' + jocs.length + ' jocs més: ' +
     noms.slice(0, -1).join(', ') + ' i ' + noms.at(-1) + '. Ara són ' + n + ' jocs.\n\n' +
     '<b>I una regla nova</b>: cada dia, un sorteig tria <b>' + SORTEIG_N + ' jocs que compten</b>, els mateixos per a tothom. A la portada surten a ELS JOCS D\'AVUI, i cada matí el bot diu quins són. A cadascun, el primer s\'emporta 10 punts, el segon 8, el tercer 6... i 1 per haver-hi jugat.\n\n' +
+    'Si en deixes una a mitges, l\'endemà hi compten els punts que portaves, als jocs que en van sumant (La Impremta, El Xifres, Les Lletres...).\n\n' +
     textSorteig(avui);
   await telegram(env, 'sendMessage', { chat_id: xat, text, parse_mode: 'HTML', disable_web_page_preview: true,
     reply_markup: { inline_keyboard: botonsSorteig(avui) } });
@@ -1453,7 +1456,7 @@ async function textPersona(env, nom) {
     // L'Estel no hi surt: dura tot el dia i el que s'apunta és la primera vegada que envia punts
     const fets = l.filter(x => x.joc !== 'estel_dia').map(({ joc, e }) => {
       const s = tardaDe(joc, e);
-      return esc(nomCurt(joc)) + ' ' + curt(joc, e.p) + (s !== null && !(joc in PEL_TEMPS) ? ' en ' + quantTarda(s) : '') + (rapids.has(e) ? ' ⚡' : '');
+      return esc(nomCurt(joc)) + ' ' + curt(joc, e.p) + (e.m ? ' (a mitges)' : '') + (s !== null && !(joc in PEL_TEMPS) ? ' en ' + quantTarda(s) : '') + (rapids.has(e) ? ' ⚡' : '');
     });
     return '<b>' + diaCurt(dia) + '</b> ' + (fets.length ? fets.join(' · ') : "només L'Estel");
   });
@@ -1492,8 +1495,11 @@ async function diari(request, env, joc, dia) {
   const clau = joc + ':' + dia;
   if (request.method === 'GET') return json(await llegir(env, clau, true));
   if (request.method !== 'POST') return json({ error: 'metode no permes' }, 405);
-  const dif = Date.now() - Date.parse(dia + 'T00:00:00Z');
-  if (dif < -36 * 3600e3 || dif > 60 * 3600e3) return json({ error: 'aquest dia ja esta tancat' }, 400);
+  if (Date.now() - Date.parse(dia + 'T00:00:00Z') > 60 * 3600e3) return json({ error: 'aquest dia ja esta tancat' }, 400);
+  // La d'un dia que encara no ha començat no s'apunta: amb el rellotge del mòbil
+  // avançat es podria jugar la de demà, i cada dilluns tothom ha de començar de
+  // zero. (Una hora de marge, pels rellotges que van una mica avançats.)
+  if (dia > diaMadrid(-1 / 24)) return json({ error: 'aquest dia encara no ha comencat' }, 400);
   let cos;
   try { cos = await request.json(); } catch { return json({ error: 'cos invalid' }, 400); }
   const punts = Math.floor(Number(cos.punts));
@@ -1507,10 +1513,19 @@ async function diari(request, env, joc, dia) {
   // ja no es pot tornar a jugar, pero des d'un altre (o des de l'ordinador)
   // si: l'usuari va veure que algu la podia fer dues vegades. Es guarda qui
   // ja hi ha jugat a part de la taula, perque la taula nomes te els 10 millors.
-  const clauJugat = 'jugat:' + clau;
-  const jv = llegeixJugat(await env.RECORDS.get(clauJugat)), jugat = jv.n;
+  //
+  // cos.m: es va deixar a mitges, i el mòbil l'envia l'endemà (vegeu
+  // recullMitges). Si després arriba l'acabada (es va acabar sense cobertura,
+  // o amb el joc obert passada la mitjanit), l'acabada mana.
+  const jv = llegeixJugat(await env.RECORDS.get('jugat:' + clau)), jugat = jv.n;
   const jaHi = jugat.includes(entrada.n) || llista.some(e => e.n === entrada.n);
-  if (jaHi && !ACTUALITZA.has(joc)) return json({ top: llista, posicio: 0, repetida: true });
+  const aMitges = !!cos.m, eraAMitges = jv.m.includes(entrada.n);
+  if (jaHi && !eraAMitges && !ACTUALITZA.has(joc)) return json({ top: llista, posicio: 0, repetida: true });
+  if (eraAMitges && !aMitges) {
+    jv.m = jv.m.filter(n => n !== entrada.n);
+    jv.v = (jv.v || []).filter(e => !(e.n === entrada.n && e.m)).concat(await vigilaDe(request, env, dia, entrada, cos)).slice(-200);
+    await desaJugat(env, clau, jv);
+  }
   if (jaHi) {
     const seva = llista.find(e => e.n === entrada.n);
     if (!punts || (seva && seva.p >= punts)) return json({ top: llista, posicio: seva ? posicioDe(llista, seva) : 0 });
@@ -1522,14 +1537,86 @@ async function diari(request, env, joc, dia) {
     return json({ top: ret, posicio: posicioDe(ret, entrada) });
   }
   jugat.push(entrada.n);
-  const v = (jv.v || []).concat(await vigilaDe(request, env, dia, entrada, cos)).slice(-200);
-  await desa(env, clauJugat, JSON.stringify({ n: jugat, v }), { expirationTtl: DIES_DIARI * 86400 });
+  if (aMitges) jv.m.push(entrada.n);
+  jv.v = (jv.v || []).concat({ ...await vigilaDe(request, env, dia, entrada, cos), ...(aMitges ? { m: 1 } : {}) }).slice(-200);
+  await desaJugat(env, clau, jv);
   if (!punts) return json({ top: llista, posicio: 0, jugat: true });
   llista.push(entrada);
   llista.sort((a, b) => b.p - a.p || a.t - b.t);
   const retallada = retallaDia(llista);
   await desa(env, 'joc:' + clau, JSON.stringify(retallada), { expirationTtl: DIES_DIARI * 86400 });
   return json({ top: retallada, posicio: posicioDe(retallada, entrada) });
+}
+
+// ===== LES QUE ES QUEDEN A MITGES =====
+// L'usuari va voler que, si algú deixa una partida del dia a mitges i no
+// l'acaba, li comptin els punts que portava. En sortir del joc, el mòbil els
+// envia aquí (POST /mitges/<joc>_dia/<dia>) i es guarden a part, una clau per
+// persona i joc: a la taula no hi surten, que encara la pot acabar, i així dues
+// persones que surten alhora no es trepitgen. L'endemà, la primera petició
+// (recullMitges) posa a la taula d'ahir les de qui no l'ha acabada, ABANS de
+// dir qui va guanyar i de tancar la setmana: si s'esperés que cadascú tornés a
+// obrir l'app, el podi del matí ja estaria anunciat, i les del diumenge al
+// vespre ja no entrarien a la lliga.
+async function apuntaMitges(request, env, joc, dia) {
+  if (request.method !== 'POST' || !(joc in DIARIS) || !/^\d{4}-\d{2}-\d{2}$/.test(dia || '')) return json({ error: 'no' }, 400);
+  let cos;
+  try { cos = await request.json(); } catch { return json({ error: 'cos invalid' }, 400); }
+  const p = Math.floor(Number(cos.punts));
+  if (!cos.nom || !Number.isFinite(p) || p <= 0 || p > DIARIS[joc]) return json({ error: 'puntuacio fora de rang' }, 400);
+  // les d'un altre dia ja són a la taula: el mòbil les envia com una acabada
+  if (dia !== diaMadrid(0)) return json({ ok: true, tard: true });
+  const n = netejaNom(cos.nom), clau = 'mitges:' + dia + ':' + joc + ':' + n;
+  const { metadata: ja } = await env.RECORDS.getWithMetadata(clau);
+  if (ja && ja.p >= p) return json({ ok: true });
+  const { t, a, c } = await vigilaDe(request, env, dia, { n, p, t: Date.now() }, cos);
+  await env.RECORDS.put(clau, '', { metadata: { p, t, a, c }, expirationTtl: 3 * 86400 });
+  return json({ ok: true });
+}
+// Si dues instàncies ho fan alhora no passa res: totes dues hi posen el mateix.
+// (També les d'un dia o dos abans, per si un dia no hi va entrar ningú.)
+async function recullMitges(env) {
+  // (amb sumaDies i no amb diaMadrid(1): la nit que canvia l'hora, de dotze a
+  // una, 24 hores enrere encara és abans-d'ahir. I el dia es mira un sol cop, al
+  // principi: si la mitjanit arriba a mig fer, no ha de donar per recollit un dia
+  // que encara no ho és)
+  const avui = diaMadrid(0), fa = k => sumaDies(avui, -k), fet = await env.RECORDS.get('mitges:fet');
+  if (fet && fet >= fa(1)) return;
+  for (let k = 3; k; k--) if (!fet || fet < fa(k)) await recullDia(env, fa(k));
+  await env.RECORDS.put('mitges:fet', fa(1));
+}
+async function recullDia(env, dia) {
+  const perJoc = {};
+  let cursor;
+  do {
+    const r = await env.RECORDS.list({ prefix: 'mitges:' + dia + ':', cursor });
+    for (const { name, metadata } of r.keys) {
+      const [, , joc, n] = name.split(':');
+      if (joc in DIARIS && n && metadata && metadata.p > 0) (perJoc[joc] = perJoc[joc] || []).push({ n, ...metadata });
+    }
+    cursor = r.list_complete ? null : r.cursor;
+  } while (cursor);
+  for (const joc of Object.keys(perJoc)) {
+    const clau = joc + ':' + dia;
+    const llista = await llegir(env, clau), abans = JSON.stringify(llista);
+    const jv = llegeixJugat(await env.RECORDS.get('jugat:' + clau));
+    jv.v = jv.v || [];
+    let nous = false;
+    for (const e of perJoc[joc].sort((a, b) => b.p - a.p)) {
+      const hiEs = jv.n.includes(e.n), aLaTaula = llista.some(x => x.n === e.n);
+      if (hiEs ? !jv.m.includes(e.n) : aLaTaula) continue;                     // la va acabar
+      // cada mòbil només en té una de cada joc: si ja hi és amb unes altres
+      // inicials (se les va canviar pel camí), és la mateixa partida
+      if (e.a && jv.v.some(x => x.a === e.a && x.n !== e.n)) continue;
+      if (!hiEs) { jv.n.push(e.n); jv.m.push(e.n); jv.v.push({ n: e.n, p: e.p, t: e.t, a: e.a, c: e.c, s: null, m: 1 }); nous = true; }
+      // encara que ja sigui a la llista de qui hi ha jugat: una altra petició que
+      // ho fa alhora potser encara no ha arribat a desar la taula
+      if (!aLaTaula) llista.push({ n: e.n, p: e.p, t: e.t });
+    }
+    if (nous) await desaJugat(env, clau, { ...jv, v: jv.v.slice(-200) });
+    const ara = JSON.stringify(retallaDia(llista.sort((a, b) => b.p - a.p || a.t - b.t)));
+    if (ara !== abans) await desa(env, 'joc:' + clau, ara, { expirationTtl: DIES_DIARI * 86400 });
+  }
 }
 // la posició compartida (1 = primer), o 0 si no hi és
 function posicioDe(llista, e) { const i = llista.indexOf(e); return i < 0 ? 0 : rangs(llista)[i] + 1; }
@@ -1538,15 +1625,18 @@ export default {
   async fetch(request, env, ctx) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
-    // el podi d'ahir, si encara no s'ha avisat (despres de respondre), els jocs nous
-    // i, els dilluns, la setmana passada al palmares (amb bot o sense)
+    // les d'ahir que es van quedar a mitges, el podi d'ahir, si encara no s'ha
+    // avisat (despres de respondre), els jocs nous i, els dilluns, la setmana
+    // passada al palmares (amb bot o sense)
     // Abans es feia a cada petició, i eren unes 6 lectures cada vegada (una
     // portada en fa tres, de peticions). Ara cada instància del Worker ho fa
     // un cop al dia; si en un altre moment hi ha res a fer (el grup encara no
     // és apuntat...), ja ho farà l'endemà o la instància següent.
+    let recull = null;
     if (!ambMemoria(env) || feinesFetes.get(env.RECORDS) !== diaMadrid(0)) {
       if (ambMemoria(env)) feinesFetes.set(env.RECORDS, diaMadrid(0));
-      const a = tancaNadal(env).catch(() => {}).then(() => tancaSetmana(env)).catch(() => {}).then(() => env.TELEGRAM_TOKEN &&
+      recull = recullMitges(env).catch(() => {});
+      const a = recull.then(() => tancaNadal(env)).catch(() => {}).then(() => tancaSetmana(env)).catch(() => {}).then(() => env.TELEGRAM_TOKEN &&
         anunciaAhir(env).catch(() => {}).then(() => anunciaLliga(env)).catch(() => {})
           .then(() => anunciaNadal(env)).catch(() => {})
           .then(() => anunciaLligaPrevia(env)).catch(() => {})
@@ -1604,6 +1694,8 @@ export default {
     // un aparell ha obert un joc per primer cop avui
     if (parts[0] === 'visita' && request.method === 'POST') return apuntaVisita(request, env);
     if (parts[0] === 'xat') return rutaXat(request, env);
+    // els punts d'una partida del dia que encara no s'ha acabat
+    if (parts[0] === 'mitges') return apuntaMitges(request, env, parts[1], parts[2]);
 
     if (parts[0] !== 'records') {
       return json({ ok: true, servei: 'jocs-records', jocs: Object.keys(JOCS) });
@@ -1611,7 +1703,14 @@ export default {
 
     const joc = parts[1];
 
-    if (joc in DIARIS) return diari(request, env, joc, parts[2]);
+    if (joc in DIARIS) {
+      // Una d'ahir que arriba ara (el mòbil de qui la va deixar a mitges, o qui
+      // l'ha acabada passada la mitjanit): primer hi han de ser les que recull
+      // el Worker. Si totes dues coses escrivissin alhora a la mateixa taula,
+      // l'una es menjaria l'altra.
+      if (request.method === 'POST' && parts[2] < diaMadrid(0)) await (recull || recullMitges(env).catch(() => {}));
+      return diari(request, env, joc, parts[2]);
+    }
 
     // tots els jocs de cop, per pintar la taula de la pagina principal
     if (!joc) {

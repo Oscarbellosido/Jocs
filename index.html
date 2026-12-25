@@ -1020,10 +1020,11 @@ posaLiders();
   function explicaLliga(){
     const nom=j=>NOMS_LLIGA[j]||j,nous=LLIGA_NOUS.jocs.map(nom);
     const abans=avui<LLIGA_NOUS.des,dia=abans?LLIGA_NOUS.des:avui;
-    return '<p>'+(avui<='2027-01-03'?'Des del <b>dilluns 28 de desembre</b> torna la lliga de la setmana. ':'')+'Va de dilluns a diumenge.</p>'+
+    return '<p>'+(avui<='2027-01-03'?'Des del <b>dilluns 28 de desembre</b> torna la lliga de la setmana. ':'')+'Va de dilluns a diumenge, i <b>cada dilluns tothom comença de zero</b>.</p>'+
       '<p><b>Hi ha 14 jocs:</b> '+LLIGA.map(nom).join(', ')+', i els quatre nous, <b>'+nous.slice(0,-1).join(', ')+' i '+nous.at(-1)+'</b>.</p>'+
       '<p>🎲 <b>Cada dia, un sorteig en tria 5 que compten</b>, els mateixos per a tothom. Són els que surten a ELS JOCS D\'AVUI, amb el rètol 🏆 LLIGA. Cada joc hi surt 2 o 3 cops a la setmana. Els altres es poden jugar igual, però aquell dia no sumen.</p>'+
       '<p><b>Els punts</b>, a cada joc que compta: el 1r, 10; el 2n, 8; el 3r, 6; el 4t, 5; el 5è, 4; el 6è, 3; el 7è, 2, i del 8è al 10è, 1. Qui hi juga sense entrar als 10 primers, també 1. Si n\'hi ha d\'empatats, tots s\'emporten els mateixos punts. Com a molt, 50 punts al dia.</p>'+
+      '<p><b>I si en deixes una a mitges?</b> A La Impremta, El Xifres, Les Lletres, L\'Abecedari, Les Quatre Colles, El Poble del Dia i L\'Estel, hi compten els punts que portaves. Les altres s\'han d\'acabar el mateix dia.</p>'+
       '<p><b>Guanya qui en suma més</b> en tota la setmana (si empaten, qui ha quedat primer més vegades). Cada dilluns es tanca, i els tres primers s\'emporten les medalles.</p>'+
       '<p>'+(abans?'El dilluns 28 compten':'Avui compten')+': <b>'+sorteigDe(dia).map(nom).join(', ')+'</b>.</p>';
   }

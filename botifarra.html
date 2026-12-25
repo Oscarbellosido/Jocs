@@ -305,7 +305,11 @@ function novaPartida(mode){
   novaMa(G);
 }
 const clau=()=>G.mode==='dia'?'botifarra-'+G.dia:'botifarra-partida';
-function desaPartida(){if(G)desa(clau(),G)}
+function desaPartida(){
+  if(!G)return;
+  desa(clau(),G);
+  if(G.mode==='dia'&&G.nova&&!G.fi&&Records.perAra)Records.perAra(JOC+'_dia/'+G.dia,G.punts[0]);   // si avui no s'acaba, l'endemà comptaran els que porteu
+}
 function recupera(k){const s=llegeix(k,null);return s&&s.v===1?s:null}
 
 // ===== EL RELLOTGE DEL JOC =====

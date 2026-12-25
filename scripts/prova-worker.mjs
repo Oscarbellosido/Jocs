@@ -1074,9 +1074,13 @@ ok(!falten.length && !noHiSon.length,
   });
   // dues instàncies del Worker que comparteixen el mateix KV, cadascuna amb la seva memòria
   const A = { ESPERA_RECLAMA: 0, RECORDS: fesKV() }, B = { ESPERA_RECLAMA: 0, RECORDS: fesKV() };
+  // s'espera també el que el Worker deixa fent després de respondre (les feines
+  // del dia): si no, alguna escriptura cauria a mig comptar la petició següent
   const fes = async (e, method, path, body) => {
+    const despres = [];
     const r = await worker.fetch(new Request('https://x.dev' + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {},
-      body: body === undefined ? undefined : JSON.stringify(body) }), e, { waitUntil: p => p });
+      body: body === undefined ? undefined : JSON.stringify(body) }), e, { waitUntil: p => { despres.push(p); } });
+    await Promise.all(despres);
     let data = null; try { data = await r.json(); } catch {} return { status: r.status, data };
   };
   const ara = Date.parse('2026-12-06T10:00:00Z'); let t = ara;
@@ -1128,6 +1132,190 @@ ok(!falten.length && !noHiSon.length,
   kv.set('joc:gofra', JSON.stringify(Array.from({ length: 10 }, (_, i) => ({ n: 'G' + String(i).padStart(2, '0'), p: 500 - i, t: i }))));
   t += 1000; escriptures = 0; await fes(A, 'POST', '/records/gofra', { nom: 'NOV', punts: 30 });
   ok(escriptures === 0, `les estrelles acumulades de qui no és als 10 no escriuen res (${escriptures})`);
+  Date.now = RELLOTGE;
+}
+
+// ===== LES QUE ES QUEDEN A MITGES =====
+// L'usuari va voler que qui deixa una partida del dia a mitges tingui els punts
+// que portava. El mòbil els envia en sortir (/mitges), i la primera petició de
+// l'endemà els posa a la taula, abans del podi del matí i de tancar la setmana.
+{
+  const kv = new Map(), md = new Map();
+  let escriptures = 0;
+  const RECORDS = {
+    get: async k => (kv.has(k) ? kv.get(k) : null),
+    getWithMetadata: async k => ({ value: kv.has(k) ? kv.get(k) : null, metadata: md.get(k) || null }),
+    put: async (k, v, o) => { escriptures++; kv.set(k, v); if (o && o.metadata) md.set(k, o.metadata); else md.delete(k); },
+    delete: async k => { kv.delete(k); md.delete(k); },
+    list: async ({ prefix = '', cursor } = {}) => {        // de dos en dos, com el cursor de debò
+      const totes = [...kv.keys()].filter(k => k.startsWith(prefix)).sort(), i = cursor ? Number(cursor) : 0;
+      return { keys: totes.slice(i, i + 2).map(name => ({ name, metadata: md.get(name) })), list_complete: i + 2 >= totes.length, cursor: i + 2 >= totes.length ? undefined : String(i + 2) };
+    },
+  };
+  // amb el bot i un grup; cada `instancia()` és un Worker acabat d'engegar
+  const instancia = () => ({ RECORDS: { ...RECORDS }, TELEGRAM_TOKEN: TOKEN, ESPERA_RECLAMA: 5, MEMORIA: 0 });
+  const W = instancia();
+  const posa = (dia, h = '12:00') => { Date.now = () => Date.parse(dia + 'T' + h + ':00Z'); };
+  const mig = (joc, dia, cos, ip) => crida(W, 'POST', '/mitges/' + joc + '/' + dia, cos, ip ? { 'CF-Connecting-IP': ip } : {});
+  const acaba = (joc, dia, cos, ip) => crida(W, 'POST', '/records/' + joc + '/' + dia, cos, ip ? { 'CF-Connecting-IP': ip } : {});
+  const taula = (joc, dia) => JSON.parse(kv.get('joc:' + joc + ':' + dia) || '[]').map(e => e.n + e.p).join();
+  const jugat = (joc, dia) => JSON.parse(kv.get('jugat:' + joc + ':' + dia) || '{"n":[]}');
+  const lliga = async (nom = '') => (await crida(W, 'GET', '/lliga' + (nom ? '?nom=' + nom : ''))).data;
+  kv.set('telegram:xat', '-1001');
+  kv.set('telegram:jocs-anunciats', JSON.stringify(codi_fitxers()));
+  function codi_fitxers() { return [...new Set([...fs.readFileSync(new URL('../worker/records.js', import.meta.url), 'utf8').matchAll(/'([\w.]+\.html)'/g)].map(x => x[1]))]; }
+  kv.set('lliga:palmares', JSON.stringify([{ s: '2026-12-21', podi: [], pausa: true }]));
+
+  // dissabte 2 de gener del 2027
+  const DS = '2027-01-02', DG = '2027-01-03', DL = '2027-01-04';
+  posa(DS, '18:00');
+  let r = await mig('lletres_dia', DS, { nom: 'ANA', punts: 22, a: 'mobil0001', s: null }, '1.1.1.1');
+  ok(r.status === 200 && kv.has('mitges:' + DS + ':lletres_dia:ANA') && !taula('lletres_dia', DS) && !(await lliga('ANA')).fets.includes('lletres_dia'),
+     'a mitges: els punts es guarden a part, a la taula d\'avui encara no hi surten i la portada no la dona per feta');
+  escriptures = 0;
+  await mig('lletres_dia', DS, { nom: 'ANA', punts: 15, a: 'mobil0001' });
+  const menys = md.get('mitges:' + DS + ':lletres_dia:ANA').p, gasta = escriptures;
+  await mig('lletres_dia', DS, { nom: 'ANA', punts: 30, a: 'mobil0001' }, '1.1.1.1');
+  ok(menys === 22 && gasta === 0 && md.get('mitges:' + DS + ':lletres_dia:ANA').p === 30, 'si hi torna i en fa més, es queden els nous; els que no pugen no gasten cap escriptura');
+  await mig('lletres_dia', DS, { nom: 'BOB', punts: 40, a: 'mobil0002' });
+  posa(DS, '19:00');
+  r = await acaba('lletres_dia', DS, { nom: 'BOB', punts: 55, a: 'mobil0002', s: 900 });
+  await acaba('lletres_dia', DS, { nom: 'CAR', punts: 25, a: 'mobil0003', s: 500 });
+  ok(r.data.posicio === 1 && !r.data.repetida && taula('lletres_dia', DS) === 'BOB55,CAR25', 'qui l\'acaba el mateix dia, com sempre: compta l\'acabada');
+  await mig('poble_dia', DS, { nom: 'DAN', punts: 388, a: 'mobil0004' });
+  // el que no val
+  const dolentes = [await mig('inventat_dia', DS, { nom: 'ANA', punts: 5 }), await mig('lletres_dia', DS, { nom: 'ZZZ', punts: 9999 }), await mig('lletres_dia', DS, { nom: 'ZZZ', punts: 0 }),
+    await mig('lletres_dia', DS, { nom: '', punts: 12 }), await mig('lletres_dia', 'ahir', { nom: 'ZZZ', punts: 12 })];
+  r = await mig('lletres_dia', '2027-01-01', { nom: 'ZZZ', punts: 12 });
+  ok(dolentes.every(x => x.status === 400) && r.data.tard && ![...kv.keys()].some(k => /^mitges:.*ZZZ|inventat|AAA/.test(k)), 'un joc inventat, massa punts, zero, sense inicials o un altre dia: no es guarda res');
+
+  // l'endemà, la primera petició ho posa a la taula abans del podi
+  posa(DG, '06:30'); enviats.length = 0;
+  await Promise.all([crida(W, 'GET', '/lliga'), crida(instancia(), 'GET', '/records'), crida(instancia(), 'POST', '/visita', { a: 'aparell9', j: 'index' })]);
+  ok(taula('lletres_dia', DS) === 'BOB55,ANA30,CAR25' && taula('poble_dia', DS) === 'DAN388' && jugat('lletres_dia', DS).n.sort().join() === 'ANA,BOB,CAR',
+     'l\'endemà, la primera petició posa a la taula les que es van quedar a mitges, un sol cop encara que n\'arribin tres alhora: ' + taula('lletres_dia', DS));
+  const podi = missatges().filter(m => /partida del dia<\/b> d'ahir/.test(m.cos.text)).map(m => m.cos.text);
+  ok(podi.some(t => /Lletres/.test(t) && /🥇 <b>BOB<\/b>[^]*🥈 <b>ANA<\/b>[^]*🥉 <b>CAR<\/b>/.test(t)) && podi.some(t => /Poble/.test(t) && /<b>DAN<\/b>/.test(t)),
+     'i el podi del matí ja les porta');
+  const l = await lliga('ANA');
+  ok((await crida(W, 'GET', '/lliga/detall?nom=ANA')).data.dies.some(d => d.dia === DS && d.jocs.some(f => f.joc === 'Les Lletres' && f.pos === 2 && f.p === 8)) && l.classificacio.find(e => e.n === 'ANA').p === 8,
+     'a la lliga, ANA té els 8 punts del segon lloc d\'ahir');
+  // el mòbil també les envia l'endemà (per si en sortir no hi havia cobertura)
+  escriptures = 0;
+  r = await acaba('lletres_dia', DS, { nom: 'ANA', punts: 30, a: 'mobil0001', m: 1 });
+  ok(!r.data.repetida && r.data.posicio === 2 && escriptures === 0 && taula('lletres_dia', DS) === 'BOB55,ANA30,CAR25', 'si el mòbil també l\'envia l\'endemà, no hi surt dues vegades ni gasta res');
+  r = await acaba('lletres_dia', DS, { nom: 'ANA', punts: 34, a: 'mobil0001', m: 1 });
+  ok(taula('lletres_dia', DS) === 'BOB55,ANA34,CAR25', 'i si en portava més dels que van arribar en sortir, es queden els bons');
+  r = await acaba('lletres_dia', DS, { nom: 'EVA', punts: 20, a: 'mobil0005', m: 1 });
+  ok(r.data.posicio === 4 && taula('lletres_dia', DS) === 'BOB55,ANA34,CAR25,EVA20', 'la de qui va sortir sense cobertura entra quan l\'envia el mòbil');
+  // al final arriba l'acabada (es va acabar sense cobertura): mana l'acabada, i ja no es pot canviar
+  r = await acaba('lletres_dia', DS, { nom: 'ANA', punts: 60, a: 'mobil0001', s: 1200 });
+  const acabada = !r.data.repetida && r.data.posicio === 1 && taula('lletres_dia', DS) === 'ANA60,BOB55,CAR25,EVA20';
+  r = await acaba('lletres_dia', DS, { nom: 'ANA', punts: 80, a: 'mobil0009', s: 1300 });
+  ok(acabada && r.data.repetida && taula('lletres_dia', DS) === 'ANA60,BOB55,CAR25,EVA20', 'si després arriba l\'acabada, mana ella; i a partir d\'aquí, com sempre, només compta la primera');
+  r = await acaba('lletres_dia', DS, { nom: 'BOB', punts: 70, a: 'mobil0002', m: 1 });
+  ok(r.data.repetida && taula('lletres_dia', DS) === 'ANA60,BOB55,CAR25,EVA20', 'i una de deixada a mitges no pot canviar mai una d\'acabada');
+  const v = jugat('lletres_dia', DS).v;
+  ok(v.filter(e => e.n === 'ANA').length === 1 && !v.find(e => e.n === 'ANA').m && v.find(e => e.n === 'EVA').m === 1 && v.find(e => e.n === 'EVA').s === null, 'per a les pistes de les trampes, cada persona hi surt un cop, i les de mitges van sense temps');
+
+  // diumenge al vespre, l'últim dia de la setmana: ANA i DAN en deixen a mitges
+  posa(DG, '21:00');
+  await acaba('impremta_dia', DG, { nom: 'BOB', punts: 4000, a: 'mobil0002', s: 2000 });
+  await mig('impremta_dia', DG, { nom: 'ANA', punts: 9000, a: 'mobil0001' });
+  await mig('colles_dia', DG, { nom: 'DAN', punts: 200, a: 'mobil0004' });
+  const abans = (await lliga()).classificacio.map(e => e.n + e.p).join();
+  // dilluns al matí, la primera petició: la setmana es tanca amb elles a dins, i la nova comença de zero
+  posa(DL, '06:30'); enviats.length = 0;
+  const nova = await lliga();
+  const pal = JSON.parse(kv.get('lliga:palmares')).find(e => e.s === '2026-12-28');
+  const punts = n => (pal.podi.find(e => e.n === n) || {}).p;
+  ok(taula('impremta_dia', DG) === 'ANA9000,BOB4000' && taula('colles_dia', DG) === 'DAN200' && punts('ANA') === 20 && punts('DAN') === 20 && punts('BOB') === 16,
+     `les de diumenge al vespre entren a la setmana que es tanca dilluns (diumenge a la nit: ${abans}; al palmarès: ${pal.podi.map(e => e.n + e.p).join()})`);
+  const lun = missatges().find(m => /La <b>lliga de la setmana<\/b> la guanya/.test(m.cos.text));
+  ok(lun && /<b>ANA<\/b> 20 punts/.test(lun.cos.text) && /<b>BOB<\/b> 16 punts/.test(lun.cos.text), 'i el bot anuncia la setmana amb elles');
+  ok(nova.setmana === DL && nova.classificacio.length === 0, 'dilluns, la lliga nova comença de zero per a tothom');
+  // i una de diumenge que arriba dilluns no hi suma res
+  await acaba('impremta_dia', DG, { nom: 'CAR', punts: 5000, a: 'mobil0003', m: 1 });
+  await acaba('impremta_dia', DG, { nom: 'EVA', punts: 6000, a: 'mobil0005', s: 900 });
+  ok((await lliga()).classificacio.length === 0 && taula('impremta_dia', DG) === 'ANA9000,EVA6000,CAR5000,BOB4000', 'una de diumenge que arriba dilluns va a la taula de diumenge, i a la lliga nova no hi suma res');
+  // a les pistes privades del bot, es veu que era a mitges (i sense cap temps)
+  enviats.length = 0;
+  await crida(W, 'POST', '/telegram', { update_id: 1, message: { message_id: 1, text: '/trampes EVA', chat: { id: 77, type: 'private' } } }, { 'X-Telegram-Bot-Api-Secret-Token': SECRET });
+  const pistes = missatges().map(m => m.cos.text).join('\n');
+  ok(/Lletres 20 \(a mitges\)(?! en)/.test(pistes), 'a /trampes EVA, la que va deixar a mitges ho diu: ' + (pistes.match(/[^·>\n]*\(a mitges\)[^·\n]*/) || [pistes.slice(0, 200)])[0].trim());
+  // A primera hora arriben alhora la feina de recollir-les i el que envien els
+  // mòbils (el de qui la va deixar a mitges, i el de qui l'acaba passada la
+  // mitjanit). Amb un KV que triga, com el de debò, cap no n'ha de trepitjar cap altra.
+  {
+    let perdudes = 0;
+    for (let i = 0; i < 40; i++) {
+      const k2 = new Map(), m2 = new Map(), triga = () => new Promise(ok => setTimeout(ok, 1 + (i * 7 + k2.size * 3 + Math.random() * 40) % 9));
+      const R2 = { get: async k => { await triga(); return k2.has(k) ? k2.get(k) : null; }, getWithMetadata: async k => { await triga(); return { value: k2.get(k) ?? null, metadata: m2.get(k) || null }; },
+        put: async (k, v, o) => { await triga(); k2.set(k, v); if (o && o.metadata) m2.set(k, o.metadata); }, delete: async k => { k2.delete(k); },
+        list: async ({ prefix = '' } = {}) => { await triga(); return { keys: [...k2.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name, metadata: m2.get(name) })), list_complete: true }; } };
+      const env = { RECORDS: R2, ESPERA_RECLAMA: 0 }, feines = [];             // la memòria engegada, com el de debò
+      const fes = (method, path, body, e = env) => worker.fetch(new Request('https://x.dev' + path, { method, body: body && JSON.stringify(body) }), e, { waitUntil: p => { feines.push(p); } });
+      posa(DS, '20:00');
+      for (const [n, p] of [['ANA', 330], ['BOB', 200], ['CAR', 100]]) await fes('POST', '/mitges/xifres_dia/' + DS, { nom: n, punts: p, a: 'mobil' + n.toLowerCase() + '1' });
+      posa(DG, '06:00');
+      const altra = i % 2 ? env : { ...env, RECORDS: { ...R2 } };             // la mateixa instància, o una altra
+      await Promise.all([fes('GET', '/lliga'), new Promise(ok => setTimeout(ok, i % 5 * 3)).then(() => Promise.all([
+        fes('POST', '/records/xifres_dia/' + DS, { nom: 'ANA', punts: 330, a: 'mobilana1', s: null, m: 1 }, altra)]))]);
+      await Promise.all(feines);
+      if (i % 4 === 0) {                                                       // i la primera petició del dia és la de qui l'acaba
+        k2.clear(); m2.clear(); feines.length = 0; posa(DS, '20:00');
+        for (const [n, p] of [['ANA', 330], ['BOB', 200], ['CAR', 100]]) await fes('POST', '/mitges/xifres_dia/' + DS, { nom: n, punts: p, a: 'mobil' + n.toLowerCase() + '1' });
+        posa(DG, '06:00');
+        await fes('POST', '/records/xifres_dia/' + DS, { nom: 'ANA', punts: 480, a: 'mobilana1', s: 900 }, { ...env, RECORDS: { ...R2 } });
+        await Promise.all(feines);
+        if (JSON.parse(k2.get('joc:xifres_dia:' + DS)).map(e => e.n + e.p).join() !== 'ANA480,BOB200,CAR100') perdudes++;
+      } else if (JSON.parse(k2.get('joc:xifres_dia:' + DS)).map(e => e.n + e.p).join() !== 'ANA330,BOB200,CAR100' || JSON.parse(k2.get('jugat:xifres_dia:' + DS)).n.length !== 3) perdudes++;
+    }
+    ok(perdudes === 0, `a primera hora, el que recull el Worker i el que envien els mòbils no es trepitgen (${perdudes} vegades de 40)`);
+    // Les feines d'un dia encara corrien quan toquen les dotze: no han de donar
+    // per recollit el dia que s'acaba (llavors aquelles partides no s'apuntarien mai).
+    const k3 = new Map(), m3 = new Map(), feines = []; let llistes = 0, obre, porta = new Promise(ok => { obre = ok; });
+    const R3 = { get: async k => k3.get(k) ?? null, getWithMetadata: async k => ({ value: k3.get(k) ?? null, metadata: m3.get(k) || null }),
+      put: async (k, v, o) => { k3.set(k, v); if (o && o.metadata) m3.set(k, o.metadata); }, delete: async k => { k3.delete(k); },
+      list: async ({ prefix = '' } = {}) => { if (prefix.startsWith('mitges:') && ++llistes === 3) await porta;
+        return { keys: [...k3.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name, metadata: m3.get(name) })), list_complete: true }; } };
+    const fes = (method, path, body) => worker.fetch(new Request('https://x.dev' + path, { method, body: body && JSON.stringify(body) }), { RECORDS: { ...R3 }, ESPERA_RECLAMA: 0 }, { waitUntil: p => { feines.push(p); } });
+    posa(DS, '22:59'); await fes('POST', '/mitges/xifres_dia/' + DS, { nom: 'ANA', punts: 330, a: 'mobilana1' });
+    for (let i = 0; i < 50 && llistes < 3; i++) await new Promise(ok => setTimeout(ok, 1));
+    const aMigFer = llistes === 3 && !k3.has('mitges:fet');
+    posa(DG, '00:01'); obre(); await Promise.all(feines);                      // les dotze, a mig fer
+    await fes('GET', '/lliga'); await Promise.all(feines);
+    ok(aMigFer && JSON.parse(k3.get('joc:xifres_dia:' + DS) || '[]').map(e => e.n + e.p).join() === 'ANA330', 'si toquen les dotze a mig fer les feines del dia, les partides a mitges tampoc no es perden');
+    posa(DL, '06:40');
+  }
+  // la còpia de seguretat no porta res d'això ni els mòbils
+  const c = await fesCopia(async cami => (await worker.fetch(new Request('https://x.dev' + cami), W)).json());
+  ok(!Object.keys(c.claus).some(k => k.startsWith('mitges')) && !JSON.stringify(c.claus).includes('mobil000'), 'a la còpia pública no hi surten ni els mòbils ni les partides a mitges');
+
+  // la nit que canvia l'hora (diumenge 28 de març del 2027), dilluns a dos quarts d'una de la matinada
+  posa('2027-03-28', '19:00'); await mig('colles_dia', '2027-03-28', { nom: 'ANA', punts: 300, a: 'mobil0001' });
+  posa('2027-03-28', '22:30'); await lliga();
+  ok(taula('colles_dia', '2027-03-28') === 'ANA300', 'i la nit que canvia l\'hora, també (dilluns a les 00:30)');
+
+  // el dilluns 28 de desembre: el que es va jugar durant el concurs i la pausa no compta per a la lliga nova
+  kv.clear(); md.clear(); kv.set('telegram:xat', '-1001');
+  posa('2026-12-24', '20:00'); await acaba('gofra_dia', '2026-12-24', { nom: 'ANA', punts: 5, a: 'mobil0001', s: 300 });
+  posa('2026-12-27', '21:00');
+  await acaba('impremta_dia', '2026-12-27', { nom: 'BOB', punts: 8000, a: 'mobil0002', s: 2000 });
+  await mig('impremta_dia', '2026-12-27', { nom: 'ANA', punts: 9000, a: 'mobil0001' });
+  posa('2026-12-28', '05:00'); enviats.length = 0;
+  const l28 = await lliga('ANA');
+  ok(l28.setmana === '2026-12-28' && l28.classificacio.length === 0 && l28.fets.length === 0 && taula('impremta_dia', '2026-12-27') === 'ANA9000,BOB8000',
+     'el dilluns 28 de desembre tothom comença de zero: ni les del concurs de Nadal ni les de diumenge a mitges no hi sumen');
+  const torna = missatges().find(m => /Torna la lliga de la setmana/.test(m.cos.text));
+  ok(torna && /Tothom comença de zero/.test(torna.cos.text), 'i el bot ho diu');
+  await acaba('impremta_dia', '2026-12-28', { nom: 'CAR', punts: 100, a: 'mobil0003', s: 900 });
+  ok((await lliga()).classificacio.map(e => e.n + e.p).join() === 'CAR10', 'i el primer que juga dilluns ja surt amb els seus punts');
+  // amb el rellotge del mòbil avançat, la d'un dia que encara no ha començat no s'apunta
+  const prova = async (dia, h) => { posa(dia, h); return (await acaba('gofra_dia', '2027-01-04', { nom: 'AVA', punts: 5, a: 'mobil0007', s: 300 })).status; };
+  const quan = [await prova('2027-01-02', '12:00'), await prova('2027-01-03', '12:00'), await prova('2027-01-03', '21:30')], buida = !taula('gofra_dia', '2027-01-04');
+  ok(quan.join() === '400,400,400' && buida && await prova('2027-01-03', '22:30') === 200 && taula('gofra_dia', '2027-01-04') === 'AVA5',
+     'amb el rellotge avançat no es pot tenir cap punt de dilluns el dissabte ni el diumenge (només hi ha una hora de marge)');
   Date.now = RELLOTGE;
 }
 

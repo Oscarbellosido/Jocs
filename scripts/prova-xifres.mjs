@@ -175,7 +175,7 @@ diu(errors.length === 0, errors.length ? 'error de JavaScript: ' + errors[0] : '
       r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: q.method() === 'POST' ? '{"ok":true,"posicio":1}' : '[]' }); });
     const pg = await cx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(String(e)));
     await pg.clock.install({ time: new Date(dia) });
-    await pg.addInitScript(a => { if (sessionStorage.getItem('__fet')) return; sessionStorage.setItem('__fet', '1');
+    await pg.addInitScript(a => { if (localStorage.getItem('__fet')) return; localStorage.setItem('__fet', '1');
       localStorage.setItem('jugador', 'TST'); localStorage.setItem('jocs-primer', '0'); if (a) for (const [k, v] of Object.entries(a)) localStorage.setItem(k, v); }, abans || null);
     await pg.goto('file://' + resolve(ARREL, 'xifres.html')); await pg.waitForTimeout(400);
     const bx = await pg.locator('#game').boundingBox();

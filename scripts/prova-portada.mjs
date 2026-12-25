@@ -681,9 +681,10 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
     const r27 = await mira('2026-12-27', { mode: 'final', nadal: nad.nadal, avui: {}, classificacio: nad.classificacio, palmares: pal });
     be = r27.llista.length === 10 && !r27.llista.includes('lletres') && r27.avisLliga && r27.avisObert && r27.comLliga &&
       /Hi ha 14 jocs/.test(r27.explica) && /Xifres/.test(r27.explica) && /un sorteig en tria 5 que compten/.test(r27.explica) && /el 1r, 10/.test(r27.explica) &&
+      /cada dilluns tothom comença de zero/.test(r27.explica) && /a mitges\? A La Impremta/.test(r27.explica) &&
       /El dilluns 28 compten: La Impremta, Les Lletres, La Paraula Amagada, El Poble del Dia, Els Nou Quadres/.test(r27.explica) && !r27.scroll && !r27.errors.length;
     if (!be) malament++;
-    console.log(`${be ? '✓' : '✗'} i l'avís explica la lliga nova sencera: els 14 jocs, el sorteig de 5, els punts i quins compten el dia 28; a sota de la classificació, COM FUNCIONA LA LLIGA?`);
+    console.log(`${be ? '✓' : '✗'} i l'avís explica la lliga nova sencera: els 14 jocs, el sorteig de 5, els punts, que es comença de zero, les que es queden a mitges i quins compten el dia 28; a sota de la classificació, COM FUNCIONA LA LLIGA?`);
     console.log(`${be ? '✓' : '✗'} el dia 27 encara no hi són, però ja surt l'avís de la lliga nova (des del 25)`);
   }
 }

@@ -43,7 +43,7 @@ async function obre({ w = 320, h = 568, dia = '2026-12-22T10:00:00', abans } = {
   const errors = []; p.on('pageerror', e => errors.push(String(e)));
   await p.clock.install({ time: new Date(dia) });
   // (només la primera vegada: en recarregar la pàgina no s'ha de tornar a posar)
-  await p.addInitScript(a => { if (sessionStorage.getItem('__fet')) return; sessionStorage.setItem('__fet', '1'); localStorage.setItem('jugador', 'TST'); localStorage.setItem('jocs-primer', '0'); if (a) for (const [k, v] of Object.entries(a)) localStorage.setItem(k, v); }, abans || null);
+  await p.addInitScript(a => { if (localStorage.getItem('__fet')) return; localStorage.setItem('__fet', '1'); localStorage.setItem('jugador', 'TST'); localStorage.setItem('jocs-primer', '0'); if (a) for (const [k, v] of Object.entries(a)) localStorage.setItem(k, v); }, abans || null);
   await p.goto(URL);
   await p.evaluate(() => dicPromesa);
   return { ctx, p, errors, enviats };

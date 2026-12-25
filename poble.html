@@ -219,6 +219,9 @@ const pistes=()=>mode==='dia'&&R&&R.n<4?PISTES_ABANS:PISTES_ARA;
 function punts(){
   if(!R||!R.fi)return 0;
   if(R.encert)return 1100-100*R.intents.length;
+  return puntsProp();
+}
+function puntsProp(){
   const m=Math.min(...R.intents.map(i=>km(i,R.obj)));
   return Math.max(1,Math.min(399,400-Math.round(m)));
 }
@@ -228,7 +231,12 @@ let R=null,mode='dia',dia='',numero=0,escrit='',paused=false,ocupat=false;
 const clauDe=n=>'poble-'+diaDe(n);
 function nova(n,obj){return {v:1,n,obj,intents:[],fi:false,encert:false}}
 // El del dia es desa a cada intent: tancant no es pot tornar a començar.
-function desaDia(){if(mode==='dia'&&R)desa(clauDe(R.n),R)}
+function desaDia(){
+  if(mode!=='dia'||!R)return;
+  desa(clauDe(R.n),R);
+  // si avui no s'acaba, l'endemà comptarà com si no l'haguessis endevinat
+  if(!R.fi&&R.intents.length&&Records.perAra)Records.perAra(JOC+'_dia/'+diaDe(R.n),puntsProp());
+}
 function obre(m,n){
   mode=m;dia=diaAvui();numero=numeroDe(dia);escrit='';ocupat=false;
   if(m==='dia'){R=nova(n,pobleDe(n));const d=llegeix(clauDe(n),null);if(d&&d.v===1&&d.n===n&&d.obj===R.obj)Object.assign(R,d)}

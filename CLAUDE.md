@@ -933,7 +933,8 @@ Coses que no s'han de desfer sense entendre-les:
   tot: els punts només s'apunten quan la partida s'acaba. Només es desa quan
   està quieta (mai a mig recompte), i cada tipus es desa un sol cop amb el seu
   número perquè, en tornar, la mà, la pila i la caixa segueixin compartint
-  els mateixos tipus. La del dia d'un altre dia ja no es pot continuar.
+  els mateixos tipus. La del dia d'un altre dia ja no es pot continuar, però
+  els punts que portava compten (`Records.perAra`).
 
 Com està calibrat, amb jugadors automàtics que juguen amb el codi de debò: un
 que juga com una persona (coneix 6.000 paraules corrents i en tria una de les
@@ -2992,6 +2993,38 @@ Regles que no s'han de trencar:
   (`meva`). S'envien d'una en una (`cua`): dues alhora amb les mateixes
   inicials hi sortirien dos cops. No cal tocar el Worker. **L'Estel no ho
   crida**, que ja s'envia sol a cada tram i en sortir.
+- **Les que es queden a mitges també compten**, amb els punts que s'hi
+  portaven. Abans, una Impremta de mitja hora que no s'acabava el mateix dia
+  es perdia sencera, que l'endemà ja no es pot continuar. L'usuari va dir que
+  sí que comptessin (25 de desembre del 2026). Només als jocs on **els punts
+  es van sumant i no baixen mai**: La Impremta, El Xifres (amb el més a prop de
+  la ronda oberta), Les Lletres, L'Abecedari i la difícil, Les Quatre Colles, El
+  Poble del Dia (com si no l'haguessis endevinat: 400 menys els km) i La
+  Botifarra. Els altres (la Gofra, la Sopa, el Penjat...) s'han d'acabar: a
+  mitges no hi ha cap punt a comptar. Com va:
+  - El joc crida **`Records.perAra(taula, punts)`** cada cop que desa la
+    partida, i queda a `jocs-mitges`. Acabant-la (`Records.apunta`), se'n va.
+  - **En sortir del joc** (`enviaMitges`) s'envien al Worker, a
+    `/mitges/<joc>_dia/<dia>`, que els guarda a part: una clau per persona i
+    joc (`mitges:<dia>:<joc>:<nom>`, tres dies, tot a les metadades). **A la
+    taula d'avui no hi surten**, que encara la pots acabar.
+  - **L'endemà, la primera petició** (`recullMitges`, abans que cap altra feina
+    del matí) posa a la taula d'ahir les de qui no l'ha acabada. Ha de ser
+    abans del podi del matí i, el dilluns, abans de tancar la setmana: si
+    s'esperés que cadascú tornés a obrir l'app, les del diumenge al vespre ja
+    farien tard.
+  - **L'endemà també les envia el mòbil** (`passaMitges`, amb `m: 1`), per si
+    en sortir no hi havia cobertura. No hi surten dos cops.
+  - A `jugat:` van marcades (`m`), i **si després arriba l'acabada, mana ella**
+    (es va acabar sense cobertura, o amb el joc obert passada la mitjanit). A
+    `/trampes` surten amb «(a mitges)» i sense temps.
+  - **El que arriba d'un dia passat espera que `recullMitges` hagi acabat**:
+    si totes dues coses escrivien alhora a la mateixa taula, una es menjava
+    l'altra (a la prova, 26 vegades de 40). I si dues instàncies ho recullen
+    alhora, cadascuna mira la taula i la llista de qui hi ha jugat per
+    separat, que l'altra pot ser a mig desar (0 de 1.500 matinades simulades).
+  - Ahir és `sumaDies(diaMadrid(0), -1)` i no `diaMadrid(1)`: la nit que canvia
+    l'hora, de dotze a una, 24 hores enrere encara és abans-d'ahir.
 
 ## El bot de Telegram
 
@@ -3062,6 +3095,15 @@ hi ha llista i es fa amb tots menys `ESTRENES` (la Sopa de Lletres i el
 Tresor, que van sortir abans que el bot sabés fer-ho). Sense grup, s'espera.
 Durant el concurs de Nadal, si el joc nou no és dels del concurs, el missatge
 hi afegeix «🎄 No entra al concurs de Nadal».
+
+**Cada dilluns, tothom comença de zero**, i el dilluns 28 de desembre del 2026
+també: l'usuari ho va voler deixar clar per a tots els jocs del concurs. La
+classificació d'una setmana només suma les taules dels seus dies, o sigui que
+ni el concurs de Nadal ni una de diumenge que arribi dilluns no hi compten; i
+cada partida del dia comença buida (la prova ho mira als 14 jocs). **La d'un dia
+que encara no ha començat, el Worker no l'accepta** (abans sí, fins a un dia i
+mig abans): amb el rellotge del mòbil avançat, algú podia tenir punts de dilluns
+el dissabte. Només deixa una hora de marge.
 
 **La lliga de la setmana** suma les partides del dia d'ELS JOCS D'AVUI
 (`LLIGA`, i **des del dilluns 28 de desembre del 2026, també Les Lletres,
@@ -3460,8 +3502,10 @@ comproven el comportament.
 - `node scripts/prova-worker.mjs` — el Worker contra un KV simulat (amb
   `list` i metadades, per a les visites), i el bot de Telegram contra un
   Telegram de mentida (res no surt a internet).
-  També mira la còpia de seguretat (que hi vagi tot i res de privat) i
-  l'assaig del final del concurs de Nadal.
+  També mira la còpia de seguretat (que hi vagi tot i res de privat),
+  l'assaig del final del concurs de Nadal, i les partides que es queden a
+  mitges: que entrin l'endemà abans del podi i de tancar la setmana, que
+  l'acabada mani, que no es trepitgin i que cada dilluns es comenci de zero.
 - `node scripts/assaig-nadal.mjs copia.json` — què passaria el dia 25 amb
   aquella còpia (la de cada nit és a la branca `copies`).
 - `node scripts/prova-dialeg.mjs` — que el quadre de les inicials es vegi bé a
@@ -3470,6 +3514,9 @@ comproven el comportament.
   acaba cadascuna, tanca la pàgina de cop (abans del quadre, amb el quadre
   obert, sense inicials, canviant-les, sense connexió, amb poca cobertura,
   fent 0) i mira que s'enviï una sola vegada i amb les inicials que toca.
+  També les que es queden a mitges (els vuit jocs que en compten els punts,
+  sense cobertura, sense inicials, passada la mitjanit) i que, l'endemà, els
+  14 jocs de la lliga comencin de zero.
 - `node scripts/prova-cobertura.mjs` — que la llista del `sw.js` estigui al
   dia, que els jocs s'obrin en 3 segons amb un servidor que no respon i a
   l'instant sense connexió, i que una versió nova només baixi el que ha
@@ -3708,7 +3755,8 @@ comproven el comportament.
   llistes `JOCS` i `FITXA` de `worker/records.js`, a la taula d'aquí dalt i a la
   llista del `scripts/prova-portada.mjs` (al `sw.js` l'hi posa sol el
   `versio.mjs`, amb la miniatura). Si té partida del dia, que cridi
-  `Records.apunta` així que s'acaba, i afegir-lo al `scripts/prova-pendents.mjs`. I posar-li la línia d'ajuda
+  `Records.apunta` així que s'acaba (i `Records.perAra` cada cop que es desa,
+  si els punts s'hi van sumant), i afegir-lo al `scripts/prova-pendents.mjs`. I posar-li la línia d'ajuda
   començant per l'objectiu, i a la fitxa de la portada `data-nou` amb la
   data d'avui, perquè surti com a NOU (el bot l'anuncia sol en desplegar). I **tornar a desplegar el
   Worker**, que això no va sol.

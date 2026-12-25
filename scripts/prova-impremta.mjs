@@ -84,7 +84,7 @@ async function provaAjuda() {
   diu(p2 && p2.tit === 'ELS PUNTS' && p2.t.includes('= ' + n.casa) && p2.t.includes('= ' + n.caseta) && n.hiSon,
     `com es compten els punts, amb els números de debò (CASA ${n.casa}, CASETA ${n.caseta})`);
   await seg(); const p3 = await pag();
-  diu(p3 && /DESCARTA/.test(p3.t) && /acaba la partida i apunta els punts/.test(p3.t), 'i què fer si no surt cap paraula, i com acabar-la');
+  diu(p3 && /DESCARTA/.test(p3.t) && /acaba la partida i apunta els punts/.test(p3.t) && /Si no l'acabes, compten els punts que portes/.test(p3.t), 'i què fer si no surt cap paraula, com acabar-la i què passa si no s\'acaba avui');
   await seg();
   diu(await pag() === null && await q.evaluate(() => !ajudaOberta && P.mode === 'dia' && P.impressions === 4), 'A JUGAR! la tanca, i la partida és al començament');
   await toca(60, 470);

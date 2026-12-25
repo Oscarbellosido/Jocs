@@ -281,8 +281,15 @@ function diaAvui(){
 const numeroDe=d=>Math.round((Date.parse(d+'T12:00:00Z')-Date.parse('2026-12-22T12:00:00Z'))/864e5)+1;
 const nomDia=d=>{const[a,m,dd]=d.split('-');return Number(dd)+'/'+Number(m)+'/'+a};
 const llegeix=(k,def)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}};
-function desaD(){if(D)try{localStorage.setItem('xifres-'+D.dia,JSON.stringify(D))}catch(e){}}
+function desaD(){
+  if(!D)return;
+  try{localStorage.setItem('xifres-'+D.dia,JSON.stringify(D))}catch(e){}
+  if(!D.fi&&Records.perAra)Records.perAra(taulaDia(D.dia),puntsAra());   // si avui no s'acaba, l'endemà comptaran els que portes
+}
 const totalDia=()=>D?D.punts.reduce((a,b)=>a+(b||0),0):0;
+// els punts que portes ara mateix: les rondes fetes i, de la que jugues, el
+// que en trauries si s'acabés el temps
+const puntsAra=()=>totalDia()+(D.ini&&D.md!==null?puntsPer(D.md,0):0);
 function carregaDia(){
   const dia=diaAvui(),n=numeroDe(dia),d=llegeix('xifres-'+dia,null);
   return d&&d.v===1&&d.n===n?d:{v:1,dia,n,r:1,ini:0,punts:[],dist:[],mv:null,md:null,fi:false,nou:false};

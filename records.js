@@ -257,13 +257,16 @@ const Records = (() => {
   const pendents = () => { try { const l = JSON.parse(localStorage.getItem(CLAU_PENDENTS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
   const desaPendents = l => { try { localStorage.setItem(CLAU_PENDENTS, JSON.stringify(l.slice(-30))); } catch (e) { } };
   // n pot ser buit en una del dia: encara no hi ha inicials en aquest mòbil,
-  // i s'enviarà amb les primeres que s'hi posin
-  function guardaPendent(joc, n, punts, s) {
+  // i s'enviarà amb les primeres que s'hi posin. m: es va deixar a mitges
+  // (vegeu perAra); si n'hi ha l'acabada, mana sempre l'acabada.
+  function guardaPendent(joc, n, punts, s, m) {
     if (!n && !esDelDia(joc)) return;
-    const l = pendents(), ja = l.find(x => x.joc === joc && x.n === n);
-    if (ja && ja.punts >= punts) return;
-    if (ja) { ja.punts = punts; ja.s = s; ja.t = Date.now(); }
-    else l.push({ joc, n, punts, s, t: Date.now() });
+    let l = pendents();
+    if (m && l.some(x => x.joc === joc && !x.m)) return;
+    if (!m && esDelDia(joc)) { treuMitges(joc); l = l.filter(x => !(x.joc === joc && x.m)); }
+    const ja = l.find(x => x.joc === joc && x.n === n);
+    if (!ja) l.push({ joc, n, punts, s, t: Date.now(), ...(m ? { m: 1 } : {}) });
+    else if (ja.punts < punts) { ja.punts = punts; ja.s = s; ja.t = Date.now(); }
     desaPendents(l);
   }
   const treuPendent = (joc, n, punts) => desaPendents(pendents().filter(x => !(x.joc === joc && x.n === n && x.punts <= punts)));
@@ -285,12 +288,12 @@ const Records = (() => {
   // abans (una petició menys), i el Worker el llegeix igual. Amb keepalive,
   // l'enviament s'acaba encara que es tanqui la pàgina a mig fer.
   const TEXT = 'text/plain;charset=UTF-8';
-  const cosDe = (joc, n, punts, s) => JSON.stringify(esDelDia(joc) ? { nom: n, punts, a: aparell(), s: s == null ? null : s } : { nom: n, punts });
+  const cosDe = (joc, n, punts, s, m) => JSON.stringify(esDelDia(joc) ? { nom: n, punts, a: aparell(), s: s == null ? null : s, ...(m ? { m: 1 } : {}) } : { nom: n, punts });
   // D'una en una: el servidor mira si ja hi has jugat i després ho apunta, i
   // dues alhora amb les mateixes inicials hi sortirien dos cops.
   let cua = Promise.resolve();
-  const posta = (joc, n, punts, s) => (cua = cua.then(() => crida('/records/' + joc,
-    { method: 'POST', headers: { 'Content-Type': TEXT }, body: cosDe(joc, n, punts, s), keepalive: true })));
+  const posta = (joc, n, punts, s, m) => (cua = cua.then(() => crida('/records/' + joc,
+    { method: 'POST', headers: { 'Content-Type': TEXT }, body: cosDe(joc, n, punts, s, m), keepalive: true })));
 
   const enMarxa = new Set();              // les del dia que aquesta pàgina està acabant o enviant ara mateix
   let balisa = { joc: '', t: 0 };         // l'última enviada en marxar (enviaEnMarxar)
@@ -323,13 +326,15 @@ const Records = (() => {
   async function reintenta() {
     if (reintentant) return; reintentant = true;
     try {
+      passaMitges();
       for (const x of pendents()) {
         if (enMarxa.has(x.joc)) continue;    // és la que s'està acabant ara mateix
         if (Date.now() - x.t > TRES_DIES) { desaPendents(pendents().filter(y => y !== x && !(y.joc === x.joc && y.n === x.n))); continue; }
         const n = x.n || nom();
         if (!n) continue;                    // encara no hi ha inicials
-        if (esDelDia(x.joc)) apuntaEnviada(x.joc, n);
-        const r = await posta(x.joc, n, x.punts, x.s);
+        // (una de deixada a mitges no hi va: si encara s'acaba, s'ha d'enviar)
+        if (esDelDia(x.joc) && !x.m) apuntaEnviada(x.joc, n);
+        const r = await posta(x.joc, n, x.punts, x.s, x.m);
         if (!r && perduda()) break;          // encara sense xarxa o el servidor no respon: ja ho tornarem a provar
         if (r) oblidaDesades();
         desaPendents(pendents().filter(y => !(y.joc === x.joc && y.n === x.n && y.punts === x.punts)));
@@ -369,6 +374,65 @@ const Records = (() => {
   addEventListener('online', () => setTimeout(reintenta, 1000));
   document.addEventListener('visibilitychange', () => { if (document.hidden) enviaEnMarxar(); else setTimeout(reintenta, 1000); });
   addEventListener('pageshow', e => { if (e.persisted) setTimeout(reintenta, 1000); });
+
+  // ===== LES QUE ES QUEDEN A MITGES =====
+  // Una partida del dia que no s'acabava abans de mitjanit es perdia sencera:
+  // l'endemà ja no es pot continuar, i una Impremta de mitja hora no comptava
+  // per a res. L'usuari va voler que comptessin els punts que s'hi portaven.
+  // Els jocs on els punts es van sumant (La Impremta, El Xifres, Les Lletres,
+  // L'Abecedari, Les Quatre Colles, El Poble del Dia i La Botifarra) ho diuen
+  // cada cop que es desen (perAra), i arriben a la taula per dos camins:
+  //  - en sortir del joc s'envien al Worker (/mitges), que se'ls guarda a part
+  //    i l'endemà, abans de dir qui va guanyar i de tancar la setmana, hi posa
+  //    els de qui no l'ha acabada. No fan cap nosa: la pots acabar igual;
+  //  - l'endemà, en obrir qualsevol joc o la portada, també els envia aquest
+  //    mòbil, per si en sortir no hi havia cobertura.
+  const CLAU_MITGES = 'jocs-mitges';       // {joc: {p: punts, e: els últims enviats}}
+  const diaAra = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } };
+  const diaDe = joc => joc.split('/')[1] || '';
+  const mitges = () => { try { const m = JSON.parse(localStorage.getItem(CLAU_MITGES) || '{}'); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } catch (e) { return {}; } };
+  const desaMitges = m => { try { localStorage.setItem(CLAU_MITGES, JSON.stringify(m)); } catch (e) { } };
+  const obertes = new Set();               // les que s'estan jugant en aquesta pàgina
+  function perAra(joc, punts) {
+    if (!esDelDia(joc) || !(punts > 0) || enMarxa.has(joc) || enviades()[joc]) return;
+    obertes.add(joc);
+    const m = mitges();
+    if (m[joc] && m[joc].p === punts) return;
+    m[joc] = { ...m[joc], p: punts }; desaMitges(m);
+  }
+  function treuMitges(joc) {
+    obertes.delete(joc);
+    const m = mitges(); if (m[joc]) { delete m[joc]; desaMitges(m); }
+  }
+  // les d'un altre dia ja no es poden acabar: a la llista de pendents. La que
+  // encara és oberta aquí (passada la mitjanit), que l'acabin.
+  function passaMitges() {
+    const avui = diaAra(), m = mitges();
+    const velles = Object.keys(m).filter(j => diaDe(j) < avui && !obertes.has(j)).map(j => [j, m[j].p]);
+    if (!velles.length) return;
+    for (const [j] of velles) delete m[j];
+    desaMitges(m);
+    for (const [j, p] of velles) if (Date.now() - Date.parse(diaDe(j)) < TRES_DIES) guardaPendent(j, nom(), p, null, 1);
+  }
+  function enviaMitges() {
+    const n = nom();
+    if (!n || !obertes.size || !navigator.sendBeacon) return;
+    const avui = diaAra(), m = mitges(); let canvi = false;
+    for (const joc of obertes) {
+      const x = m[joc];
+      if (!x || x.e === x.p || diaDe(joc) !== avui) continue;
+      try {
+        if (navigator.sendBeacon(URL_BASE + '/mitges/' + joc, new Blob([cosDe(joc, n, x.p, null)], { type: TEXT }))) { x.e = x.p; canvi = true; }
+      } catch (e) { }
+    }
+    if (canvi) desaMitges(m);
+  }
+  // després dels de cada joc, que en sortir encara desen l'últim que has fet
+  addEventListener('load', () => {
+    addEventListener('pagehide', enviaMitges);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) enviaMitges(); });
+  });
+
   const avisPendent = () => '<div style="color:#ffb05a;font-size:12px">' + (ultimFall === 'caigut'
     ? 'El servidor dels rècords no respon ara mateix: la partida s\'ha guardat i s\'enviarà sola a la taula més tard.'
     : 'Sense connexió: la partida s\'ha guardat i s\'enviarà sola a la taula quan tornis a tenir cobertura.') + '</div>';
@@ -1022,7 +1086,7 @@ const Records = (() => {
       if (!n || !punts) return null;
       return await enviaPost(joc, n, punts);
     },
-    pendents, reintenta, apunta,
+    pendents, reintenta, apunta, perAra, mitges,
 
     // per a les proves i per si algun joc vol saber si el so esta engegat
     so: () => soActiu,

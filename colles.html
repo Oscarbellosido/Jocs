@@ -802,7 +802,11 @@ const paraulesDe=n=>partidaDe(n).flatMap((g,k)=>g.w.map(w=>({w,g:k})));
 function nova(n){return {n,ordre:barreja(mulberry(hashText('COLLES-'+n)),paraulesDe(n).map((_,i)=>i)),fets:[],revelades:[],errors:0,intents:[],provats:[],fi:false}}
 const clauDe=n=>'colles-'+diaDe(n);
 // La del dia es desa a cada intent: tancant no es pot tornar a començar.
-function desaDia(){if(mode==='dia'&&R)desa(clauDe(R.n),{v:1,...R})}
+function desaDia(){
+  if(mode!=='dia'||!R)return;
+  desa(clauDe(R.n),{v:1,...R});
+  if(!R.fi&&Records.perAra)Records.perAra(JOC+'_dia/'+diaDe(R.n),punts());   // si avui no s'acaba, l'endemà comptaran els que portes
+}
 function obre(m,n){
   mode=m;dia=diaAvui();numero=numeroDe(dia);sel.clear();ocupat=false;
   P=partidaDe(n);W=paraulesDe(n);R=nova(n);
