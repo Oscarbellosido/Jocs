@@ -501,7 +501,7 @@ function acabaPartida(g){
   const pt=punts(S);
   desa('conquesta-partida',{v:1,mode,dia,S});
   const f={mode,dia,numero,guanya:g,ronda:Math.min(S.ronda,MAX_RONDES),comarques:comarquesDe(S,0),punts:pt,nova:true};
-  if(mode==='dia')desa('conquesta-fi-'+dia,f);
+  if(mode==='dia'){desa('conquesta-fi-'+dia,f);if(Records.apunta)Records.apunta(JOC+'_dia/'+dia,pt)}   // si es tanca ara, s'enviarà sola
   if(g===0)so.fi();else so.derrota();
   pinta();
   setTimeout(()=>finalPartida(f),900);

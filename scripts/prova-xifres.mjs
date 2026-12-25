@@ -233,7 +233,8 @@ diu(errors.length === 0, errors.length ? 'error de JavaScript: ' + errors[0] : '
   }
   await o.pg.evaluate(() => { esperaSeg = 0; }); await o.tc(200, 300); await o.pg.waitForTimeout(700);
   if (await o.pg.$('#rec-ok')) await o.pg.click('#rec-ok');
-  await o.pg.waitForTimeout(400);
+  // que el servidor hagi respost abans de tornar a carregar la pàgina
+  await o.pg.waitForFunction(() => D.nou === false, null, { timeout: 5000 }).catch(() => {});
   d = await o.pg.evaluate(() => ({ fi: D.fi, total: totalDia(), state, msg: document.getElementById('msg').innerText, text: textCompartir() }));
   const env = o.enviats.filter(e => /xifres_dia\/2026-12-28/.test(e.url));
   diu(d.fi && d.state === 'over' && env.length === 1 && env[0].cos.punts === d.total && /EL XIFRES D'AVUI/.test(d.msg),

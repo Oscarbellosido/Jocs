@@ -365,7 +365,9 @@ function juga(j,c,ox,oy){
   const fi=tira(G,j,c);
   if(fi){
     vistaBasa={...fi,t0:rellotge};
-    if(G.fase==='fi-ma'){G.resultat=tancaMa(G);}
+    if(G.fase==='fi-ma'){G.resultat=tancaMa(G);
+      // l'última mà de la del dia: si es tanca sense tocar COM HA ANAT, també s'envia
+      if(G.mode==='dia'&&G.nova&&G.ma+1>=MANS_DIA&&Records.apunta)Records.apunta(JOC+'_dia/'+G.dia,G.punts[0])}
     desaPartida();pintaEstat();
     despres(1200,()=>{sndBasa(fi.g%2===0);vistaBasa.marxa=rellotge;despres(320,()=>{vistaBasa=null;segueix()})});
     return;

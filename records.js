@@ -35,11 +35,11 @@ const Records = (() => {
     'tetris.html':        ['2026-11-05T13:32Z', 'peces amb relleu'],
     'sopa.html':          ['2026-12-03T06:00Z', 'el rellotge ja no es pot aturar: corre encara que surtis de l\'app'],
     'trencaclosques.html': ['2026-11-20T10:12Z', 'pots triar el fons fosc o clar (botó ◐), per veure millor les peces'],
-    'impremta.html':      ['2026-11-10T21:50Z', '«acaba la partida» sempre a mà, i la del dia feta ja no es torna a començar sola'],
+    'impremta.html':      ['2026-12-25T15:50Z', 's\'explica pas a pas: com es juga, la botiga i el censor'],
     'xifres.html':        ['2026-11-18T09:45Z', 'tic-tac els últims deu segons de cada ronda'],
     'gofra.html':         ['2026-11-18T12:50Z', 'si l\'acabes sense cobertura, s\'envia sola a la taula quan en tornes a tenir'],
     'tresor.html':        ['2026-11-07T22:10Z', 'setze proves en lloc de deu, més difícils i amb només dues pistes'],
-    'abecedari.html':     ['2026-12-01T20:10Z', 'la roda d\'avui ja no es pot aturar: el rellotge corre sempre'],
+    'abecedari.html':     ['2026-12-25T23:00Z', '1.466 paraules noves, a la roda i a la difícil'],
     'milio.html':         ['2026-12-18T10:52Z', 'un molinet, i sacsejar amb TILT, tret d\'habilitat i sorteig'],
   };
   const DIES_NOVETAT = 14;
@@ -246,24 +246,77 @@ const Records = (() => {
   // servidor diu que no (un dia ja tancat, un joc que no coneix), es llença.
   // Tornar a enviar la del dia no fa mal: el Worker només compta la primera
   // de cada inicials.
+  //
+  // Les partides del dia s'hi apunten així que s'acaben, abans de demanar res,
+  // i no en surten fins que el servidor respon. Abans, si acabaves i tancaves
+  // l'app sense prémer D'ACORD al quadre de les inicials (o amb poca
+  // cobertura, abans que sortís), no s'enviava mai: la portada deia ✓ FET,
+  // però a la lliga era com no haver-hi jugat.
   const CLAU_PENDENTS = 'jocs-pendents', TRES_DIES = 3 * 864e5;
+  const esDelDia = joc => /_dia\//.test(joc);
   const pendents = () => { try { const l = JSON.parse(localStorage.getItem(CLAU_PENDENTS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
   const desaPendents = l => { try { localStorage.setItem(CLAU_PENDENTS, JSON.stringify(l.slice(-30))); } catch (e) { } };
+  // n pot ser buit en una del dia: encara no hi ha inicials en aquest mòbil,
+  // i s'enviarà amb les primeres que s'hi posin
   function guardaPendent(joc, n, punts, s) {
-    if (!n) return;
-    const l = pendents().filter(x => !(x.joc === joc && x.n === n && x.punts <= punts));
-    if (!l.some(x => x.joc === joc && x.n === n)) l.push({ joc, n, punts, s, t: Date.now() });
+    if (!n && !esDelDia(joc)) return;
+    const l = pendents(), ja = l.find(x => x.joc === joc && x.n === n);
+    if (ja && ja.punts >= punts) return;
+    if (ja) { ja.punts = punts; ja.s = s; ja.t = Date.now(); }
+    else l.push({ joc, n, punts, s, t: Date.now() });
     desaPendents(l);
   }
+  const treuPendent = (joc, n, punts) => desaPendents(pendents().filter(x => !(x.joc === joc && x.n === n && x.punts <= punts)));
+
+  // Les del dia que aquest mòbil ja ha enviat, i amb quines inicials
+  // ({joc: inicials}). Si s'han enviat soles, en tornar a obrir el joc no s'han
+  // de tornar a demanar les inicials, ni s'ha de dir que «avui ja hi havies
+  // jugat, potser des d'un altre mòbil».
+  const CLAU_ENVIADES = 'jocs-enviades';
+  const enviades = () => { try { const e = JSON.parse(localStorage.getItem(CLAU_ENVIADES) || '{}'); return e && typeof e === 'object' ? e : {}; } catch (e) { return {}; } };
+  function apuntaEnviada(joc, n) {
+    const e = enviades(); e[joc] = n;
+    for (const k of Object.keys(e)) if (!(Date.now() - Date.parse(k.split('/')[1]) < TRES_DIES)) delete e[k];
+    try { localStorage.setItem(CLAU_ENVIADES, JSON.stringify(e)); } catch (er) { }
+  }
+
+  // A les del dia hi va el número del mòbil i quanta estona fa que és obert
+  // (/trampes). El cos va com a text: així el navegador no ha de demanar permís
+  // abans (una petició menys), i el Worker el llegeix igual. Amb keepalive,
+  // l'enviament s'acaba encara que es tanqui la pàgina a mig fer.
+  const TEXT = 'text/plain;charset=UTF-8';
+  const cosDe = (joc, n, punts, s) => JSON.stringify(esDelDia(joc) ? { nom: n, punts, a: aparell(), s: s == null ? null : s } : { nom: n, punts });
+  // D'una en una: el servidor mira si ja hi has jugat i després ho apunta, i
+  // dues alhora amb les mateixes inicials hi sortirien dos cops.
+  let cua = Promise.resolve();
+  const posta = (joc, n, punts, s) => (cua = cua.then(() => crida('/records/' + joc,
+    { method: 'POST', headers: { 'Content-Type': TEXT }, body: cosDe(joc, n, punts, s), keepalive: true })));
+
+  const enMarxa = new Set();              // les del dia que aquesta pàgina està acabant o enviant ara mateix
+  let balisa = { joc: '', t: 0 };         // l'última enviada en marxar (enviaEnMarxar)
   async function enviaPost(joc, n, punts) {
-    // a les del dia hi va el número del mòbil i quanta estona fa que és obert (/trampes)
-    const dia = /_dia\//.test(joc), s = dia ? segonsObert() : null;
-    const r = await crida('/records/' + joc, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dia ? { nom: n, punts, a: aparell(), s } : { nom: n, punts }),
-    });
+    const dia = esDelDia(joc);
+    let s = null, meva = false, sola = false;
+    if (dia) {
+      // si es tanca l'app a mig enviar, ja s'enviarà. Els segons són els de
+      // quan es va acabar, no els d'ara.
+      s = segonsObert(); guardaPendent(joc, n, punts, s);
+      const x = pendents().find(y => y.joc === joc && y.n === n); if (x) s = x.s;
+      meva = enviades()[joc] === n;        // aquest mòbil ja l'havia enviat amb aquestes inicials
+      apuntaEnviada(joc, n);
+      sola = !enMarxa.has(joc); enMarxa.add(joc);
+      // acabada d'enviar en marxar de l'app: que el servidor tingui temps
+      // d'apuntar-la, que si les dues arribessin alhora hi sortiries dos cops
+      if (balisa.joc === joc && Date.now() - balisa.t < 3000) await new Promise(ok => setTimeout(ok, 3000));
+    }
+    const r = await posta(joc, n, punts, s);
     if (!r && perduda()) guardaPendent(joc, n, punts, s);
-    if (r) oblidaDesades();                // la classificació i els rècords ja han canviat
+    else if (dia) treuPendent(joc, n, punts);
+    if (sola) enMarxa.delete(joc);
+    if (r) {
+      oblidaDesades();                     // la classificació i els rècords ja han canviat
+      if (r.repetida && meva) r.meva = true;
+    }
     return r;
   }
   let reintentant = false;
@@ -271,19 +324,51 @@ const Records = (() => {
     if (reintentant) return; reintentant = true;
     try {
       for (const x of pendents()) {
+        if (enMarxa.has(x.joc)) continue;    // és la que s'està acabant ara mateix
         if (Date.now() - x.t > TRES_DIES) { desaPendents(pendents().filter(y => y !== x && !(y.joc === x.joc && y.n === x.n))); continue; }
-        const r = await crida('/records/' + x.joc, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(/_dia\//.test(x.joc) ? { nom: x.n, punts: x.punts, a: aparell(), s: x.s == null ? null : x.s } : { nom: x.n, punts: x.punts }),
-        });
+        const n = x.n || nom();
+        if (!n) continue;                    // encara no hi ha inicials
+        if (esDelDia(x.joc)) apuntaEnviada(x.joc, n);
+        const r = await posta(x.joc, n, x.punts, x.s);
         if (!r && perduda()) break;          // encara sense xarxa o el servidor no respon: ja ho tornarem a provar
         if (r) oblidaDesades();
         desaPendents(pendents().filter(y => !(y.joc === x.joc && y.n === x.n && y.punts === x.punts)));
+        // la portada torna a demanar la classificació, que ja ha canviat
+        if (r) try { dispatchEvent(new CustomEvent('jocs-enviada', { detail: x.joc })); } catch (e) { }
       }
     } finally { reintentant = false; }
   }
+  // Si es marxa de l'app amb el quadre de les inicials obert (o abans que
+  // surti), la del dia s'envia ara mateix amb les inicials de sempre. Si no, no
+  // arribaria fins que tornessis a obrir l'app, i la d'un diumenge al vespre ja
+  // faria tard per a la lliga. Si les estaves canviant, no s'envia encara.
+  let esperen = null;                     // {joc, n, punts, s} mentre no s'ha enviat
+  // Els jocs ho criden així que s'acaba la partida del dia, abans de l'animació
+  // del final: si es tanca l'app en aquell moment, tampoc no es perd.
+  function apunta(joc, punts) {
+    if (!esDelDia(joc) || !(punts >= 0)) return;
+    const n = nom(), s = segonsObert();
+    guardaPendent(joc, n, punts, s);
+    enMarxa.add(joc);                    // el quadre del final d'aquesta pàgina ja se n'ocupa
+    esperen = { joc, n, punts, s };
+  }
+  function enviaEnMarxar() {
+    const x = esperen;
+    if (!x || !x.n || !navigator.sendBeacon) return;
+    const camp = document.getElementById('rec-nom');
+    if (camp && camp.value.toUpperCase() !== x.n) return;
+    try {
+      if (!navigator.sendBeacon(URL_BASE + '/records/' + x.joc, new Blob([cosDe(x.joc, x.n, x.punts, x.s)], { type: TEXT }))) return;
+    } catch (e) { return; }
+    esperen = null; balisa = { joc: x.joc, t: Date.now() };
+    apuntaEnviada(x.joc, x.n);
+  }
+  addEventListener('pagehide', enviaEnMarxar);
   setTimeout(reintenta, 1500);
+  // i quan torna la cobertura, o quan es torna a l'app sense tornar-la a carregar
   addEventListener('online', () => setTimeout(reintenta, 1000));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) enviaEnMarxar(); else setTimeout(reintenta, 1000); });
+  addEventListener('pageshow', e => { if (e.persisted) setTimeout(reintenta, 1000); });
   const avisPendent = () => '<div style="color:#ffb05a;font-size:12px">' + (ultimFall === 'caigut'
     ? 'El servidor dels rècords no respon ara mateix: la partida s\'ha guardat i s\'enviarà sola a la taula més tard.'
     : 'Sense connexió: la partida s\'ha guardat i s\'enviarà sola a la taula quan tornis a tenir cobertura.') + '</div>';
@@ -784,6 +869,76 @@ const Records = (() => {
     return fons;
   }
 
+  // La taula amb la teva entrada marcada. Si aquest mòbil ja l'havia enviat
+  // (meva), el servidor no en torna la posició: es mira a la taula.
+  function taulaTeva(r, n, punts, joc) {
+    let posicio = r.posicio;
+    const e = r.meva && (r.top || []).find(x => x.n === n);
+    if (e) { punts = e.p; posicio = 1 + r.top.filter(x => x.p > e.p).length; }
+    return { html: taulaHTML(r.top, { n, p: punts, posicio }, joc), posicio };
+  }
+  // El final d'una partida: envia la puntuacio i, si cal, demana les inicials
+  async function acaba(joc, punts) {
+    const delDia = esDelDia(joc), abans = nom();
+    // A les partides del dia, qui no té inicials les ha de posar encara que
+    // no faci rècord: si no, no s'enviava res i a la lliga (i al concurs de
+    // Nadal) no li comptava ni el punt per haver-hi jugat. Ho va veure
+    // l'usuari.
+    let jaDemanat = false;
+    if (delDia && !abans) {
+      jaDemanat = true;
+      await demanaNom('LA PARTIDA D\'AVUI', 'Posa les teves inicials perquè et compti a la classificació.<br>Posa sempre les mateixes.');
+      guardaPendent(joc, nom(), punts, segonsObert());
+      treuPendent(joc, '', punts);
+      if (esperen) esperen.n = nom();
+    }
+    if (!punts) {
+      // A les partides del dia, fer 0 tambe es haver-hi jugat, i a la lliga
+      // de la setmana aixo val un punt. S'envia, sense demanar res, si ja hi
+      // ha inicials: el Worker t'apunta com a jugat pero no et posa a la
+      // taula. (A la Gofra, qui no l'acabava no comptava ni com a jugat.)
+      if (delDia && nom()) {
+        esperen = null;
+        const r = await enviaPost(joc, nom(), 0);
+        if (!r && perduda()) return { html: avisPendent(), posicio: 0 };
+        if (r && r.top) return { html: taulaHTML(r.top, null, joc) + (r.repetida && !r.meva ? avisRepetida() : ''), posicio: 0 };
+      }
+      return { html: taulaHTML(await crida('/records/' + joc), null, joc), posicio: 0 };
+    }
+
+    const actual = await crida('/records/' + joc);
+    if (actual === null) {
+      if (perduda() && nom()) { guardaPendent(joc, nom(), punts); return { html: avisPendent(), posicio: 0 }; }
+      return { html: avisFall(), posicio: 0 };
+    }
+
+    // A les partides del dia nomes compta la primera de cada inicials, encara
+    // que la facis des d'un altre mobil: el Worker apunta qui ja hi ha jugat.
+    // Per aixo s'hi envia sempre, encara que no entris als 10 millors.
+    const hiEntra = actual.length < 10 || punts > actual[actual.length - 1].p;
+    // la que aquest mobil ja havia enviat sola (en marxar de l'app, o en
+    // obrir-la despres): no cal tornar a demanar les inicials
+    const ja = delDia && enviades()[joc];
+    if (!hiEntra && !ja) {
+      if (delDia && nom()) {
+        esperen = null;
+        const r = await enviaPost(joc, nom(), punts);
+        if (!r && perduda()) return { html: taulaHTML(actual, null, joc) + avisPendent(), posicio: 0 };
+        if (r && r.repetida) return { html: taulaHTML(actual, null, joc) + avisRepetida(), posicio: 0 };
+      }
+      return { html: taulaHTML(actual, null, joc), posicio: 0 };
+    }
+
+    const n = ja || (jaDemanat ? nom() : await demanaNom());
+    esperen = null;
+    if (delDia && !jaDemanat && n !== abans) treuPendent(joc, abans, punts);   // les ha canviades: va amb les noves
+    const res = await enviaPost(joc, n, punts);
+    if (!res) return { html: taulaHTML(actual, null, joc) + (perduda() ? avisPendent() : avisFall()), posicio: 0 };
+    if (res.repetida && !res.meva) return { html: taulaHTML(res.top, null, joc) + avisRepetida(), posicio: 0 };
+    if (res.top && res.top.length) lideres[joc] = { n: res.top[0].n, p: res.top[0].p };
+    return taulaTeva(res, n, punts, joc);
+  }
+
   return {
     novetats: NOVETATS, novetat, get primer() { return primer; }, local, desaLocal, nom, marcador, migra, panell, peuFinal, pantallaInicial, tema,
     get clar() { return temaClar; },
@@ -842,56 +997,14 @@ const Records = (() => {
     // entre els 10 millors, demana les inicials. Torna el HTML de la taula.
     async fiPartida(joc, punts) {
       desaLocal(joc, punts);
-      // A les partides del dia, qui no té inicials les ha de posar encara que
-      // no faci rècord: si no, no s'enviava res i a la lliga (i al concurs de
-      // Nadal) no li comptava ni el punt per haver-hi jugat. Ho va veure
-      // l'usuari.
-      let jaDemanat = false;
-      if (joc.includes('_dia/') && !nom()) {
-        jaDemanat = true;
-        await demanaNom('LA PARTIDA D\'AVUI', 'Posa les teves inicials perquè et compti a la classificació.<br>Posa sempre les mateixes.');
-      }
-      if (!punts) {
-        // A les partides del dia, fer 0 tambe es haver-hi jugat, i a la lliga
-        // de la setmana aixo val un punt. S'envia, sense demanar res, si ja hi
-        // ha inicials: el Worker t'apunta com a jugat pero no et posa a la
-        // taula. (A la Gofra, qui no l'acabava no comptava ni com a jugat.)
-        if (joc.includes('_dia/') && nom()) {
-          const r = await enviaPost(joc, nom(), 0);
-          if (!r && perduda()) return { html: avisPendent(), posicio: 0 };
-          if (r && r.top) return { html: taulaHTML(r.top, null, joc) + (r.repetida ? avisRepetida() : ''), posicio: 0 };
-        }
-        return { html: taulaHTML(await crida('/records/' + joc), null, joc), posicio: 0 };
-      }
-
-      const actual = await crida('/records/' + joc);
-      if (actual === null) {
-        if (perduda() && nom()) { guardaPendent(joc, nom(), punts); return { html: avisPendent(), posicio: 0 }; }
-        return { html: avisFall(), posicio: 0 };
-      }
-
-      // A les partides del dia nomes compta la primera de cada inicials, encara
-      // que la facis des d'un altre mobil: el Worker apunta qui ja hi ha jugat.
-      // Per aixo s'hi envia sempre, encara que no entris als 10 millors.
-      const delDia = joc.includes('_dia/');
-      const hiEntra = actual.length < 10 || punts > actual[actual.length - 1].p;
-      if (!hiEntra) {
-        if (delDia && nom()) {
-          const r = await enviaPost(joc, nom(), punts);
-          if (!r && perduda()) return { html: taulaHTML(actual, null, joc) + avisPendent(), posicio: 0 };
-          if (r && r.repetida) return { html: taulaHTML(actual, null, joc) + avisRepetida(), posicio: 0 };
-        }
-        return { html: taulaHTML(actual, null, joc), posicio: 0 };
-      }
-
-      const n = jaDemanat ? nom() : await demanaNom();
-      const res = await enviaPost(joc, n, punts);
-      if (!res) return { html: taulaHTML(actual, null, joc) + (perduda() ? avisPendent() : avisFall()), posicio: 0 };
-      if (res.repetida) return { html: taulaHTML(res.top, null, joc) + avisRepetida(), posicio: 0 };
-      if (res.top && res.top.length) lideres[joc] = { n: res.top[0].n, p: res.top[0].p };
-      return { html: taulaHTML(res.top, { n, p: punts, posicio: res.posicio }, joc), posicio: res.posicio };
+      if (!esDelDia(joc)) return await acaba(joc, punts);
+      // la del dia s'apunta abans de demanar res: si es tanca l'app ara
+      // mateix, s'enviarà sola (vegeu jocs-pendents)
+      apunta(joc, punts);
+      if (enviades()[joc]) esperen = null;   // ja s'ha enviat sola
+      try { return await acaba(joc, punts); }
+      finally { enMarxa.delete(joc); if (esperen && esperen.joc === joc) esperen = null; }
     },
-
     taulaHTML,
     formata: (joc, f) => { formats[joc] = f; },
 
@@ -909,7 +1022,7 @@ const Records = (() => {
       if (!n || !punts) return null;
       return await enviaPost(joc, n, punts);
     },
-    pendents, reintenta,
+    pendents, reintenta, apunta,
 
     // per a les proves i per si algun joc vol saber si el so esta engegat
     so: () => soActiu,

@@ -323,6 +323,8 @@ function acabaRondaDia(){
   D.ini=0;D.mv=null;D.md=null;
   if(D.r>=RONDES_DIA){D.fi=true;D.nou=true}
   score=totalDia();desaD();
+  // si es tanca sense mirar el resum del final, tambe s'envia (records.js)
+  if(D.nou&&Records.apunta)Records.apunta(taulaDia(D.dia),score);
 }
 function seguentDia(){
   if(D.fi){finalDia();return}

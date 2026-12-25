@@ -348,6 +348,7 @@ async function acaba(){
       }else stats.ratxa=0;
       stats.ultim=dia;desa('gofra-stats',stats);
       G.nova=true;
+      if(Records.apunta)Records.apunta(JOC+'_dia/'+dia,estrelles());   // si es tanca ara, s'enviarà sola
     }
     desaDia();updateHUD();
   }

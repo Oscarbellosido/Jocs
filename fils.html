@@ -498,6 +498,7 @@ function acaba(){
     }
   }
   desaP();updateHUD();
+  if(mode==='dia'&&Records.apunta)Records.apunta(taulaDia(P.dia),puntsDe(P.usades,P.extres.length));   // si es tanca ara, s'enviarà sola
   setTimeout(finalPartida,1400);
 }
 // el que s'envia al grup: l'ordre en què has anat trobant les paraules, sense dir-ne cap

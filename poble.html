@@ -277,6 +277,7 @@ function acaba(){
     stats.ratxa=R.encert?(stats.ultim===ahir&&stats.ratxa>0?stats.ratxa+1:1):0;
     stats.millor=Math.max(stats.millor,stats.ratxa);
     stats.ultim=diaDe(R.n);desa('poble-stats',stats);R.nova=true;
+    if(Records.apunta)Records.apunta(JOC+'_dia/'+diaDe(R.n),punts());   // si es tanca ara, s'enviarà sola
   }
   desaDia();pinta();updateHUD();
   if(R.encert)sndBe();else sndMal();

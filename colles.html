@@ -872,6 +872,7 @@ function acaba(guanya){
     stats.ratxa=stats.ultim===ahir?stats.ratxa+1:1;stats.millor=Math.max(stats.millor,stats.ratxa);
     if(guanya&&!R.errors)stats.perfectes++;
     stats.ultim=diaDe(R.n);desa('colles-stats',stats);R.nova=true;
+    if(Records.apunta)Records.apunta(JOC+'_dia/'+diaDe(R.n),punts());   // si es tanca ara, s'enviarà sola
   }
   desaDia();pinta();updateHUD();
   if(guanya)sndFi();

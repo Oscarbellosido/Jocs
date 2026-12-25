@@ -451,6 +451,7 @@ function acaba(){
     }
   }
   desaP();updateHUD();
+  if(mode==='dia'&&Records.apunta)Records.apunta(taulaDia(P.dia),puntsDe(P.guanyat,P.intents.length));   // si es tanca ara, s'enviarà sola
   if(P.guanyat){
     so.guanya();
     const f=document.querySelectorAll('#tauler .fila')[P.intents.length-1];

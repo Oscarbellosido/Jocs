@@ -388,6 +388,7 @@ function acaba(){
     }
   }
   desaP();posaFi(false);updateHUD();
+  if(mode==='dia'&&Records.apunta)Records.apunta(taulaDia(P.dia),puntsDe(P.guanyat,P.errors));   // si es tanca ara, s'enviarà sola
   if(P.guanyat){so.corda();setTimeout(so.guanya,250)}else setTimeout(so.riu,300);
   setTimeout(finalPartida,P.guanyat?1600:2200);
 }

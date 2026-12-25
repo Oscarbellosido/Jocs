@@ -789,6 +789,7 @@ function aturaDrag(){if(drag&&G){drag.p.e='s';G.safata.unshift(drag.i);drag=null
 // ===== EL FINAL =====
 function acaba(){
   G.fi=true;G.nou=mode==='dia';model=false;brut=true;desaPartida();sndFi();
+  if(G.nou&&Records.apunta)Records.apunta(taulaDia(G.dia),puntsDe(G.temps));   // si es tanca ara, s'enviarà sola
   setTimeout(finalPartida,900);
 }
 let enFinal=false;

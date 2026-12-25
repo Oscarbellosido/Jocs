@@ -523,6 +523,7 @@ function avisa(t){$('lider').textContent=t;$('lider').style.color='#ffb070';clea
 // ===== EL FINAL =====
 function acaba(){
   P.fi=true;P.nou=mode==='dia';desaP();so.fi();
+  if(P.nou&&Records.apunta)Records.apunta(taulaDia(P.dia),puntsDe(P.temps));   // si es tanca ara, s'enviarà sola
   setTimeout(finalPartida,700);
 }
 let enFinal=false;

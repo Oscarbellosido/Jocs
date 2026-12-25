@@ -321,6 +321,7 @@ function tancaRonda(senseTemps){
   if(P.r===RONDES-1)P.fi=true;
   if(P.fi&&mode==='dia'){P.nou=true;apuntaStats()}
   desaP();pinta();
+  if(P.nou&&Records.apunta)Records.apunta(taulaDia(P.dia),total());   // si es tanca ara, s'enviarà sola
   if(P.fi)setTimeout(finalPartida,600);else setTimeout(resumRonda,senseTemps?500:300);
 }
 const mostra=(w,bona)=>'<div class="mostra'+(bona?' bona':'')+'">'+[...w].map(l=>'<span>'+l.toUpperCase()+'</span>').join('')+'</div>';
@@ -512,7 +513,7 @@ $('msg').addEventListener('click',e=>{if(!e.target.closest('a')&&potTancar)hideM
   const d=llegeix('lletres-'+dia,null);
   P=d&&d.v===1&&d.n===numero?d:novaP('dia',rondesDe(numero));
   // si la ronda s'ha acabat mentre era tancada, es tanca ara
-  if(enRonda()&&queda()<=0)dicPromesa.then(()=>{if(enRonda()&&queda()<=0){const r=R();r.fi=true;r.pos=DIC?millorsDe(r.ls):null;if(P.r===RONDES-1){P.fi=true;P.nou=true;apuntaStats()}desaP();pinta()}});
+  if(enRonda()&&queda()<=0)dicPromesa.then(()=>{if(enRonda()&&queda()<=0){const r=R();r.fi=true;r.pos=DIC?millorsDe(r.ls):null;if(P.r===RONDES-1){P.fi=true;P.nou=true;apuntaStats();if(Records.apunta)Records.apunta(taulaDia(P.dia),total())}desaP();pinta()}});
 }
 mida();pinta();
 Records.tema(()=>pinta());
