@@ -2886,6 +2886,16 @@ es torna d'un joc. Les escriptures anaven sobrades (unes 210 al dia). Ara:
   una altra instància. El que escriu es posa també a la memòria (`desa`).
 - **Les feines del dia** (tancar la setmana, els avisos del bot) es fan un
   cop al dia per instància (`feinesFetes`), no a cada petició.
+- **I les feines del dia han de cabre en 30 segons**: Cloudflare talla el que
+  es fa després de respondre (`waitUntil`) passat aquest temps, i els missatges
+  que quedaven no sortirien. Anant joc per joc (llegir, apuntar-ho, enviar), un
+  dilluns amb el KV lent en feia 27, i amb les partides a mitges, 34. Ara es
+  llegeix i s'apunta tot alhora (`anunciaAhir`, `recullMitges`), i d'un en un
+  només van els missatges, un cada mig segon com a molt (Telegram no en vol
+  gaires de cop al mateix grup): 22 segons en el pitjor cas. Si un missatge no
+  pot sortir, els altres sí. La prova del Worker ho mesura amb un rellotge de
+  mentida, un KV lent i les 6 connexions alhora que hi deixen fer: si s'hi
+  afegeix una feina, que no vagi joc per joc.
 - **Els rècords de tots els jocs van junts en una clau** (`resum`): una
   lectura en lloc de 58. Cada rècord nou s'hi posa (`posaAlResum`), i es
   torna a fer sencer cada hora per si dues peticions alhora se n'han menjat
@@ -3512,6 +3522,8 @@ comproven el comportament.
   l'assaig del final del concurs de Nadal, i les partides que es queden a
   mitges: que entrin l'endemà abans del podi i de tancar la setmana, que
   l'acabada mani, que no es trepitgin i que cada dilluns es comenci de zero.
+  I que la feina del matí d'un dilluns càpiga en els 30 segons que deixa
+  Cloudflare, encara que el KV vagi lent.
 - `node scripts/assaig-nadal.mjs copia.json` — què passaria el dia 25 amb
   aquella còpia (la de cada nit és a la branca `copies`).
 - `node scripts/prova-dialeg.mjs` — que el quadre de les inicials es vegi bé a

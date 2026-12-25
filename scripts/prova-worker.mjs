@@ -1309,6 +1309,10 @@ ok(!falten.length && !noHiSon.length,
      'el dilluns 28 de desembre tothom comença de zero: ni les del concurs de Nadal ni les de diumenge a mitges no hi sumen');
   const torna = missatges().find(m => /Torna la lliga de la setmana/.test(m.cos.text));
   ok(torna && /Tothom comença de zero/.test(torna.cos.text), 'i el bot ho diu');
+  enviats.length = 0;
+  await crida(W, 'POST', '/telegram', { update_id: 1, message: { message_id: 1, text: '/lliga', chat: { id: 77, type: 'private' } } }, { 'X-Telegram-Bot-Api-Secret-Token': SECRET });
+  const buit = missatges().map(m => m.cos.text).join('\n');
+  ok(/comença de zero/.test(buit) && /Avui compten per a la lliga/.test(buit) && (buit.match(/^• /gm) || []).length === 5, 'i /lliga, quan encara no hi té punts ningú, ho diu i diu quins 5 jocs compten avui');
   await acaba('impremta_dia', '2026-12-28', { nom: 'CAR', punts: 100, a: 'mobil0003', s: 900 });
   ok((await lliga()).classificacio.map(e => e.n + e.p).join() === 'CAR10', 'i el primer que juga dilluns ja surt amb els seus punts');
   // amb el rellotge del mòbil avançat, la d'un dia que encara no ha començat no s'apunta
@@ -1317,6 +1321,62 @@ ok(!falten.length && !noHiSon.length,
   ok(quan.join() === '400,400,400' && buida && await prova('2027-01-03', '22:30') === 200 && taula('gofra_dia', '2027-01-04') === 'AVA5',
      'amb el rellotge avançat no es pot tenir cap punt de dilluns el dissabte ni el diumenge (només hi ha una hora de marge)');
   Date.now = RELLOTGE;
+}
+
+// ===== LA FEINA DEL MATÍ HA DE CABRE EN 30 SEGONS =====
+// Cloudflare talla el que es fa després de respondre quan passen 30 segons, i
+// els missatges que quedaven no sortirien. El dilluns és el dia que n'hi ha més:
+// les d'ahir a mitges, tancar la setmana, el podi de cada joc, qui guanya la
+// setmana i quins jocs compten avui. Aquí hi ha gent a tots els jocs del dia,
+// un KV i un Telegram ben lents i 6 connexions alhora, que són les que hi deixen
+// fer. El rellotge és de mentida: no s'espera res de debò.
+{
+  const src = fs.readFileSync(new URL('../worker/records.js', import.meta.url), 'utf8'), des = src.indexOf('const ANUNCIA_DIARI = {');
+  const jocs = [...src.slice(des, src.indexOf('\n};', des)).matchAll(/^  (\w+_dia):/gm)].map(m => m[1]);
+  const mati = async falla => {                                                // falla: quin missatge no pot sortir
+    const kv = new Map([['telegram:xat', '-1001']]), md = new Map(), cua = [], esperen = [], surten = [];
+    const base = Date.parse('2027-01-04T05:00:00Z'), espera = globalThis.setTimeout, xarxa = globalThis.fetch;
+    let ara = 0, obertes = 0, respost = 0, fi = false, enviaments = 0;
+    const dorm = ms => new Promise(ok => { cua.push([ara + ms, ok]); });
+    const triga = async ms => { if (obertes >= 6) await new Promise(ok => esperen.push(ok)); obertes++; await dorm(ms); obertes--; if (esperen.length) esperen.shift()(); };
+    const lent = {
+      get: async k => { await triga(100); return kv.get(k) ?? null; },
+      getWithMetadata: async k => { await triga(100); return { value: kv.get(k) ?? null, metadata: md.get(k) || null }; },
+      put: async (k, v, o) => { await triga(400); kv.set(k, v); if (o && o.metadata) md.set(k, o.metadata); },
+      delete: async k => { await triga(400); kv.delete(k); },
+      list: async ({ prefix = '' } = {}) => { await triga(200); return { keys: [...kv.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name, metadata: md.get(name) })), list_complete: true }; },
+    };
+    // el concurs de Nadal, tancat; el palmarès, fins a la setmana d'abans; i cap joc nou per dir
+    kv.set('nadal:2026:final', JSON.stringify({ any: 2026, top: [{ n: 'ANA', p: 90 }] })); kv.set('telegram:anunciat:nadal', '2026');
+    kv.set('lliga:palmares', JSON.stringify([{ s: '2026-12-21', podi: [], pausa: true }]));
+    kv.set('telegram:jocs-anunciats', JSON.stringify(fs.readdirSync(new URL('..', import.meta.url)).filter(x => x.endsWith('.html'))));
+    const nom = i => 'A' + String.fromCharCode(65 + i);
+    for (let d = 28; d <= 34; d++) for (const j of jocs) {
+      const dia = d > 31 ? '2027-01-0' + (d - 31) : '2026-12-' + d;
+      kv.set(`joc:${j}:${dia}`, JSON.stringify(Array.from({ length: 10 }, (_, i) => ({ n: nom(i), p: 500 - i, t: i }))));
+      kv.set(`jugat:${j}:${dia}`, JSON.stringify({ n: Array.from({ length: 14 }, (_, i) => nom(i)), v: [] }));
+    }
+    for (const j of ['impremta', 'xifres', 'lletres', 'abecedari', 'abecedari_dificil', 'colles', 'poble', 'botifarra']) for (let i = 0; i < 8; i++) {
+      const k = `mitges:2027-01-03:${j}_dia:M${i}`; kv.set(k, '1'); md.set(k, { p: 100 + i, t: i, a: 'mobil00' + i, c: 'x' });
+    }
+    globalThis.fetch = async (u, o) => { await triga(400); if (++enviaments === falla) throw new Error('Telegram no respon'); surten.push(JSON.parse(o.body).text); return new Response('{"ok":true,"result":{}}'); };
+    globalThis.setTimeout = (f, ms = 0) => { dorm(ms).then(f); return 0; };
+    Date.now = () => base + ara;
+    const feines = [], tot = (async () => {
+      await worker.fetch(new Request('https://x.dev/lliga?nom=AA'), { RECORDS: lent, TELEGRAM_TOKEN: TOKEN }, { waitUntil: p => { feines.push(p); } });
+      respost = ara; await Promise.all(feines); fi = true;
+    })();
+    while (!fi) { await new Promise(ok => setImmediate(ok)); if (fi || !cua.length) continue; cua.sort((a, b) => a[0] - b[0]); const [t, segueix] = cua.shift(); ara = Math.max(ara, t); segueix(); }
+    await tot; globalThis.setTimeout = espera; globalThis.fetch = xarxa; Date.now = RELLOTGE;
+    const podis = surten.filter(t => /partida del dia<\/b> d'ahir/.test(t)).length, setmana = surten.findIndex(t => /lliga de la setmana<\/b> la guanya/.test(t));
+    return { kv, segons: (ara - respost) / 1000, podis, setmana, text: surten[setmana] || '', ordre: setmana === podis && surten.length === podis + 2 && /Avui compten per a la lliga/.test(surten.at(-1)) };
+  };
+  const m = await mati(0), f = await mati(3);
+  ok(jocs.length >= 19 && m.podis === jocs.length && m.ordre && m.segons < 26,
+     `un dilluns amb gent als ${jocs.length} jocs i el KV lent, la feina del matí s'acaba abans dels 30 segons (${m.segons.toFixed(1)} s) i surt tot per ordre: els podis, qui guanya la setmana i els jocs d'avui`);
+  ok(f.podis === jocs.length - 1 && f.ordre, `i si un missatge no pot sortir, els altres sí (${f.podis} podis de ${jocs.length})`);
+  ok(/tothom torna a començar de zero/.test(m.text) && !/totes les partides/.test(m.text), 'qui guanya la setmana ja no diu que hi compten totes les partides (només en compten 5 cada dia)');
+  ok(JSON.parse(m.kv.get('joc:lletres_dia:2027-01-03')).length === 10 && JSON.parse(m.kv.get('jugat:lletres_dia:2027-01-03')).n.length === 22 && m.kv.get('mitges:fet') === '2027-01-03', 'i les 64 d\'ahir a mitges queden totes apuntades');
 }
 
 // ===== LA CÒPIA DE SEGURETAT I L'ASSAIG DEL FINAL DEL CONCURS =====

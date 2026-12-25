@@ -446,14 +446,21 @@ async function anunciaAhir(env) {
   if (!env.TELEGRAM_TOKEN) return;
   const xat = await env.RECORDS.get('telegram:xat');
   if (!xat) return;
-  const ahir = diaMadrid(1);
+  const ahir = sumaDies(diaMadrid(0), -1);
   if (!await reclama(env, 'telegram:anunciat:ahir', ahir)) return;
-  for (const [joc, [nom, fitxer, forma]] of Object.entries(ANUNCIA_DIARI)) {
-    const marca = 'telegram:anunciat:' + joc;
-    if (await env.RECORDS.get(marca) === ahir) continue;
-    await env.RECORDS.put(marca, ahir);
-    const llista = await llegir(env, joc + ':' + ahir);
-    if (!llista.length) continue;
+  // Cloudflare talla la feina 30 segons després de respondre. Fent-ho tot joc
+  // per joc (mirar si ja s'havia dit, apuntar-ho, llegir la taula i enviar-ho),
+  // un matí amb el KV lent en feia 27, i amb les partides a mitges passava dels
+  // 30: els últims podis no haurien sortit. Ara es llegeix tot alhora i s'apunta
+  // tot alhora, i d'un en un només van els missatges, que surtin per ordre.
+  const marca = joc => 'telegram:anunciat:' + joc;
+  const podis = (await Promise.all(Object.keys(ANUNCIA_DIARI).map(async joc => {
+    const [dit, llista] = await Promise.all([env.RECORDS.get(marca(joc)), llegir(env, joc + ':' + ahir)]);
+    return dit !== ahir && llista.length ? { joc, llista } : null;
+  }))).filter(Boolean);
+  await Promise.all(podis.map(({ joc }) => env.RECORDS.put(marca(joc), ahir)));
+  for (const { joc, llista } of podis) {
+    const [nom, fitxer, forma] = ANUNCIA_DIARI[joc];
     // els empatats comparteixen la medalla
     const r = rangs(llista);
     const podi = llista.filter((e, i) => r[i] < 3).map((e, i) => MEDALLES[r[i]] + ' <b>' + esc(e.n) + '</b> ' + curt(joc, e.p)).join('\n');
@@ -462,8 +469,13 @@ async function anunciaAhir(env) {
       (primers.length === 1 ? ' la va guanyar ' + primers[0] + ' amb '
         : ' va acabar en empat: la van guanyar ' + primers.slice(0, -1).join(', ') + ' i ' + primers[primers.length - 1] + ', tots amb ') +
       forma(llista[0].p) + '.\n\n' + podi;
-    await telegram(env, 'sendMessage', { chat_id: xat, text, parse_mode: 'HTML', disable_web_page_preview: true,
-      reply_markup: { inline_keyboard: [[{ text: '🎮 Juga la d\'avui', url: WEB + fitxer }]] } });
+    // mig segon entre l'un i l'altre, com fins ara (Telegram no en vol gaires de
+    // cop al mateix grup), i si un no pot sortir, els altres sí
+    await Promise.all([
+      telegram(env, 'sendMessage', { chat_id: xat, text, parse_mode: 'HTML', disable_web_page_preview: true,
+        reply_markup: { inline_keyboard: [[{ text: '🎮 Juga la d\'avui', url: WEB + fitxer }]] } }).catch(() => {}),
+      new Promise(r => setTimeout(r, (env.ESPERA_RECLAMA ?? ESPERA_RECLAMA) / 3)),
+    ]);
   }
 }
 
@@ -849,11 +861,11 @@ async function anunciaLliga(env) {
   const copes = meu && meu.copes > 1 ? '\n\n🏆 És la seva copa número ' + meu.copes + '.' : '';
   const text = '🏆 La <b>lliga de la setmana</b> la guanya <b>' + esc(g.n) + '</b> amb ' + g.p + ' punts' +
     (g.primers ? ' (' + g.primers + (g.primers === 1 ? ' partida del dia guanyada' : ' partides del dia guanyades') + ')' : '') + '.\n\n' + podi +
-    copes + '\n\nAvui en comença una de nova: totes les partides del dia hi compten.';
+    copes + '\n\nAvui en comença una de nova, i tothom torna a començar de zero.';
   await telegram(env, 'sendMessage', { chat_id: xat, text, parse_mode: 'HTML', disable_web_page_preview: true,
     reply_markup: { inline_keyboard: [[{ text: '🎮 Els jocs d\'avui', url: WEB }]] } });
 }
-// El dia que la lliga torna amb els dos jocs nous, el bot ho diu al grup una
+// El dia que la lliga torna amb els quatre jocs nous, el bot ho diu al grup una
 // vegada (si aquell dia no hi entra ningú, durant la setmana).
 async function anunciaLligaNous(env) {
   if (!env.TELEGRAM_TOKEN) return;
@@ -888,7 +900,7 @@ async function anunciaSorteig(env) {
     reply_markup: { inline_keyboard: botonsSorteig(avui) } });
 }
 function textLliga(l) {
-  if (!l.classificacio.length) return '🏆 La lliga d\'aquesta setmana encara no ha començat: ningú no ha jugat cap partida del dia.';
+  if (!l.classificacio.length) return '🏆 <b>La lliga de la setmana</b> comença de zero: encara no hi té punts ningú.' + (l.compten ? '\n\n' + textSorteig(l.fins) : '');
   return '🏆 <b>La lliga de la setmana</b> (des del dilluns ' + Number(l.setmana.slice(8)) + ')\n' +
     l.classificacio.slice(0, 10).map((e, i) => (i + 1 + '.').padEnd(4) + esc(e.n) + '  ' + e.p + ' punts').join('\n') +
     '\n\nCada partida del dia que compta: el primer 10 punts, el segon 8, el tercer 6... i 1 per haver-hi jugat. Si n\'hi ha d\'empatats, tots s\'emporten els mateixos punts.' +
@@ -968,7 +980,7 @@ const AJUDA =
   '/lliga — la classificació de la setmana\n' +
   '/nadal — com va el concurs de Nadal (de l\'1 al 24 de desembre)\n' +
   '/visites — quanta gent hi juga, avui i aquesta setmana\n' +
-  '/avui — com van les partides del dia (La Impremta, La Gofra, L\'Abecedari, la seva difícil, La Conquesta, Les Quatre Colles, El Trencaclosques, La Botifarra, El Poble del Dia i La Sopa de Lletres)\n\n' +
+  '/avui — com van totes les partides del dia\n\n' +
   'Al xat privat amb mi, el botó «Jocs» obre tota la col·lecció.';
 
 async function ordre(env, msg) {
@@ -1582,7 +1594,9 @@ async function recullMitges(env) {
   // que encara no ho és)
   const avui = diaMadrid(0), fa = k => sumaDies(avui, -k), fet = await env.RECORDS.get('mitges:fet');
   if (fet && fet >= fa(1)) return;
-  for (let k = 3; k; k--) if (!fet || fet < fa(k)) await recullDia(env, fa(k));
+  // tots els dies alhora, i a cada dia tots els jocs alhora: són claus diferents,
+  // i d'un en un, amb el KV lent, eren 8 segons dels 30 que hi ha (anunciaAhir)
+  await Promise.all([3, 2, 1].map(fa).filter(dia => !fet || fet < dia).map(dia => recullDia(env, dia)));
   await env.RECORDS.put('mitges:fet', fa(1));
 }
 async function recullDia(env, dia) {
@@ -1596,10 +1610,10 @@ async function recullDia(env, dia) {
     }
     cursor = r.list_complete ? null : r.cursor;
   } while (cursor);
-  for (const joc of Object.keys(perJoc)) {
+  await Promise.all(Object.keys(perJoc).map(async joc => {
     const clau = joc + ':' + dia;
-    const llista = await llegir(env, clau), abans = JSON.stringify(llista);
-    const jv = llegeixJugat(await env.RECORDS.get('jugat:' + clau));
+    const [llista, jugat] = await Promise.all([llegir(env, clau), env.RECORDS.get('jugat:' + clau)]);
+    const abans = JSON.stringify(llista), jv = llegeixJugat(jugat);
     jv.v = jv.v || [];
     let nous = false;
     for (const e of perJoc[joc].sort((a, b) => b.p - a.p)) {
@@ -1616,7 +1630,7 @@ async function recullDia(env, dia) {
     if (nous) await desaJugat(env, clau, { ...jv, v: jv.v.slice(-200) });
     const ara = JSON.stringify(retallaDia(llista.sort((a, b) => b.p - a.p || a.t - b.t)));
     if (ara !== abans) await desa(env, 'joc:' + clau, ara, { expirationTtl: DIES_DIARI * 86400 });
-  }
+  }));
 }
 // la posició compartida (1 = primer), o 0 si no hi és
 function posicioDe(llista, e) { const i = llista.indexOf(e); return i < 0 ? 0 : rangs(llista)[i] + 1; }
