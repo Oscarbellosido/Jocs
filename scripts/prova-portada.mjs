@@ -712,19 +712,19 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
     vistos.push(d + ' ' + x.mode);
     if (x.mode !== vol || x.scroll || !x.toca || x.errors.length || x.tio !== (d < '2026-12-25') || !x.caganer !== (d >= '2026-12-25')) { malament++; console.log('✗', d, JSON.stringify(x)); }
   }
-  // els tres Reis, del 28 de desembre al 6 de gener, a dalt de tot (l'usuari els va demanar)
+  // els tres Reis, del 25 de desembre (Nadal) al 6 de gener, a dalt de tot (l'usuari els va demanar)
   {
     const rs = {};
-    for (const d of ['2026-12-27', '2026-12-28', '2027-01-05', '2027-01-06', '2027-01-07']) rs[d] = await mira(d);
+    for (const d of ['2026-12-24', '2026-12-25', '2026-12-27', '2026-12-28', '2027-01-05', '2027-01-06', '2027-01-07']) rs[d] = await mira(d);
     const ok = x => x.reis && x.reis.reis === 3 && x.reis.dins && x.reis.abans && x.reis.toca && !x.scroll && x.toca && !x.errors.length;
-    be = !rs['2026-12-27'].reis && !rs['2027-01-07'].reis && ok(rs['2026-12-28']) && ok(rs['2027-01-05']) && ok(rs['2027-01-06']) &&
-      /Falten 9 dies per Reis/.test(rs['2026-12-28'].reis.txt) && /Aquesta nit arriben els Reis/.test(rs['2027-01-05'].reis.txt) && /Bon dia de Reis/.test(rs['2027-01-06'].reis.txt);
+    be = !rs['2026-12-24'].reis && !rs['2027-01-07'].reis && ok(rs['2026-12-25']) && ok(rs['2026-12-27']) && ok(rs['2026-12-28']) && ok(rs['2027-01-05']) && ok(rs['2027-01-06']) &&
+      /Falten 12 dies per Reis/.test(rs['2026-12-25'].reis.txt) && /Falten 9 dies per Reis/.test(rs['2026-12-28'].reis.txt) && /Aquesta nit arriben els Reis/.test(rs['2027-01-05'].reis.txt) && /Bon dia de Reis/.test(rs['2027-01-06'].reis.txt);
     if (!be) { malament++; console.log(JSON.stringify(rs['2026-12-28'])); }
-    console.log(`${be ? '✓' : '✗'} del 28 de desembre a Reis, a dalt de tot surten els tres Reis amb els camells (no el 27 ni el 7), sense tapar la garlanda ni cap botó, i diuen quants dies falten`);
+    console.log(`${be ? '✓' : '✗'} de Nadal a Reis, a dalt de tot surten els tres Reis amb els camells (no el 24 ni el 7), sense tapar la garlanda ni cap botó, i diuen quants dies falten`);
     // i amb els Reis, ni tió ni caganer (l'usuari ho va voler)
     be = !rs['2026-12-28'].tio && !rs['2026-12-28'].caganer && !rs['2027-01-05'].caganer && !rs['2027-01-06'].caganer && !rs['2026-12-27'].caganer && !!(await mira('2026-12-24')).caganer && !(await mira('2026-12-25')).caganer;
     if (!be) malament++;
-    console.log(`${be ? '✓' : '✗'} des del 28, amb els Reis, ja no surten ni el tió ni el caganer, que s'acaba el 24 com el tió`);
+    console.log(`${be ? '✓' : '✗'} des de Nadal, amb els Reis, ja no surten ni el tió ni el caganer, que s'acaba el 24 com el tió`);
   }
   console.log(`${vistos.every((v, i) => v.endsWith(Object.values(modes)[i])) ? '✓' : '✗'} cada setmana una decoració: ${vistos.join(', ')}; el tió i el caganer fins al 24, sense sortir de la pantalla`);
   const dies = { '2026-11-30': false, '2026-12-01': true, '2027-01-06': true, '2027-01-07': false };

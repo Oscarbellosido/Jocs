@@ -208,8 +208,9 @@ tres coses:
   (`jocs-tio`); després diu que torna demà. **El 24 caga un paperet amb el
   nom de qui va primer del concurs** (`window.LIDER_NADAL`, que posa la
   classificació quan arriba del Worker).
-- **Els tres Reis** (`.reis`, del 28 de desembre al 6 de gener), a dalt de
-  tot, abans del títol: Melcior (l'or), Gaspar (l'encens) i Baltasar (la
+- **Els tres Reis** (`.reis`, del 25 de desembre al 6 de gener), a dalt de
+  tot, abans del títol (primer començaven el 28, i l'usuari els va voler
+  des del dia de Nadal, quan ja no hi ha ni el tió ni el caganer): Melcior (l'or), Gaspar (l'encens) i Baltasar (la
   mirra), cadascun al seu camell, caminant cap a l'estel d'Orient, i a sota
   quants dies falten («Falten 9 dies per Reis», «Aquesta nit arriben els
   Reis!», «Bon dia de Reis!»). L'usuari els va demanar: a Catalunya Reis se
