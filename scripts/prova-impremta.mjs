@@ -4,7 +4,9 @@
 // que la mateixa llavor doni la mateixa partida (el repte i la del dia en
 // depenen), que la partida del dia s'apunti a la taula del dia una sola
 // vegada, que el repte es pugui obrir des de l'enllac, i que un jugador
-// automatic arribi a uns quants capitols i la partida s'acabi.
+// automatic arribi a uns quants capitols i la partida s'acabi. I que el joc
+// s'expliqui pas a pas el primer cop (i nomes el primer), amb els numeros de
+// debo i sense haver de baixar cap pagina a 320 px.
 //
 //   node scripts/prova-impremta.mjs
 //
@@ -36,8 +38,10 @@ function diu(be, text) { if (!be) malament++; console.log(`${be ? '✓' : '✗'}
 
 const b = await chromium.launch();
 const enviats = [];
-async function obre(hash = '') {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+// nou: algu que no hi ha jugat mai, i li surt l'explicacio
+async function obre(hash = '', { w = 390, h = 844, nou = false } = {}) {
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true });
+  if (!nou) await ctx.addInitScript(() => localStorage.setItem('impremta-ajuda', '{"i":1,"b":1,"c":1}'));
   await ctx.route('**/jocs-records*/**', r => {
     if (r.request().method() === 'POST') enviats.push(r.request().url());
     const cos = r.request().method() === 'POST'
@@ -54,6 +58,66 @@ async function obre(hash = '') {
   return p;
 }
 const errorsDe = [];
+
+// --- COM ES JUGA, pas a pas --- (en una pagina a part, mentre es fa la resta)
+async function provaAjuda() {
+  const q = await obre('', { w: 320, h: 568, nou: true });
+  errorsDe.push(q);
+  const caixa = await q.locator('#game').boundingBox();
+  const toca = async (x, y) => { await q.touchscreen.tap(caixa.x + x / 420 * caixa.width, caixa.y + y / 580 * caixa.height); await q.waitForTimeout(80); };
+  const pag = () => q.evaluate(() => { const m = document.getElementById('msg'), r = m.getBoundingClientRect(), g = m.querySelector('.pag');
+    return m.style.display !== 'block' || !g ? null : { tit: m.firstChild.textContent, t: g.textContent.replace(/\s+/g, ' '),
+      cap: m.scrollHeight <= m.clientHeight + 1 && g.scrollWidth <= g.clientWidth + 1 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight }; });
+  const seg = async () => { await q.locator('#a-seg, #a-tanca').tap(); await q.waitForTimeout(80); };
+  diu(await pag() === null, 'al menú no surt cap explicació sola');
+  await toca(210, 311);                                  // PARTIDA DEL DIA
+  const p1 = await pag();
+  diu(p1 && p1.tit === 'QUÈ HAS DE FER' && /8 lletres/.test(p1.t) && /la primera, 100/.test(p1.t), 'en començar la primera partida, el joc s\'explica: què has de fer');
+  // el que hi ha a sota no es pot tocar
+  await toca(60, 470); await q.locator('#b1').dispatchEvent('pointerdown'); await q.keyboard.press('Enter');
+  diu(await q.evaluate(() => P.comp.length === 0 && P.descarts === 3 && P.impressions === 4 && state === 'pagina'), 'mentre s\'explica, no es pot tocar res de la partida sense voler');
+  await seg(); const p2 = await pag();
+  // els numeros de l'explicacio son els que fa el joc de debo
+  const n = await q.evaluate(() => { const v = (p, s = []) => { const g = P.segells; P.segells = s; const r = calcula([...p].map(l => ({ l })), [...p], p).total; P.segells = g; return r; };
+    const ma = [...'stacneal'], queda = ma.slice(); const cap = [...'caseta'].every(l => { const k = queda.indexOf(l); if (k < 0) return false; queda.splice(k, 1); return true; });
+    return { casa: v('casa'), caseta: v('caseta'), tinta: v('casa', [{ id: 'tinta', n: 0 }]), hiSon: ['casa', 'caseta', 'cases', 'menjo'].every(w => DIC.has(w)), cap: cap || queda, }; });
+  diu(p2 && p2.tit === 'ELS PUNTS' && p2.t.includes('= ' + n.casa) && p2.t.includes('= ' + n.caseta) && n.hiSon,
+    `com es compten els punts, amb els números de debò (CASA ${n.casa}, CASETA ${n.caseta})`);
+  await seg(); const p3 = await pag();
+  diu(p3 && /DESCARTA/.test(p3.t) && /acaba la partida i apunta els punts/.test(p3.t), 'i què fer si no surt cap paraula, i com acabar-la');
+  await seg();
+  diu(await pag() === null && await q.evaluate(() => !ajudaOberta && P.mode === 'dia' && P.impressions === 4), 'A JUGAR! la tanca, i la partida és al començament');
+  await toca(60, 470);
+  diu(await q.evaluate(() => P.comp.length === 1), 'i ja es pot jugar');
+  await q.evaluate(() => { P.impres = P.objectiu; cobra(); aLaBotiga(); }); await q.waitForTimeout(60);
+  const p4 = await pag();
+  diu(p4 && p4.tit === 'LA BOTIGA' && /segells/.test(p4.t) && p4.t.includes('= ' + n.tinta), `la botiga s'explica la primera vegada que hi arribes (CASA amb un segell, ${n.tinta})`);
+  await seg();
+  await q.evaluate(() => { seguentPagina(); P.impres = P.objectiu; cobra(); aLaBotiga(); }); await q.waitForTimeout(60);
+  const p4b = await pag();
+  await q.evaluate(() => seguentPagina()); await q.waitForTimeout(60);
+  const p5 = await pag(), cs = await q.evaluate(() => CENSORS[P.censor].nom);
+  diu(p4b === null && p5 && p5.tit === 'EL CENSOR' && p5.t.includes(cs), `la segona vegada ja no, i el censor, quan te'l trobes, amb la prohibició que toca (${cs})`);
+  await seg();
+  await q.evaluate(() => { P.impres = P.objectiu; cobra(); aLaBotiga(); seguentPagina(); novaPartida('lliure', 'ALTRA'); }); await q.waitForTimeout(60);
+  diu(await pag() === null, 'començant-ne una altra, no torna a sortir res');
+  // el «?» de dalt: totes les pagines, seguides
+  await toca(225, 24);
+  const totes = []; for (let i = 0; i < 5; i++) { totes.push(await pag()); await seg(); }
+  diu(totes.every(Boolean) && totes.map(x => x.tit).join() === 'QUÈ HAS DE FER,ELS PUNTS,SI NO ET SURT CAP PARAULA,LA BOTIGA,EL CENSOR' && await pag() === null,
+    'el «?» de dalt les torna a ensenyar totes cinc');
+  const caben = [p1, p2, p3, p4, p5, ...totes];
+  diu(caben.every(x => x && x.cap), 'a 320×568 cada pàgina hi cap sencera' + (caben.every(x => x && x.cap) ? '' : ': ' + caben.filter(x => !x || !x.cap).map(x => x && x.tit).join()));
+  // des del menu, i qui ja en sap
+  await q.evaluate(() => { localStorage.removeItem('impremta-ajuda'); localStorage.removeItem('impremta-dia'); P = null; state = 'inici'; esborraPartida(); }); await q.waitForTimeout(80);
+  await toca(210, 217);
+  const m = await pag(); await q.locator('#a-salta').tap(); await q.waitForTimeout(80);
+  await toca(210, 311);
+  const despres = await pag();
+  await q.evaluate(() => { P.impres = P.objectiu; cobra(); aLaBotiga(); }); await q.waitForTimeout(60);
+  diu(m && m.tit === 'QUÈ HAS DE FER' && despres === null && await pag() === null, 'des del menú, COM ES JUGA; i amb «ja ho sé, deixa-ho» no surt mai més sola');
+}
+const ajudaFeta = provaAjuda().catch(e => diu(false, 'l\'explicació: ' + String(e).split('\n')[0]));
 
 let p = await obre();
 errorsDe.push(p);
@@ -459,6 +523,7 @@ r = await p.evaluate(() => {
 diu(r.every(x => x.state === 'over'), `les partides s'acaben (pàgines ${r.map(x => x.g).join(', ')})`);
 diu(r.every(x => x.g >= 3), `ningú no perd a la primera pàgina: com a mínim fins a la ${Math.min(...r.map(x => x.g))}`);
 
+await ajudaFeta;
 const errors = errorsDe.flatMap(q => q.errors);
 diu(errors.length === 0, errors.length ? 'error de JavaScript: ' + errors[0] : 'cap error de JavaScript');
 

@@ -23,6 +23,23 @@ button{font:14px monospace;background:#111;color:#fff;border:1px solid #777;bord
 #plega{flex:none;font:12px monospace;color:#c98a6a;text-decoration:underline;padding:6px 10px 0;visibility:hidden}
 #msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:19px;line-height:1.6;display:none;background:rgba(0,0,0,.92);border:1px solid #555;border-radius:10px;padding:14px 20px;max-width:84%;max-height:88%;overflow:auto;box-sizing:border-box}
 #msg small{display:block;margin-top:6px;font-size:13px}
+/* COM ES JUGA: les pàgines, amb tipus de plom dibuixats com els del joc */
+#msg.ajuda{width:min(94vw,430px);max-width:none;background:#0d0a07;border-color:#8a7030;padding:12px 16px}
+#msg .pag{text-align:left;font-size:14px;line-height:1.45;color:#eee4d2}
+#msg .pag p{margin:9px 0}
+#msg .pag b{color:#fff}
+#msg .nav{display:flex;gap:8px;margin-top:12px;position:sticky;bottom:-12px;background:#0d0a07;padding:8px 0 10px}
+#msg .nav a{flex:1;font:bold 14px monospace;text-decoration:none;border-radius:8px;padding:11px 6px;text-align:center}
+#msg .tps{display:flex;gap:3px;justify-content:center;margin:8px 0}
+#msg .tp{position:relative;flex:1 1 0;max-width:32px;height:36px;border-radius:5px;border:1px solid #8c7350;background:linear-gradient(#e9dcc0,#d3c5a6);color:#2b2116;font:bold 18px/32px Georgia,serif;text-align:center;box-sizing:border-box}
+#msg .tp i{position:absolute;right:2px;bottom:1px;font:normal 9px/9px monospace;color:#6b5a40}
+#msg .tp.no{opacity:.4}
+#msg .cmp{display:block;text-align:center;margin:4px 0 2px;font:bold 16px monospace;color:#fff;white-space:nowrap}
+#msg .nb,#msg .nv{display:inline-block;min-width:38px;padding:2px 6px;border-radius:6px;color:#fff;font:bold 16px monospace;text-align:center;background:#1d4f8a}
+#msg .nv{background:#8a2323}
+#msg .fi{display:block;text-align:center;font-size:12px;color:#c9b28a;line-height:1.4}
+#msg .sg{display:inline-block;width:22px;height:22px;border-radius:50%;background:#b03a2e;border:1px solid #ffdcc8;box-sizing:border-box;color:#ffe9dc;font:bold 13px/20px Georgia,serif;text-align:center;vertical-align:middle;margin:-4px 6px -3px 0}
+@media (max-height:700px){#msg .pag{font-size:13px;line-height:1.35}#msg .pag p{margin:6px 0}#msg.ajuda{max-height:94%}#msg .tps{margin:5px 0}#msg .tp{height:32px;line-height:28px}#msg .nav a{padding:9px 6px}}
 #msg .reptes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
 #msg .reptes a{font:13px monospace;color:#fff;text-decoration:none;background:#111;border:1px solid #777;border-radius:8px;padding:8px 12px;white-space:nowrap}
 small{flex:none;max-width:94%;font-size:11px;color:#aaa;text-align:center;padding:4px 0 6px}
@@ -268,6 +285,7 @@ function novaPartida(mode,llavor,repte=null){
   comencaPagina();
   hideMsg();updateHUD();
   Records.pintaMillor(taula(),document.getElementById('best'),0);
+  explica('i');
 }
 
 const g=()=>(P.capitol-1)*3+P.pagina;           // numero de pagina de tota la partida
@@ -294,6 +312,7 @@ function comencaPagina(){
   P.ma=[];P.comp=[];
   roba();
   state='pagina';
+  if(P.censor)explica('c');
 }
 function roba(){
   const m=midaMa();
@@ -455,6 +474,7 @@ function aLaBotiga(){
   if(P.botiga.items[4])P.botiga.items[4].preu=MILLORES_IMP[P.botiga.items[4].k].preu;
   posaSegellsBotiga();
   state='botiga';
+  explica('b');
 }
 function posaSegellsBotiga(){
   const r=rng('botiga',g(),'segells',P.botiga.canvis);
@@ -521,6 +541,7 @@ function seguentPagina(){
 }
 function perd(){
   state='over';anim=null;sndFi();esborraPartida();
+  if(P&&P.mode==='dia'&&!P.fora&&Records.apunta)Records.apunta(taula(),P.total);   // si es tanca ara, s'enviarà sola
   setTimeout(finalPartida,900);
 }
 
@@ -582,6 +603,74 @@ async function finalPartida(){
     catch(err){prompt('Copia aquest enllaç:',enl)}
   });
   Records.pintaMillor(taula(),document.getElementById('best'),P.total);
+}
+
+// ===== COM ES JUGA, PAS A PAS =====
+// És el joc de la col·lecció que costa més d'entendre, i només l'explicaven
+// sis ratlles al menú: durant el concurs de Nadal, la del dia no la va fer
+// gairebé ningú. Ara s'explica sol, i cada cosa quan toca (k): en començar la
+// primera partida, com es fa una paraula i com es compten els punts ('i'); la
+// botiga ('b') i el censor ('c'), la primera vegada que hi arribes. Tot
+// seguit, sempre que vulguis, amb el «?» de dalt o des del menú.
+// Els números surten de les taules del joc: si canvien, aquí també.
+const lletresH=(p,tria)=>'<span class="tps">'+[...p].map((l,i)=>'<span class="tp'+(tria&&!tria.includes(i)?' no':'')+'">'+l.toUpperCase()+'<i>'+VALOR[l]+'</i></span>').join('')+'</span>';
+function compte(p){const ll=[...p].reduce((a,l)=>a+VALOR[l],0),[b,m]=NIV0[p.length];return {ll,b,m,blau:b+ll,total:(b+ll)*m}}
+const compteH=(p,mes=0)=>{const k=compte(p);return '<span class="cmp"><span class="nb">'+k.blau+'</span> × <span class="nv">'+(k.m+mes)+'</span> = '+k.blau*(k.m+mes)+'</span>'};
+function PAGINES(){
+  const casa=compte('casa'),caseta=compte('caseta'),cs=P&&P.censor?CENSORS[P.censor]:null;
+  return [
+    {k:'i',tit:'QUÈ HAS DE FER',cos:
+      '<p>Ets un impressor i tens <b>8 lletres</b> a la mà. <b>Toca-les en ordre</b> per fer una paraula:</p>'+
+      lletresH('stacneal',[0,2,3,6])+lletresH('casa')+
+      '<p>i prem <b style="color:#ffe08a">IMPRIMEIX</b>.</p>'+
+      '<p>Cada pàgina <b>demana uns punts</b>: la primera, <b>'+objectiuDe(1,1)+'</b>. Els has de fer amb <b>4 paraules</b> com a molt.</p>'+
+      '<p>Si hi arribes, passes a la pàgina següent, que en demana més. Si no, la partida s\'acaba, i <b>tots els punts que has fet compten</b>.</p>'+
+      '<p style="color:#9fe0b0">No hi ha cap rellotge: pensa-t\'ho tant com vulguis.</p>'},
+    {k:'i',tit:'ELS PUNTS',cos:
+      '<p>Cada paraula val <b>el número blau per el vermell</b>:</p>'+
+      lletresH('casa')+compteH('casa')+
+      '<span class="fi">el blau: '+casa.b+' per tenir 4 lletres<br>+ '+casa.ll+' que sumen els seus numerets</span>'+
+      '<p>Amb la mateixa mà, una de més llarga:</p>'+
+      lletresH('caseta')+compteH('caseta')+
+      '<p><b>Com més llarga, molt més val</b>: '+(caseta.total>=objectiuDe(1,1)?'amb aquesta ja tens tota la primera pàgina. ':'')+'Val la pena buscar-la.</p>'},
+    {k:'i',tit:'SI NO ET SURT CAP PARAULA',cos:
+      '<p>Toca les lletres que no et serveixen i prem <b style="color:#ff9b8a">DESCARTA</b>: te\'n donen de noves. Ho pots fer <b>3 vegades</b> a cada pàgina.</p>'+
+      '<p><b>BARREJA</b> només les canvia de lloc, per veure-hi paraules. No gasta res.</p>'+
+      '<p>Valen els <b>plurals i els verbs</b> (CASES, MENJO), i van sense accents. Si la paraula no existeix, no gastes res.</p>'+
+      '<p><b>La pots deixar a mitges</b> i continuar-la més tard'+(P&&P.mode==='dia'?', avui mateix':'')+'. Quan en tinguis prou, toca <b style="color:#ffb58a">acaba la partida i apunta els punts</b>, a sota de tot.</p>'+
+      '<p style="color:#c9b28a">La botiga i el censor te\'ls explicaré quan hi arribis.</p>'},
+    {k:'b',tit:'LA BOTIGA',cos:
+      '<p>Per cada pàgina que passes et paguen <b style="color:#ffe08a">rals</b>, i aquí els gastes. <b>Un toc i ja és teu.</b></p>'+
+      '<p><span class="sg">T</span><b>Els segells</b> són els que et porten lluny: treballen sols a cada paraula. En pots tenir '+MAX_SEGELLS+'. Per exemple, <b>'+SEGELLS.tinta.nom+'</b> suma 4 al vermell, i CASA passa de '+casa.total+' a:</p>'+
+      compteH('casa',4)+
+      '<p><b>Els manuals</b>: les paraules d\'aquella llargada valdran més. <b>Els paquets, la tinta i la llima</b>: canvien les lletres que et poden sortir. <b style="color:#ffd75e">★</b>: una millora per a tota la partida.</p>'+
+      '<p>Si no t\'agrada res, guarda els rals: cada 5 te\'n donen un més. Per seguir, <b style="color:#ffe08a">SEGÜENT PÀGINA</b>.</p>'},
+    {k:'c',tit:'EL CENSOR',cos:
+      '<p>La <b>tercera pàgina</b> de cada capítol la vigila el censor. Demana més punts i <b>posa una prohibició</b>, que tens escrita en vermell a dalt del full.</p>'+
+      '<p>'+(cs?'La d\'aquesta pàgina: ':'Per exemple: ')+'<b style="color:#ff9b8a">'+(cs||CENSORS.sense_a).nom+'</b> ('+(cs||CENSORS.sense_a).txt+').</p>'+
+      '<p>Si la passes, comença un capítol nou, amb una altra pàgina petita. A la botiga d\'abans ja et diu quina prohibició vindrà, per anar-t\'hi preparant.</p>'},
+  ];
+}
+let ajudaOberta=false;
+const vistes=()=>{try{return JSON.parse(localStorage.getItem('impremta-ajuda'))||{}}catch(e){return {}}};
+const apuntaVista=(...ks)=>{const v=vistes();ks.forEach(k=>v[k]=1);try{localStorage.setItem('impremta-ajuda',JSON.stringify(v))}catch(e){}};
+// La primera vegada que cal: només les pàgines d'aquella cosa
+function explica(k){if(!vistes()[k])ajuda(k,0)}
+// k: 'i', 'b' o 'c' (només aquelles) o null (totes, des del «?» o el menú)
+function ajuda(k=null,n=0){
+  ajudaOberta=true;
+  const ps=PAGINES().filter(p=>!k||p.k===k),p=ps[n],ult=n===ps.length-1;
+  const bt=(id,txt,plena)=>'<a href="#" id="'+id+'" style="'+(plena?'color:#1a1200;background:#ffe08a;border:1px solid #ffe08a':'color:#ddd;background:#111;border:1px solid #777')+'">'+txt+'</a>';
+  msg('<div style="color:#ffe08a;font-size:16px">'+p.tit+'</div>'+(ps.length>1?'<small style="color:#888;margin:0 auto">'+(n+1)+' de '+ps.length+'</small>':'')+
+    '<div class="pag">'+p.cos+'</div><div class="nav">'+(n?bt('a-ant','◂ ENRERE'):'')+
+    (ult?bt('a-tanca',k==='i'?'A JUGAR!':'ENTESOS',true):bt('a-seg','SEGÜENT ▸',true))+'</div>'+
+    (ult?'':'<a href="#" id="a-salta" style="display:block;margin-top:6px;font:12px monospace;color:#999">ja ho sé, deixa-ho</a>'),'ajuda');
+  document.getElementById('msg').scrollTop=0;
+  const en=(id,fn)=>{const a=document.getElementById(id);if(a)a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();aInit();sndToc();fn()})};
+  // qui ja en sap no vol que li surtin la botiga ni el censor
+  const tanca=(...ks)=>{ajudaOberta=false;hideMsg();apuntaVista(...ks)};
+  en('a-ant',()=>ajuda(k,n-1));en('a-seg',()=>ajuda(k,n+1));
+  en('a-tanca',()=>tanca(...(k?[k]:['i','b','c'])));en('a-salta',()=>tanca('i','b','c'));
 }
 
 // ===== LA PARTIDA DESADA =====
@@ -662,7 +751,7 @@ function updateHUD(){
   if(!(P&&P.fora)&&s>Records.local(taula()))Records.desaLocal(taula(),s);
   Records.marcador(taula(),document.getElementById('best'),s);
 }
-function msg(t){const m=document.getElementById('msg');m.innerHTML=t;m.style.display='block'}
+function msg(t,classe=''){const m=document.getElementById('msg');m.innerHTML=t;m.className=classe;m.style.display='block'}
 function hideMsg(){document.getElementById('msg').style.display='none'}
 function diu(t,col,s=2.2){avis=t;avisCol=col;avisT=s}
 
@@ -754,6 +843,9 @@ function dibuixaCap(){
   // a l'esquerra, l'objectiu de la pagina
   x.fillStyle='#120d09';rrect(8,6,236,90,10);x.fill();x.strokeStyle='#4a3a28';x.lineWidth=1;x.stroke();
   text('CAPÍTOL '+P.capitol+' · PÀGINA '+P.pagina+'/3',18,24,'#c9b28a','12px monospace');
+  x.strokeStyle='#8a7030';x.lineWidth=1.5;x.beginPath();x.arc(225,24,11,0,7);x.stroke();
+  text('?',225,29,'#ffe08a','bold 15px monospace','center');
+  zona(196,4,50,46,()=>{sndToc();ajuda()});
   text('OBJECTIU',18,46,'#888','11px monospace');
   text(xifra(P.objectiu),96,47,'#ffe08a','bold 20px monospace');
   const imp=state==='puntua'&&anim&&anim.fase==='final'?P.impres+anim.r.res.total:P.impres;
@@ -996,9 +1088,11 @@ function dibuixaInici(){
   const w=40,h=48,x0=(W-tit.length*(w+4)+4)/2;
   text('LA',W/2,56,'#c9b28a','bold 18px Georgia,serif','center');
   [...tit].forEach((ch,i)=>dibuixaTipus({l:ch.toLowerCase()},x0+i*(w+4),70+Math.sin(temps*2+i)*2,w,h));
-  const linies=['Fes paraules amb les 8 lletres de la mà.','Cada pàgina demana uns punts: si hi','arribes, cobres rals i vas a la botiga',
-    'a comprar segells que canvien les regles.','La partida s\'acaba quan una pàgina no','arriba als punts.'];
-  linies.forEach((l,k)=>text(l,W/2,152+k*18,'#ddd','12px monospace','center'));
+  const linies=['Fes paraules amb les 8 lletres de la mà i arriba','als punts que demana cada pàgina. Sense rellotge:','la pots deixar a mitges i continuar-la.'];
+  linies.forEach((l,k)=>text(l,W/2,148+k*18,'#ddd','12px monospace','center'));
+  x.fillStyle='#120d09';rrect(W/2-105,198,210,38,10);x.fill();x.strokeStyle='#8a7030';x.lineWidth=1.5;x.stroke();
+  text('? COM ES JUGA',W/2,222,'#ffe08a','bold 14px monospace','center');
+  zona(W/2-105,194,210,46,()=>{sndToc();ajuda()});
   const desada=partidaDesada();
   const n=2+(REPTE?1:0)+(desada?1:0);
   let y=n>=4?252:n===3?262:274;
@@ -1070,7 +1164,7 @@ const B1=document.getElementById('b1'),B2=document.getElementById('b2'),B3=docum
 // nomes sortia quan ja no quedaven descarts. Ara, a sota dels botons, sempre
 // hi ha l'enllac per acabar la partida, que pregunta abans.
 const PLEGA=document.getElementById('plega');
-PLEGA.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();aInit();if(paused)return;demanaPlegar()});
+PLEGA.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();aInit();if(paused||ajudaOberta)return;demanaPlegar()});
 let botonsAra='';
 function botons(){
   let cfg;
@@ -1085,7 +1179,7 @@ function botons(){
   const k=cfg.join('|');if(k===botonsAra)return;botonsAra=k;
   [B1,B2,B3].forEach((b,i)=>{b.textContent=cfg[i];b.style.visibility=cfg[i]?'visible':'hidden'});
 }
-function boto(b,fn){b.addEventListener('pointerdown',ev=>{ev.preventDefault();aInit();if(paused)return;fn()})}
+function boto(b,fn){b.addEventListener('pointerdown',ev=>{ev.preventDefault();aInit();if(paused||ajudaOberta)return;fn()})}
 boto(B1,()=>{if(state==='pagina'){if(P.descarts>0)descarta();else demanaPlegar()}else if(state==='botiga')canvia()});
 // Plegar acaba la partida i s'apunten els punts que portes, com quan la
 // impremta tanca sola. Es pregunta abans, que el boto es al costat del de
@@ -1123,7 +1217,7 @@ function punt(ev){
 }
 c.addEventListener('pointerdown',ev=>{
   ev.preventDefault();aInit();
-  if(paused)return;
+  if(paused||ajudaOberta)return;
   if(state==='puntua'&&anim){anim.vel=5;return}
   if(state==='inici'&&document.getElementById('msg').style.display==='block')return;   // hi ha una pregunta oberta
   const q=punt(ev);
@@ -1140,6 +1234,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 // ESBORRAR el treu, ENTER imprimeix, ESPAI descarta i P fa pausa
 document.addEventListener('keydown',e=>{
   aInit();
+  if(ajudaOberta)return;
   if(e.code==='KeyP'&&state!=='over'){paused=!paused;return}
   if(paused)return;
   if(e.code==='Enter'){
