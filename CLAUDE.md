@@ -1551,7 +1551,7 @@ paletes, com els Escacs porten l'any del primer llibre.
 
   | | Abans del 25 de desembre | Ara |
   |---|---|---|
-  | Un jugador normal, la partida del mig | 0,72 milions, 52 s | 0,97 milions, 80 s |
+  | Un jugador normal, la partida del mig | 0,72 milions, 52 s | 1,05 milions, 88 s |
   | Un jugador normal, quantes arriben al milió | 27% | la meitat |
   | Un que en sap molt, quantes passen de 10,8 milions | 12% | 7% |
 
