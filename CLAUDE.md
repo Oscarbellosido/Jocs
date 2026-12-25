@@ -256,7 +256,16 @@ que encara són NOU no ho diuen. Al principi només sortia a qui ja hi havia
 jugat en aquell mòbil, i l'usuari no el veia al Trencaclosques: a
 l'ordinador no l'havia obert mai. Ara surt a tothom que no l'ha obert des del
 canvi. A MÉS
-JUGATS no fa passar davant (`.nou:not(.nova)`).
+JUGATS no fa passar davant (`.nou:not(.nova)`). L'hora pot ser d'un moment que
+encara no ha arribat, i fins aleshores no surt (les paraules noves de
+L'Abecedari, que començaven l'endemà).
+
+**Quan hi ha més d'un avís d'aquests, van plegats en una ratlla** («5 JOCS NOUS
+3 AMB NOVA VERSIÓ ▸», `details.plec`), i tocant-la surten tots. Amb els cinc
+jocs nous del desembre i l'avís de la lliga (que també es plega des del 28,
+`#avis-lliga`), els 5 jocs d'avui quedaven més d'una pantalla avall: ara es
+veuen només d'entrar, fins i tot a 320 × 568. L'usuari els vol sempre a dalt,
+i la prova de la portada ho mira.
 
 **Qui hi entra per primer cop no veu cap d'aquests avisos.** L'usuari ho va
 veure: obrint la col·lecció en un aparell nou, a dalt sortia una paret de
@@ -957,6 +966,20 @@ puntuar. És un enllaç i no un cinquè botó perquè a 320 px no n'hi cap cap
 més a la filera (la trampa 4), i com que pregunta abans, tocar-lo sense
 voler no fa res.
 
+**S'explica sola, pas a pas** (`PAGINES`, `explica`, `ajuda`). És el joc que
+costa més d'entendre, només l'explicaven sis ratlles al menú, i durant el
+desembre la del dia no la feia gairebé ningú. I des del 28 compta per a la
+lliga. Cada cosa surt quan toca, i una sola vegada (`impremta-ajuda`): en
+començar la primera partida, com es fa una paraula, com es compten els punts
+(CASA val 38 i CASETA 156, amb la mateixa mà) i què fer si no te'n surt cap;
+la botiga, la primera vegada que hi arribes, i el censor, també. Qui ja en sap
+toca «ja ho sé, deixa-ho» i no li'n surt cap més. Es torna a veure sencera amb
+el **?** de dalt a la dreta de l'objectiu o amb ? COM ES JUGA del menú. **Els
+números surten de les taules del joc** (`VALOR`, `NIV0`, `objectiuDe`), no
+escrits: si es toquen, l'explicació no menteix. Totes les pàgines caben
+senceres a 320 × 568. Mentre és oberta, el joc no fa cas de res
+(`ajudaOberta`).
+
 ## La Rotllana: el joc de paraules fàcil
 
 L'usuari va demanar, després dels altres tres, un joc de paraules **fàcil,
@@ -1063,8 +1086,8 @@ durant tot el dia**:
   això aquí **cap paraula no té una altra resposta bona**: amb dues
   respostes de llarg diferent, el número seria mentida. Les que van en plural
   ho diuen a la definició.
-- **Les definicions són a part** (`DIFICILS`, 380, de 13 a 19 per lletra),
-  escrites a mà com les altres, i **cap no és a la roda normal**. Paraules que
+- **Les definicions són a part** (`DIFICILS` i `DIFICILS_2`, 871, de 28 a 42
+  per lletra), escrites a mà com les altres, i **cap no és a la roda normal**. Paraules que
   se saben però costen (*atzucac*, *fal·lera*, *saurí*, *xafogor*), no de les
   que no ha sentit ningú. La llista és barrejada amb la seva llavor
   (`ABECEDARI-DIFICIL-`) i la #1 és la del 23 d'octubre del 2026.
@@ -1079,8 +1102,8 @@ durant tot el dia**:
 
 Coses que no s'han de desfer sense entendre-les:
 
-- **Les definicions són nostres, escrites a mà** (941, de 33 a 42 per lletra,
-  a `DEFINICIONS`, dins del joc). Les del diccionari de l'Institut tenen drets
+- **Les definicions són nostres, escrites a mà** (1.916, de 54 a 103 per
+  lletra, a `DEFINICIONS` i `DEFINICIONS_2`, dins del joc). Les del diccionari de l'Institut tenen drets
   i no es poden copiar. Les respostes són paraules del diccionari, escrites com
   toca, que és com s'ensenyen al final; si n'hi ha una altra de bona, va
   darrere d'una barra (`zoo/zoològic`).
@@ -1101,6 +1124,26 @@ Coses que no s'han de desfer sense entendre-les:
   lletra**: cada lletra té la seva llista barrejada sempre igual i cada dia
   n'agafa la següent (`indexDia`). Com que cada llista fa un llarg diferent,
   les combinacions no es repeteixen mai.
+- **Les paraules van per tandes** (`TANDES`, `TANDES_D`, `ordena`), i cada una
+  diu a partir de quina roda compta. Amb les 941 primeres (i 380 de
+  difícils), des del 2 de desembre del 2026 tot el que sortia ja havia
+  sortit; l'usuari va dir que sí a posar-n'hi 975 i 491 més, que surten des de
+  la #67 (la difícil, #65), el 26 de desembre. **Les rodes d'abans no canvien
+  mai**: la partida desada no porta les paraules, i qui l'hagués començada
+  n'hi trobaria unes altres. Des d'aquell dia primer surten totes les noves
+  (de 21 dies, la U, a 63, la T) i després segueixen les d'abans, on eren.
+  **Per afegir-ne més**: un altre bloc de definicions i una ratlla més a
+  `TANDES`, amb el número de la roda de **l'endemà** de pujar-ho i una llavor.
+  La llavor (`ABECEDARI-2-1371-`) es va triar entre 42.000 perquè, els primers
+  45 dies, gairebé cap definició no digui la resposta d'una altra lletra
+  del mateix dia. No s'han de tocar ni treure paraules d'una tanda que ja surt,
+  que canviaria l'ordre de totes (la definició i les altres respostes, sí).
+- **Quan se n'escriguin, buscar quina altra paraula hi respondria** amb la
+  mateixa lletra, i posar-la darrere de la barra: «Persona que fa el pa» és
+  un FORNER i també un FLEQUER; «Aigua tan freda que s'ha tornat dura», GEL i
+  GLAÇ. A la segona tanda, rellegint-les, en faltaven una quarantena.
+- **La pràctica no treu cap paraula d'avui ni dels 30 dies que vénen**
+  (`PRACTICA_FORA`): si no, practicant es veurien abans d'hora les noves.
 - **Que la definició no es pugui llegir com un nom i com un verb alhora.**
   «L'acció d'ajuntar dues o més coses» volia dir UNIÓ, però també és UNIR,
   i l'usuari ho va posar i li va comptar com a fallada (19 de desembre del
@@ -1123,7 +1166,8 @@ Coses que no s'han de desfer sense entendre-les:
 El `scripts/prova-abecedari.mjs` mira totes les definicions (que cada
 resposta tingui la seva lletra, que no se'n repeteixi cap i que cap definició
 no porti la resposta a dins), que la roda del dia sigui igual per a tothom i
-no repeteixi paraules, i que es jugui tocant: encertar, fallar, passar, el
+no repeteixi paraules, que les tandes noves no canviïn les rodes ja jugades,
+i que es jugui tocant: encertar, fallar, passar, el
 rellotge, la pausa, desar i continuar, i les dues taules. I el mateix amb la
 difícil: les seves definicions, el compte de lletres, que es reprengui on
 era i que vagi a la seva taula.
@@ -2698,13 +2742,42 @@ Altres coses que ja s'han hagut d'ajustar:
 ```
 index.html          menú amb una miniatura de cada joc, per ordre d'any
 records.js          codi comú dels rècords compartits (el carreguen tots els jocs)
-sw.js               service worker (cache per poder jugar sense connexió)
+sw.js               service worker (cache per poder jugar sense connexió); la llista
+                    de dalt l'escriu scripts/versio.mjs
 manifest.json       perquè es pugui instal·lar com a app
 thumbs/             captures reals de cada joc, 240x240
 dades/              els diccionaris del Garbuix i de La Impremta, i la seva llicència
 worker/             el Worker de Cloudflare dels rècords (còpia del que hi ha desplegat)
-scripts/            proves
+scripts/            proves, i versio.mjs (la versió de l'app, a cada canvi)
 ```
+
+## Com es desen els jocs al mòbil (`sw.js`)
+
+Sense connexió s'hi juga perquè el `sw.js` desa tots els fitxers (3,4 MB) al
+mòbil. El desembre del 2026 es va refer, que tenia dos problemes:
+
+- **Amb poca cobertura, els jocs no s'obrien.** Primer els demanava al
+  servidor, i només agafava la còpia si fallava. Amb la cobertura dolenta, que
+  ni respon ni diu que no, la pantalla es quedava en blanc per sempre (sense
+  gens de cobertura, en canvi, s'obria a l'instant). Ara, si en **3 segons**
+  (`LIMIT`) la pàgina no ha arribat sencera, surt la còpia del mòbil, i durant
+  **mig minut** (`DESCANS`) ja no es torna a esperar. Amb bona cobertura segueix
+  manant el servidor: un joc arreglat es veu de seguida.
+- **Cada canvi petit feia baixar els 3,4 MB sencers a cada mòbil.** Ara cada
+  fitxer porta la seva **empremta** (un resum del que hi ha a dins) a la
+  llista `FILES`, i quan surt una versió nova només es baixen els que han
+  canviat: els altres es copien de la memòria d'abans, si l'empremta hi quadra
+  (`posa`).
+
+Els diccionaris i les miniatures surten sempre de la còpia del mòbil
+(`primerCopia`), que si canvien ja canvia la seva empremta; les fotos del
+Trencaclosques no són a la llista i es desen el dia que es baixen. Els rècords
+i la lliga, sempre del servidor, i si no hi ha connexió, els últims que es van
+veure (`defora`). Enviar una puntuació no passa pel `sw.js`.
+
+La llista i el número de versió **els escriu `node scripts/versio.mjs`**, just
+abans del commit; no es toquen a mà. El `scripts/prova-cobertura.mjs` falla si
+no s'ha passat.
 
 ## Disposició: quatre trampes que ja ens han mossegat
 
@@ -2905,6 +2978,20 @@ Regles que no s'han de trencar:
   com que només compta la primera de cada inicials, enviar-la dues vegades no
   fa res. La Gofra, a més, apunta a la partida del dia si ja s'ha enviat
   (`env`): les que es van acabar abans d'això, s'envien en tornar-les a obrir.
+- **I una del dia acabada no es perd encara que tanquis l'app en aquell
+  moment.** Abans, si acabaves i te n'anaves sense prémer D'ACORD al quadre de
+  les inicials, no s'enviava mai: la portada deia ✓ FET i a la lliga era com
+  no haver-hi jugat. Ara **cada joc crida `Records.apunta(taula, punts)` així
+  que s'acaba la del dia**, abans de l'animació del final, i queda a
+  `jocs-pendents` fins que el servidor respon (si encara no hi ha inicials,
+  s'hi queda sense, i s'enviarà amb les primeres que s'hi posin). En marxar de
+  l'app s'envia a l'acte (`enviaEnMarxar`, amb `sendBeacon`), menys si estaves
+  canviant les inicials; si no, en tornar-hi. `jocs-enviades` recorda les que
+  aquest mòbil ja ha enviat i amb quines inicials: així, tornant al joc, no
+  les torna a demanar ni diu que ja hi havies jugat des d'un altre mòbil
+  (`meva`). S'envien d'una en una (`cua`): dues alhora amb les mateixes
+  inicials hi sortirien dos cops. No cal tocar el Worker. **L'Estel no ho
+  crida**, que ja s'envia sol a cada tram i en sortir.
 
 ## El bot de Telegram
 
@@ -3012,7 +3099,8 @@ L'usuari els va voler a partir de la setmana que la
 lliga torna després del concurs, i que s'avisés aquell dia: a dalt de la
 portada surt **🏆 TORNA LA LLIGA, AMB QUATRE JOCS MÉS** des del 25 de desembre
 (l'endemà del concurs: l'usuari ho va voler explicar aquell dia) fins al 3 de gener o
-fins que toques D'ACORD (`#avis-lliga`, `jocs-avis-lliga`), i el bot ho diu
+fins que toques D'ACORD (`#avis-lliga`, `jocs-avis-lliga`; obert fins al 27
+i plegat en una ratlla des del 28, que els 5 jocs d'avui es vegin d'entrada), i el bot ho diu
 al grup una vegada, amb un botó per a cada joc (`anunciaLligaNous`). I el
 dia 25, just després del guanyador del concurs, el bot explica com serà la
 lliga nova i quins 5 compten el dia 28 (`anunciaLligaPrevia`, una vegada). **A la portada
@@ -3378,6 +3466,14 @@ comproven el comportament.
   aquella còpia (la de cada nit és a la branca `copies`).
 - `node scripts/prova-dialeg.mjs` — que el quadre de les inicials es vegi bé a
   tots els jocs.
+- `node scripts/prova-pendents.mjs` — que cap partida del dia no es perdi:
+  acaba cadascuna, tanca la pàgina de cop (abans del quadre, amb el quadre
+  obert, sense inicials, canviant-les, sense connexió, amb poca cobertura,
+  fent 0) i mira que s'enviï una sola vegada i amb les inicials que toca.
+- `node scripts/prova-cobertura.mjs` — que la llista del `sw.js` estigui al
+  dia, que els jocs s'obrin en 3 segons amb un servidor que no respon i a
+  l'instant sense connexió, i que una versió nova només baixi el que ha
+  canviat.
 - `node scripts/prova-menu.mjs` — que en acabar la partida tots els jocs
   tinguin el botó de tornar al menú i que hi porti.
 - `node scripts/prova-portada.mjs` — que la portada estigui per ordre d'any i
@@ -3595,8 +3691,10 @@ comproven el comportament.
 
 ## Rutines
 
-- **Cada canvi de fitxers: pujar la versió de la cache a `sw.js`** (`jocs-vN`).
-  Si no, l'app instal·lada pot seguir servint la versió antiga.
+- **Cada canvi de fitxers: `node scripts/versio.mjs` just abans del commit.**
+  Escriu al `sw.js` la llista dels fitxers amb la seva empremta i puja la
+  versió (`jocs-vN`). Si no, l'app instal·lada pot seguir servint la versió
+  antiga. Amb `--mira` només diu si està al dia.
 - **Cada millora que es nota en un joc: apuntar-la a `NOVETATS`** (`records.js`)
   amb l'hora de pujar-la i què ha canviat, perquè surti NOVA VERSIÓ: un
   dibuix nou, una regla nova, una cosa nova per fer. **Els arreglos d'errors
@@ -3605,10 +3703,12 @@ comproven el comportament.
   ho va dir el 2026-12-11: els arreglos no cal que surtin a la portada com a
   NOVA VERSIÓ. Aquell dia es van treure els del Milió, La Paraula Amagada i
   L'Estel.
-- **Cada joc nou**: afegir-lo a `index.html` (a l'apartat que li toqui), a
-  `sw.js` (el fitxer i la miniatura), a la descripció del `manifest.json`, a les
+- **Cada joc nou**: afegir-lo a `index.html` (a l'apartat que li toqui), a la
+  descripció del `manifest.json`, a les
   llistes `JOCS` i `FITXA` de `worker/records.js`, a la taula d'aquí dalt i a la
-  llista del `scripts/prova-portada.mjs`. I posar-li la línia d'ajuda
+  llista del `scripts/prova-portada.mjs` (al `sw.js` l'hi posa sol el
+  `versio.mjs`, amb la miniatura). Si té partida del dia, que cridi
+  `Records.apunta` així que s'acaba, i afegir-lo al `scripts/prova-pendents.mjs`. I posar-li la línia d'ajuda
   començant per l'objectiu, i a la fitxa de la portada `data-nou` amb la
   data d'avui, perquè surti com a NOU (el bot l'anuncia sol en desplegar). I **tornar a desplegar el
   Worker**, que això no va sol.
