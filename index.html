@@ -220,10 +220,17 @@
      la portada, que molts no tenen Telegram. */
   .explica p { margin: 0.35rem 0; }
   .explica b { display: inline; margin: 0; color: #ffd86b; letter-spacing: 0; }
-  #com-lliga { margin: 0 0.7rem 0.5rem; border-top: 1px solid #1c2636; }
-  #com-lliga > summary { padding: 0.45rem 0 0.2rem; letter-spacing: 0.1em; color: #9fb4cc; font-size: 0.68rem; }
-  #com-lliga > summary::after { content: '▸'; }
-  #com-lliga[open] > summary::after { content: '▾'; }
+  /* Un botó daurat, com els rètols 🏆 LLIGA. Al principi era una ratlla petita i
+     grisa, com una nota al peu, i l'usuari va dir que quasi no es veia. */
+  #com-lliga { margin: 0.35rem 0.7rem 0.7rem; }
+  #com-lliga > summary { box-sizing: border-box; min-height: 2.75rem; padding: 0.4rem 0.7rem; align-items: center; gap: 0.5rem;
+    border-radius: 10px; background: linear-gradient(#ffd86b, #e0b23a); color: #1a1205; font: bold 0.78rem monospace;
+    letter-spacing: 0; box-shadow: 0 0 12px #e0b23a55; }
+  #com-lliga > summary:active { background: #ffe39a; }
+  #com-lliga > summary::after { content: 'MIRA-HO ▸'; flex: none; margin-left: auto; padding: 0.2rem 0.45rem; border-radius: 6px;
+    background: #1a1205; color: #ffd86b; font: bold 0.64rem monospace; letter-spacing: 0; }
+  #com-lliga[open] > summary::after { content: 'PLEGA ▾'; }
+  @media (max-width: 340px) { #com-lliga > summary { padding: 0.4rem 0.5rem; gap: 0.3rem; font-size: 0.74rem; } }
   #com-lliga .explica { color: #c8d2dc; font-size: 0.7rem; line-height: 1.45; }
   /* EL GUANYADOR DEL CONCURS DE NADAL: el dia de Nadal (només aquell dia), a
      dalt de tot, les seves inicials en gros. L'usuari ho va demanar. */
@@ -727,7 +734,7 @@
     <summary>ELS JOCS D'AVUI <span class="fets" id="avui-fets"></span></summary>
     <ul id="avui-llista"></ul>
     <div class="lliga" id="lliga" hidden></div>
-    <details class="com-lliga" id="com-lliga" hidden><summary>COM FUNCIONA LA LLIGA?</summary><div class="explica com-cos"></div></details>
+    <details class="com-lliga" id="com-lliga" hidden><summary>🏆 COM FUNCIONA LA LLIGA?</summary><div class="explica com-cos"></div></details>
   </details>
   <details class="avui xat" id="xat" open>
     <summary><span>💬 XAT</span><span class="xat-nou" id="xat-nous"></span><span class="xat-ultim" id="xat-ultim"></span></summary>

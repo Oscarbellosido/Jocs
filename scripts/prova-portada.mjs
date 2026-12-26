@@ -665,6 +665,28 @@ for (const [w, h] of [[320, 568], [390, 844]]) {
     be = vist.every(v => v[3]);
     if (!be) malament++;
     console.log(`${be ? '✓' : '✗'} el dilluns 28, amb els avisos plegats, els 5 jocs d'avui es veuen només d'entrar (${vist.map(v => `a ${v[0]}×${v[1]} acaben a ${v[2]}`).join(', ')})`);
+    // COM FUNCIONA LA LLIGA? s'ha de veure bé (era una ratlla grisa, i l'usuari quasi no la veia) i s'ha d'obrir tocant-la
+    const com = [];
+    for (const w of [320, 360, 390]) {
+      const ctx = await b.newContext({ viewport: { width: w, height: 640 }, hasTouch: true });
+      await ctx.route('**/jocs-records*/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
+      const p = await ctx.newPage();
+      await p.clock.setFixedTime(new Date('2026-12-28T12:00:00'));
+      await p.goto('file://' + resolve(ARREL, 'index.html')); await p.waitForTimeout(300);
+      const com1 = () => p.evaluate(() => { const d = document.getElementById('com-lliga'), s = d.querySelector('summary'), g = document.createRange(); g.selectNodeContents(s);
+        const c = getComputedStyle(s), r = s.getBoundingClientRect();
+        return { obert: d.open, alt: r.height, ratlles: g.getClientRects().length, vessa: s.scrollWidth > s.clientWidth || r.right > innerWidth, fons: c.backgroundImage,
+          lletra: parseFloat(c.fontSize), signe: getComputedStyle(s, '::after').content, text: d.querySelector('.com-cos').getBoundingClientRect().height }; });
+      const tancat = await com1();
+      await p.tap('#com-lliga > summary'); const obert = await com1();
+      await p.tap('#com-lliga > summary'); const altre = await com1();
+      com.push(!tancat.obert && tancat.alt >= 44 && tancat.ratlles === 1 && !tancat.vessa && /255, 216, 107/.test(tancat.fons) && tancat.lletra >= 11 && /MIRA-HO/.test(tancat.signe) &&
+        obert.obert && obert.text > 200 && !obert.vessa && /PLEGA/.test(obert.signe) && !altre.obert);
+      await ctx.close();
+    }
+    be = com.every(Boolean);
+    if (!be) malament++;
+    console.log(`${be ? '✓' : '✗'} COM FUNCIONA LA LLIGA? és un botó daurat que es veu bé i cap en una ratlla a 320, 360 i 390 px, i tocant-lo s'obre i es plega (${com.join(', ')})`);
     const r29 = await mira('2026-12-29', { setmana: '2026-12-28', fins: '2026-12-29', avui: {}, classificacio: [], palmares: pal });
     be = r29.llista.join() === 'colles,trencaclosques,sopa,penjat,xifres' && r29.retols.length === 5 && !r29.errors.length;
     if (!be) malament++;

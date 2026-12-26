@@ -3223,7 +3223,9 @@ també s'explica sencera**, que molts no tenen Telegram (l'usuari ho va dir):
 l'avís de dalt porta els 14 jocs, el sorteig, els punts, qui guanya i quins
 compten el dia 28 (o avui), i a sota de la classificació, per sempre, hi ha
 **COM FUNCIONA LA LLIGA?** plegat amb el mateix (`explicaLliga`,
-`#com-lliga`), des del 25 de desembre. Abans
+`#com-lliga`), des del 25 de desembre. És un **botó daurat** (com els
+rètols 🏆 LLIGA) amb MIRA-HO ▸ / PLEGA ▾: primer era una ratlla petita i
+grisa, com una nota al peu, i l'usuari va dir que quasi no es veia. Abans
 del 28 no hi surten ni hi compten. La data ha de ser un dilluns, que una
 setmana no es compti amb dues llistes; la Botifarra, L'Abecedari difícil, La Conquesta i La Caixa Forta
 no hi compten) de dilluns a diumenge: a cada una, el primer s'emporta 10 punts, el segon 8, i 6, 5, 4, 3,
